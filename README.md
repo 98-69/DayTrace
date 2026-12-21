@@ -87,6 +87,12 @@
 - 代价：**卸载应用、清除应用数据或清理浏览器数据，内容就没了**。换手机或重装前，先在设置页导出一份
 - 电脑浏览器里的数据和手机 App 里的数据各存各的，互不相通，靠导出 txt 再导入来搬
 
+## 素材与依赖
+
+- 未复用第三方代码或素材；前端无外部字体、CDN 或网络接口，界面样式全部手写
+- 图标由本项目仓库内的 `.tools/make_icons.py` 生成（仅生成时在本地用 Pillow，运行时不需要）
+- 安卓壳只使用系统 WebView 与 Android SDK，无第三方库
+
 **在线使用**：<https://98-69.github.io/DayTrace/>（GitHub Pages 静态托管，无需账号；安卓安装包也可从页面设置页或 [Releases](https://github.com/98-69/DayTrace/releases) 下载）
 
 ## 直接使用
