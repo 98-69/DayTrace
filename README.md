@@ -170,7 +170,7 @@ bash app/android/build.sh
    - `app/android/release-notes.txt`（更新说明）
 2. 运行 `bash app/android/build.sh`：打出 `日迹-vX.Y.Z.apk`，并同步 `site/`（网页资源 + `download/riji.apk` + `version.json` + `.nojekyll`）
 3. 把 `site/` 的内容发布到 `gh-pages` 分支（GitHub Pages 源设为 `gh-pages / root`），线上地址 <https://98-69.github.io/DayTrace/>
-4. 新建 Release（tag 如 `vX.Y.Z`）并附上 `日迹-vX.Y.Z.apk`
+4. 新建 Release（tag 如 `vX.Y.Z`）并附上安装包（Release 资产用英文名 `DayTrace-vX.Y.Z.apk`，避免下载链接里的中文转义）
 
 线上地址变了才需要改两处：`app/www/index.html` 里的 `UPDATE_VERSION_URL` 和 `app/android/tools/make_version.py` 里的 `BASE`（需要分享码的托管再填 `SHARECODE`）。
 
