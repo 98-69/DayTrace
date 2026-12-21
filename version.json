@@ -1,0 +1,7 @@
+{
+  "name": "日迹",
+  "version": "0.1.10",
+  "notes": "官网迁到 GitHub Pages（98-69.github.io/DayTrace）：网页版、安卓安装包、版本清单与应用内「检查更新」都改走新地址；本版起使用新的签名密钥，已装旧版的设备需先在设置页导出数据，卸载后重新安装新版。",
+  "page": "https://98-69.github.io/DayTrace/",
+  "apk": "https://98-69.github.io/DayTrace/download/riji.apk"
+}
