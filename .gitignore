@@ -1,0 +1,24 @@
+# ============ 本地工具链 / 测试临时文件（约 1 GB，不入库）============
+.tools/*
+# 测试与图标脚本体积很小，单独保留入库
+!.tools/cdp-test.cjs
+!.tools/check-deploy.cjs
+!.tools/make_icons.py
+
+# ============ 本机工作记录与交接文档（含私人信息，不入库）============
+.workbuddy/
+开发存档.md
+
+# ============ 签名密钥与口令：绝对不能提交 ============
+app/android/keystore/
+*.keystore
+*.jks
+*.pass
+
+# ============ 构建产物与生成目录（由 app/android/build.sh 重新生成）============
+*.apk
+*.apk.idsig
+site/
+app/android/build/
+app/android/assets/
+app/android/res.zip

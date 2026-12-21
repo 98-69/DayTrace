@@ -1,0 +1,244 @@
+package com.riji.dailyplan;
+
+import android.app.Activity;
+import android.content.ContentValues;
+import android.content.Intent;
+import android.net.Uri;
+import android.os.Build;
+import android.os.Bundle;
+import android.os.Environment;
+import android.provider.MediaStore;
+import android.speech.RecognizerIntent;
+import android.view.View;
+import android.webkit.JavascriptInterface;
+import android.webkit.ValueCallback;
+import android.webkit.WebChromeClient;
+import android.webkit.WebSettings;
+import android.webkit.WebView;
+import android.webkit.WebViewClient;
+import android.widget.Toast;
+
+import java.io.ByteArrayOutputStream;
+import java.io.File;
+import java.io.FileOutputStream;
+import java.io.InputStream;
+import java.io.OutputStream;
+import java.net.HttpURLConnection;
+import java.net.URL;
+import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
+
+import org.json.JSONObject;
+
+public class MainActivity extends Activity {
+
+    private static final int REQ_FILE = 1001;
+    private static final int REQ_VOICE = 1002;
+
+    private WebView web;
+    private ValueCallback<Uri[]> filePathCallback;
+
+    @Override
+    protected void onCreate(Bundle savedInstanceState) {
+        super.onCreate(savedInstanceState);
+
+        web = new WebView(this);
+        web.setBackgroundColor(0xFFFBF8F2);
+        setContentView(web);
+
+        WebSettings s = web.getSettings();
+        s.setJavaScriptEnabled(true);
+        s.setDomStorageEnabled(true);
+        s.setDatabaseEnabled(true);
+        s.setAllowFileAccess(true);
+        s.setAllowContentAccess(true);
+        s.setTextZoom(100);
+        s.setSupportZoom(false);
+
+        web.setWebViewClient(new WebViewClient());
+        web.setWebChromeClient(new WebChromeClient() {
+            @Override
+            public boolean onShowFileChooser(WebView view, ValueCallback<Uri[]> callback, FileChooserParams params) {
+                if (filePathCallback != null) {
+                    filePathCallback.onReceiveValue(null);
+                }
+                filePathCallback = callback;
+                Intent intent = new Intent(Intent.ACTION_GET_CONTENT);
+                intent.addCategory(Intent.CATEGORY_OPENABLE);
+                intent.setType("*/*");
+                try {
+                    startActivityForResult(Intent.createChooser(intent, "选择备份文件"), REQ_FILE);
+                    return true;
+                } catch (Exception e) {
+                    filePathCallback = null;
+                    return false;
+                }
+            }
+        });
+
+        web.addJavascriptInterface(new Bridge(), "AndroidBridge");
+        web.loadUrl("file:///android_asset/www/index.html");
+    }
+
+    @Override
+    protected void onActivityResult(int requestCode, int resultCode, Intent data) {
+        if (requestCode == REQ_VOICE) {
+            String said = "";
+            if (resultCode == RESULT_OK && data != null) {
+                ArrayList<String> list = data.getStringArrayListExtra(RecognizerIntent.EXTRA_RESULTS);
+                if (list != null && !list.isEmpty() && list.get(0) != null) said = list.get(0);
+            }
+            if (resultCode != RESULT_OK) {
+                callJs("window.__onVoiceCancel && window.__onVoiceCancel()");
+            } else if (said.length() > 0) {
+                callJs("window.__onVoiceResult && window.__onVoiceResult(" + JSONObject.quote(said) + ")");
+            } else {
+                callJs("window.__onVoiceError && window.__onVoiceError('没听清，再说一次')");
+            }
+            return;
+        }
+        if (requestCode == REQ_FILE) {
+            if (filePathCallback == null) return;
+            Uri[] result = null;
+            if (resultCode == RESULT_OK && data != null) {
+                if (data.getData() != null) {
+                    result = new Uri[] { data.getData() };
+                } else if (data.getClipData() != null && data.getClipData().getItemCount() > 0) {
+                    result = new Uri[] { data.getClipData().getItemAt(0).getUri() };
+                }
+            }
+            filePathCallback.onReceiveValue(result);
+            filePathCallback = null;
+            return;
+        }
+        super.onActivityResult(requestCode, resultCode, data);
+    }
+
+    /** 从原生回调页面里的函数 */
+    private void callJs(final String js) {
+        if (web == null) return;
+        web.post(new Runnable() {
+            @Override
+            public void run() {
+                try { web.evaluateJavascript(js, null); } catch (Exception e) {}
+            }
+        });
+    }
+
+    public class Bridge {
+
+        /** 把导出的文本存进手机的“下载”文件夹，成功返回保存位置，失败返回空串 */
+        @JavascriptInterface
+        public String saveBackup(String filename, String content) {
+            try {
+                byte[] bytes = content.getBytes(StandardCharsets.UTF_8);
+                if (Build.VERSION.SDK_INT >= 29) {
+                    ContentValues cv = new ContentValues();
+                    cv.put(MediaStore.Downloads.DISPLAY_NAME, filename);
+                    cv.put(MediaStore.Downloads.MIME_TYPE, "text/plain");
+                    cv.put(MediaStore.Downloads.RELATIVE_PATH, Environment.DIRECTORY_DOWNLOADS);
+                    Uri uri = getContentResolver().insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, cv);
+                    if (uri == null) return "";
+                    OutputStream os = getContentResolver().openOutputStream(uri);
+                    if (os == null) return "";
+                    os.write(bytes);
+                    os.flush();
+                    os.close();
+                    return Environment.DIRECTORY_DOWNLOADS + "/" + filename;
+                } else {
+                    File dir = getExternalFilesDir(Environment.DIRECTORY_DOWNLOADS);
+                    if (dir == null) return "";
+                    if (!dir.exists()) dir.mkdirs();
+                    File f = new File(dir, filename);
+                    FileOutputStream fos = new FileOutputStream(f);
+                    fos.write(bytes);
+                    fos.flush();
+                    fos.close();
+                    return f.getAbsolutePath();
+                }
+            } catch (Exception e) {
+                return "";
+            }
+        }
+
+        @JavascriptInterface
+        public void toast(final String msg) {
+            runOnUiThread(new Runnable() {
+                @Override
+                public void run() {
+                    Toast.makeText(MainActivity.this, msg, Toast.LENGTH_SHORT).show();
+                }
+            });
+        }
+
+        /** 只在用户点“检查更新”时联网：读取线上版本清单，失败返回空串 */
+        @JavascriptInterface
+        public String httpGet(String url) {
+            HttpURLConnection conn = null;
+            try {
+                conn = (HttpURLConnection) new URL(url).openConnection();
+                conn.setConnectTimeout(8000);
+                conn.setReadTimeout(8000);
+                conn.setRequestMethod("GET");
+                conn.setInstanceFollowRedirects(true);
+                if (conn.getResponseCode() != 200) return "";
+                InputStream is = conn.getInputStream();
+                ByteArrayOutputStream bos = new ByteArrayOutputStream();
+                byte[] buf = new byte[4096];
+                int n;
+                while ((n = is.read(buf)) > 0) bos.write(buf, 0, n);
+                is.close();
+                return new String(bos.toByteArray(), StandardCharsets.UTF_8);
+            } catch (Exception e) {
+                return "";
+            } finally {
+                if (conn != null) conn.disconnect();
+            }
+        }
+
+        /** 调起系统语音识别（“一句话”里的麦克风）。没有可用识别服务时回调页面提示，改用键盘语音输入 */
+        @JavascriptInterface
+        public boolean startVoice() {
+            runOnUiThread(new Runnable() {
+                @Override
+                public void run() {
+                    try {
+                        Intent i = new Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH);
+                        i.putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM);
+                        i.putExtra(RecognizerIntent.EXTRA_LANGUAGE, "zh-CN");
+                        i.putExtra(RecognizerIntent.EXTRA_PROMPT, "说出你要记的事");
+                        startActivityForResult(i, REQ_VOICE);
+                    } catch (Exception e) {
+                        callJs("window.__onVoiceError && window.__onVoiceError('这台手机没有可用的语音识别，可以用键盘上的语音输入')");
+                    }
+                }
+            });
+            return true;
+        }
+
+        /** 在系统浏览器里打开链接（用于下载新版 APK） */
+        @JavascriptInterface
+        public void openExternal(final String url) {
+            runOnUiThread(new Runnable() {
+                @Override
+                public void run() {
+                    try {
+                        Intent i = new Intent(Intent.ACTION_VIEW, Uri.parse(url));
+                        i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+                        startActivity(i);
+                    } catch (Exception e) {
+                        Toast.makeText(MainActivity.this, "没有可用的浏览器", Toast.LENGTH_SHORT).show();
+                    }
+                }
+            });
+        }
+    }
+
+    @Override
+    protected void onDestroy() {
+        if (web != null) {
+            web.removeJavascriptInterface("AndroidBridge");
+        }
+        super.onDestroy();
+    }
+}
