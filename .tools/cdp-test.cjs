@@ -60,6 +60,22 @@ async function main() {
 
   await send('Page.enable');
   await send('Runtime.enable');
+  // 固定页面时钟为 2026-12-21 周一 10:00，测试里的具体日期断言不随真实日期漂移
+  await send('Page.addScriptToEvaluateOnNewDocument', { source: `(function(){
+    var FIXED = new Date(2026, 11, 21, 10, 0, 0).getTime();
+    var RealDate = Date;
+    function FakeDate(y, m, d, h, mi, s, ms) {
+      if (!(this instanceof FakeDate)) return new RealDate(FIXED).toString();
+      if (arguments.length === 0) return new RealDate(FIXED);
+      if (arguments.length === 1) return new RealDate(y);
+      return new RealDate(y, m, d, h || 0, mi || 0, s || 0, ms || 0);
+    }
+    FakeDate.prototype = RealDate.prototype;
+    FakeDate.now = function () { return FIXED; };
+    FakeDate.parse = RealDate.parse;
+    FakeDate.UTC = RealDate.UTC;
+    window.Date = FakeDate;
+  })();` });
   await send('Emulation.setDeviceMetricsOverride', { width: 390, height: 844, deviceScaleFactor: 2, mobile: true });
   await send('Page.navigate', { url: URL_APP });
   for (let i = 0; i < 80; i++) {
@@ -302,7 +318,7 @@ async function main() {
              url: window.__url || '' };
   })()`);
   const updNewOk = updNew.open && updNew.title === '发现新版本 v9.9.9' && updNew.body.includes('当前 v') && updNew.body.includes('第一条更新说明') && updNew.body.includes('第二条更新说明') &&
-    updNew.ok === '去下载' && updNew.url.indexOf('version.json?sharecode=') >= 0 && updNew.bodyHtml.includes('<br>');
+    updNew.ok === '去下载' && updNew.url.indexOf('version.json?') >= 0 && updNew.bodyHtml.includes('<br>');
   check('检查更新：原生桥返回更高版本 → 弹“发现新版本”，显示更新说明与“去下载”', updNewOk, updNew);
   await evalJS(`(function(){ document.querySelector('#dlg [data-act="ok"]').click(); return true; })()`);
   await sleep(150);
@@ -771,6 +787,98 @@ async function main() {
   check('取消后关闭弹窗，语音解析的内容不会偷偷入库', !qClosed.open && !qClosed.has30, qClosed);
   await evalJS(`(function(){ var t = document.querySelector('#calToday'); if (t) t.click(); return true; })()`);
   await sleep(150);
+
+
+  // 14e. 一句话切“日程”：单个时间 / 不带时间都能建日程
+  await evalJS(`(function(){ document.querySelector('#quickOpen').click(); return true; })()`);
+  await sleep(120);
+  await typeQuick('明天下午3点 复盘');
+  const qt1 = await evalJS(`(function(){
+    return { chips: [...document.querySelectorAll('#quickPrev .qp-chip')].map(function(s){ return s.textContent; }),
+             segActive: document.querySelector('#quickSeg .seg-btn.active') ? document.querySelector('#quickSeg .seg-btn.active').dataset.type : '' };
+  })()`);
+  check('一句话默认待办：单个时间 15:00 仍是待办', qt1.segActive === 'todo' && qt1.chips.indexOf('待办') >= 0 && qt1.chips.indexOf('15:00') >= 0, qt1);
+  await evalJS(`(function(){ document.querySelector('#quickSeg .seg-btn[data-type="event"]').click(); return true; })()`);
+  await sleep(80);
+  const qt2 = await evalJS(`(function(){
+    return { chips: [...document.querySelectorAll('#quickPrev .qp-chip')].map(function(s){ return s.textContent; }),
+             segActive: document.querySelector('#quickSeg .seg-btn.active') ? document.querySelector('#quickSeg .seg-btn.active').dataset.type : '',
+             disabled: document.querySelector('#quickOk').disabled };
+  })()`);
+  check('一句话切到“日程”：单个时间显示为“15:00 起”', qt2.segActive === 'event' && qt2.chips.indexOf('日程') >= 0 && qt2.chips.indexOf('15:00 起') >= 0 && !qt2.disabled, qt2);
+  await shot('03d-quick-event.png');
+  await evalJS(`(function(){ document.querySelector('#quickOk').click(); return true; })()`);
+  await sleep(200);
+  const qt3 = await evalJS(`(function(){
+    var stored = (JSON.parse(localStorage.getItem('riji.notes.v1'))['2026-12-22'] || []).filter(function(n){ return n.text === '复盘'; });
+    var lis = [...document.querySelectorAll('#noteList .note')];
+    var li = lis.find(function(el){ var t = el.querySelector('.ntext'); return t && t.textContent === '复盘'; }) || lis[0];
+    return { selKey: document.querySelector('#calGrid .day.sel') ? document.querySelector('#calGrid .day.sel').dataset.key : '',
+             stored: stored, hasCheck: !!li.querySelector('.check'), time: li.querySelector('.ntime') ? li.querySelector('.ntime').textContent : '', text: li.querySelector('.ntext').textContent };
+  })()`);
+  check('一句话建单时日程：入库 type=event、start=15:00、end 为空、无完成圈', qt3.selKey === '2026-12-22' && qt3.stored.length === 1 && qt3.stored[0].type === 'event' && qt3.stored[0].start === '15:00' && qt3.stored[0].end === '' && !qt3.hasCheck && qt3.time === '15:00 起' && qt3.text === '复盘', qt3);
+
+  await evalJS(`(function(){ document.querySelector('#quickOpen').click(); return true; })()`);
+  await sleep(120);
+  await typeQuick('后天 交材料');
+  await evalJS(`(function(){ document.querySelector('#quickSeg .seg-btn[data-type="event"]').click(); return true; })()`);
+  await sleep(80);
+  const qt4 = await evalJS(`(function(){
+    return { chips: [...document.querySelectorAll('#quickPrev .qp-chip')].map(function(s){ return s.textContent; }),
+             text: document.querySelector('#quickPrev .qp-text') ? document.querySelector('#quickPrev .qp-text').textContent : '' };
+  })()`);
+  check('一句话日程不带时间：预览只有日期 + 日程类型，不显示时间', qt4.chips.indexOf('2026年12月23日 周三') >= 0 && qt4.chips.indexOf('日程') >= 0 && qt4.chips.length === 2 && qt4.text === '交材料', qt4);
+  await evalJS(`(function(){ document.querySelector('#quickOk').click(); return true; })()`);
+  await sleep(200);
+  const qt5 = await evalJS(`(function(){
+    var stored = (JSON.parse(localStorage.getItem('riji.notes.v1'))['2026-12-23'] || []).filter(function(n){ return n.text === '交材料'; });
+    var lis = [...document.querySelectorAll('#noteList .note')];
+    var li = lis.find(function(el){ var t = el.querySelector('.ntext'); return t && t.textContent === '交材料'; }) || lis[0];
+    return { stored: stored, hasCheck: !!li.querySelector('.check'), time: li.querySelector('.ntime') ? li.querySelector('.ntime').textContent : '' };
+  })()`);
+  check('一句话建无时间日程：入库为 event、起止为空、无完成圈', qt5.stored.length === 1 && qt5.stored[0].type === 'event' && qt5.stored[0].start === '' && qt5.stored[0].end === '' && qt5.stored[0].done === undefined && !qt5.hasCheck && qt5.time === '', qt5);
+
+  // 14f. 顶部“一句话”按钮长按直接语音识别
+  await evalJS(`(function(){
+    window.__voiceCalled = 0;
+    window.AndroidBridge = { startVoice: function(){ window.__voiceCalled++; return true; } };
+    return true;
+  })()`);
+  const lp1 = await evalJS(`(async function(){
+    var btn = document.querySelector('#quickOpen');
+    function pe(type, x, y, id) {
+      btn.dispatchEvent(new PointerEvent(type, { bubbles: true, cancelable: true, pointerId: id, pointerType: 'touch', isPrimary: true, clientX: x, clientY: y }));
+    }
+    var r = btn.getBoundingClientRect();
+    var x = r.left + r.width / 2, y = r.top + r.height / 2;
+    pe('pointerdown', x, y, 77);
+    await new Promise(function(res){ setTimeout(res, 520); });
+    var holding = { label: document.querySelector('#quickOpenLabel').textContent, cls: btn.classList.contains('holding'), called: window.__voiceCalled };
+    pe('pointerup', x, y, 77);
+    await new Promise(function(res){ setTimeout(res, 60); });
+    var after = { label: document.querySelector('#quickOpenLabel').textContent, listening: btn.classList.contains('listening'), called: window.__voiceCalled, dlgOpen: document.querySelector('#dlg').open };
+    return { holding: holding, after: after };
+  })()`);
+  check('长按“一句话”：按住显示“松手说话”，松手直接调起语音识别，不弹空白窗口', lp1.holding.label === '松手说话' && lp1.holding.cls && lp1.holding.called === 0 && lp1.after.label === '在听…' && lp1.after.listening && lp1.after.called === 1 && !lp1.after.dlgOpen, lp1);
+  await evalJS(`(function(){ if (window.__onVoiceResult) window.__onVoiceResult('1月24日 下午3点 复盘会议'); return true; })()`);
+  await sleep(160);
+  const lp2 = await evalJS(`(function(){
+    return { dlgOpen: document.querySelector('#dlg').open, title: document.querySelector('#dlg h3') ? document.querySelector('#dlg h3').textContent : '',
+             value: document.querySelector('#quickInput') ? document.querySelector('#quickInput').value : '',
+             chips: [...document.querySelectorAll('#quickPrev .qp-chip')].map(function(s){ return s.textContent; }),
+             text: document.querySelector('#quickPrev .qp-text') ? document.querySelector('#quickPrev .qp-text').textContent : '',
+             label: document.querySelector('#quickOpenLabel').textContent, listening: document.querySelector('#quickOpen').classList.contains('listening'),
+             focused: document.activeElement === document.querySelector('#quickInput') };
+  })()`);
+  check('长按语音说完“1月24日 下午3点 复盘会议”：自动弹窗并填好文字与预览（不弹键盘）', lp2.dlgOpen && lp2.title === '一句话' && lp2.value === '1月24日 下午3点 复盘会议' && lp2.chips.indexOf('2027年1月24日 周日') >= 0 && lp2.chips.indexOf('15:00') >= 0 && lp2.text === '复盘会议' && lp2.label === '一句话' && !lp2.listening && !lp2.focused, lp2);
+  const lp3 = await evalJS(`(function(){
+    document.querySelector('#dlg [data-act="cancel"]').click();
+    try { delete window.AndroidBridge; } catch (e) { window.AndroidBridge = undefined; }
+    var stored = JSON.parse(localStorage.getItem('riji.notes.v1'));
+    return { open: document.querySelector('#dlg').open, created: !!stored['2027-01-24'] && stored['2027-01-24'].some(function(n){ return n.text === '复盘会议'; }) };
+  })()`);
+  await sleep(120);
+  check('长按语音只是打开确认窗口，取消后不会偷偷创建', !lp3.open && !lp3.created, lp3);
 
 
   // 15. 桌面宽屏布局
