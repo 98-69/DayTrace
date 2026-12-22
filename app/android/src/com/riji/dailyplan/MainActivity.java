@@ -32,6 +32,7 @@ import java.net.URL;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 
+import org.json.JSONArray;
 import org.json.JSONObject;
 
 public class MainActivity extends Activity {
@@ -248,18 +249,31 @@ public class MainActivity extends Activity {
             return true;
         }
 
-        /** 页面同步近期带时间的日程/待办快照，供灵动岛显示 */
+        /** 页面同步近期带时间的日程/待办快照，供灵动岛显示；快照从无到有会重新拉起已停止的服务 */
         @JavascriptInterface
         public void setIslandData(String json) {
             try {
-                getSharedPreferences("riji_island", MODE_PRIVATE).edit()
-                        .putString("island_data", json == null ? "" : json).apply();
+                String data = json == null ? "" : json;
+                SharedPreferences sp = getSharedPreferences("riji_island", MODE_PRIVATE);
+                sp.edit().putString("island_data", data).apply();
+                if (!sp.getBoolean("island_on", false)) return;
                 if (IslandService.running) {
                     Intent svc = new Intent(MainActivity.this, IslandService.class);
                     svc.setAction(IslandService.ACTION_REFRESH);
                     startService(svc);
+                } else if (hasIslandItems(data)) {
+                    startForegroundService(new Intent(MainActivity.this, IslandService.class));
                 }
             } catch (Exception e) {
+            }
+        }
+
+        private boolean hasIslandItems(String json) {
+            try {
+                JSONArray arr = new JSONObject(json).optJSONArray("items");
+                return arr != null && arr.length() > 0;
+            } catch (Exception e) {
+                return false;
             }
         }
 
@@ -275,7 +289,7 @@ public class MainActivity extends Activity {
             SharedPreferences sp = getSharedPreferences("riji_island", MODE_PRIVATE);
             if (!want) {
                 pendingIsland = false;
-                sp.edit().putBoolean("island_on", false).apply();
+                sp.edit().putBoolean("island_on", false).remove("island_fired").apply();
                 try {
                     stopService(new Intent(MainActivity.this, IslandService.class));
                 } catch (Exception e) {
@@ -310,7 +324,7 @@ public class MainActivity extends Activity {
                 });
                 return "need_notif";
             }
-            sp.edit().putBoolean("island_on", true).apply();
+            sp.edit().putBoolean("island_on", true).remove("island_fired").apply();
             try {
                 startForegroundService(new Intent(MainActivity.this, IslandService.class));
             } catch (Exception e) {
@@ -368,7 +382,7 @@ public class MainActivity extends Activity {
         }
         pendingIsland = false;
         SharedPreferences sp = getSharedPreferences("riji_island", MODE_PRIVATE);
-        sp.edit().putBoolean("island_on", true).apply();
+        sp.edit().putBoolean("island_on", true).remove("island_fired").apply();
         try {
             Intent svc = new Intent(this, IslandService.class);
             startForegroundService(svc);

@@ -31,14 +31,20 @@ import org.json.JSONArray;
 import org.json.JSONObject;
 
 import java.text.SimpleDateFormat;
+import java.util.ArrayList;
 import java.util.Date;
+import java.util.HashSet;
+import java.util.List;
 import java.util.Locale;
+import java.util.Set;
 
 /**
  * 灵动岛前台服务：
- *  1) 用悬浮窗在屏幕顶部画一个黑色胶囊（不依赖小米审核，任何安卓 8+ 都能用）；
+ *  1) 用悬浮窗在状态栏下方画一个黑色胶囊（不依赖小米审核，任何安卓 8+ 都能用）；
  *  2) 同时发一条带 miui.focus.param 的通知：在已通过小米超级岛审核的 HyperOS 3/4 上由系统显示成“超级岛”，
- *     没通过/不支持的机型上它就是一条普通倒计时提醒通知。
+ *     没通过/不支持的机型上它就是一条普通提醒通知。
+ * 显示规则：带时间的日程/待办在开始前 1 小时弹出一次，只显示 15 秒后自动收起；
+ * 不做“进行中”常驻，所以不需要假设没填结束时间的日程要持续多久。
  * 数据来自页面通过 AndroidBridge.setIslandData() 写进 SharedPreferences 的快照。
  */
 public class IslandService extends Service {
@@ -48,15 +54,15 @@ public class IslandService extends Service {
     public static volatile boolean running = false;
 
     private static final String PREFS = "riji_island";
-    private static final String CH_SERVICE = "riji_island_service";
+    private static final String CH_SERVICE = "riji_island_service_v2";
+    private static final String CH_SERVICE_OLD = "riji_island_service";
     private static final String CH_ISLAND = "riji_island_items";
     private static final int ID_SERVICE = 1000;
     private static final int ID_ISLAND = 1001;
 
-    private static final long UPCOMING_WINDOW = 60 * 60 * 1000L; // 提前 60 分钟开始显示
-    private static final long TODO_LINGER = 30 * 60 * 1000L;     // 待办到点后再保留 30 分钟
-    private static final long DEFAULT_EVENT_MS = 60 * 60 * 1000L; // 日程没填结束时间时按 1 小时算进行中
-
+    private static final long UPCOMING_WINDOW = 60 * 60 * 1000L; // 提前 60 分钟弹出
+    private static final long SHOW_MS = 15 * 1000L;              // 每次只显示 15 秒
+    
     private final Handler handler = new Handler(Looper.getMainLooper());
     private SharedPreferences prefs;
     private WindowManager wm;
@@ -65,6 +71,11 @@ public class IslandService extends Service {
     private boolean overlayShown = false;
     private String lastOverlaySig = "";
     private String lastNotifSig = "";
+
+    private String activeKey = "";
+    private Item activeItem = null;
+    private long activeUntil = 0;
+    private final Set<String> fired = new HashSet<String>();
 
     private final Runnable ticker = new Runnable() {
         @Override
@@ -86,12 +97,30 @@ public class IslandService extends Service {
         }
     }
 
+    private static class Candidate {
+        final String key;
+        final String label;
+        final String title;
+        final long triggerAt;
+        final long baseMs;
+
+        Candidate(String key, String label, String title, long triggerAt, long baseMs) {
+            this.key = key;
+            this.label = label;
+            this.title = title;
+            this.triggerAt = triggerAt;
+            this.baseMs = baseMs;
+        }
+    }
+
     @Override
     public void onCreate() {
         super.onCreate();
         prefs = getSharedPreferences(PREFS, MODE_PRIVATE);
         wm = (WindowManager) getSystemService(WINDOW_SERVICE);
         ensureChannels();
+        Set<String> saved = prefs.getStringSet("island_fired", null);
+        if (saved != null) fired.addAll(saved);
     }
 
     @Override
@@ -136,18 +165,30 @@ public class IslandService extends Service {
         return null;
     }
 
+    private void saveFired() {
+        try {
+            prefs.edit().putStringSet("island_fired", new HashSet<String>(fired)).apply();
+        } catch (Exception e) {
+        }
+    }
+
     /* ---------------- 通知渠道与通知 ---------------- */
 
     private void ensureChannels() {
         NotificationManager nm = (NotificationManager) getSystemService(NOTIFICATION_SERVICE);
         if (nm == null) return;
-        NotificationChannel ch = new NotificationChannel(CH_SERVICE, "灵动岛后台服务", NotificationManager.IMPORTANCE_LOW);
-        ch.setDescription("保持顶部悬浮岛和倒计时更新");
+        // v0.1.12 用的 LOW 通道升级成最低优先级静默通知（旧通道删掉，避免残留）
+        try { nm.deleteNotificationChannel(CH_SERVICE_OLD); } catch (Exception e) {}
+        NotificationChannel ch = new NotificationChannel(CH_SERVICE, "灵动岛后台服务（静默）", NotificationManager.IMPORTANCE_MIN);
+        ch.setDescription("保持顶部悬浮岛定时弹出；没有带时间事项时会自动停止，可长按本通知关闭此类别");
+        ch.setSound(null, null);
+        ch.enableVibration(false);
         ch.setShowBadge(false);
+        ch.setLockscreenVisibility(Notification.VISIBILITY_SECRET);
         nm.createNotificationChannel(ch);
 
         NotificationChannel island = new NotificationChannel(CH_ISLAND, "日程/待办灵动岛", NotificationManager.IMPORTANCE_DEFAULT);
-        island.setDescription("最近日程与待办倒计时（带小米超级岛参数，未授权时是普通提醒）");
+        island.setDescription("日程与待办提前 1 小时的弹出提醒（带小米超级岛参数，未授权时是普通提醒）");
         island.setSound(null, null);
         island.enableVibration(false);
         island.setShowBadge(false);
@@ -164,12 +205,13 @@ public class IslandService extends Service {
     private Notification buildServiceNotification() {
         Notification.Builder b = new Notification.Builder(this, CH_SERVICE);
         b.setSmallIcon(R.drawable.ic_notif)
-                .setContentTitle("日迹灵动岛运行中")
-                .setContentText("点按回到日迹 · 可在设置里关闭")
+                .setContentTitle("日迹灵动岛已开启")
+                .setContentText("仅提前 1 小时弹出 15 秒 · 点按打开日迹")
                 .setContentIntent(openAppIntent(10))
                 .setOngoing(true)
                 .setOnlyAlertOnce(true)
                 .setShowWhen(false)
+                .setPriority(Notification.PRIORITY_MIN)
                 .setCategory(Notification.CATEGORY_SERVICE);
         return b.build();
     }
@@ -178,6 +220,11 @@ public class IslandService extends Service {
 
     private int dp(int v) {
         return Math.round(v * getResources().getDisplayMetrics().density);
+    }
+
+    private int statusBarHeight() {
+        int resId = getResources().getIdentifier("status_bar_height", "dimen", "android");
+        return resId > 0 ? getResources().getDimensionPixelSize(resId) : dp(28);
     }
 
     private void ensureOverlay() {
@@ -189,16 +236,16 @@ public class IslandService extends Service {
             row.setGravity(Gravity.CENTER_VERTICAL);
             GradientDrawable bg = new GradientDrawable();
             bg.setShape(GradientDrawable.RECTANGLE);
-            bg.setCornerRadius(dp(20));
+            bg.setCornerRadius(dp(22));
             bg.setColor(Color.parseColor("#F20C0C10"));
-            bg.setStroke(dp(1), Color.parseColor("#33FFFFFF"));
+            bg.setStroke(dp(1), Color.parseColor("#40FFFFFF"));
             row.setBackground(bg);
-            row.setPadding(dp(13), 0, dp(13), 0);
-            row.setMinimumHeight(dp(34));
+            row.setPadding(dp(16), dp(2), dp(16), dp(2));
+            row.setMinimumHeight(dp(44));
 
             View dot = new View(this);
-            LinearLayout.LayoutParams dlp = new LinearLayout.LayoutParams(dp(6), dp(6));
-            dlp.rightMargin = dp(6);
+            LinearLayout.LayoutParams dlp = new LinearLayout.LayoutParams(dp(8), dp(8));
+            dlp.rightMargin = dp(8);
             dot.setLayoutParams(dlp);
             GradientDrawable dotBg = new GradientDrawable();
             dotBg.setShape(GradientDrawable.OVAL);
@@ -208,27 +255,27 @@ public class IslandService extends Service {
 
             tvTime = new TextView(this);
             tvTime.setTextColor(Color.WHITE);
-            tvTime.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13f);
+            tvTime.setTextSize(TypedValue.COMPLEX_UNIT_SP, 15f);
             tvTime.setTypeface(Typeface.DEFAULT_BOLD);
             tvTime.setSingleLine(true);
-            tvTime.setPadding(0, 0, dp(6), 0);
+            tvTime.setPadding(0, 0, dp(8), 0);
             row.addView(tvTime);
 
             tvTitle = new TextView(this);
             tvTitle.setTextColor(Color.WHITE);
-            tvTitle.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13f);
+            tvTitle.setTextSize(TypedValue.COMPLEX_UNIT_SP, 15f);
             tvTitle.setSingleLine(true);
             tvTitle.setEllipsize(TextUtils.TruncateAt.END);
-            tvTitle.setMaxWidth(dp(150));
+            tvTitle.setMaxWidth(dp(140));
             row.addView(tvTitle);
 
             tvSub = new TextView(this);
             tvSub.setTextColor(Color.parseColor("#FFD7CC"));
-            tvSub.setTextSize(TypedValue.COMPLEX_UNIT_SP, 11.5f);
+            tvSub.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12.5f);
             tvSub.setSingleLine(true);
             LinearLayout.LayoutParams slp = new LinearLayout.LayoutParams(
                     LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT);
-            slp.leftMargin = dp(8);
+            slp.leftMargin = dp(10);
             tvSub.setLayoutParams(slp);
             row.addView(tvSub);
 
@@ -248,7 +295,8 @@ public class IslandService extends Service {
                             | WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS,
                     PixelFormat.TRANSLUCENT);
             lp.gravity = Gravity.TOP | Gravity.CENTER_HORIZONTAL;
-            lp.y = dp(6);
+            // 放在状态栏下方：系统状态栏层级高于悬浮窗，放顶部会被遮挡且点不到
+            lp.y = statusBarHeight() + dp(4);
             row.setVisibility(View.GONE);
             wm.addView(row, lp);
             pill = row;
@@ -290,48 +338,93 @@ public class IslandService extends Service {
             ensureOverlay();
         }
 
-        Item it = pickCurrent(System.currentTimeMillis());
-        if (it == null) {
-            if (pill != null && overlayShown) {
-                pill.setVisibility(View.GONE);
-                overlayShown = false;
-                lastOverlaySig = "";
+        long now = System.currentTimeMillis();
+        List<Candidate> cands = loadCandidates();
+
+        // 清理已不存在的事项记录（删掉 / 改时间的下次还能再弹）
+        Set<String> keys = new HashSet<String>();
+        for (int i = 0; i < cands.size(); i++) keys.add(cands.get(i).key);
+        if (fired.retainAll(keys)) saveFired();
+
+        // 30 秒到了：收起
+        if (activeItem != null && now >= activeUntil) {
+            activeItem = null;
+            activeKey = "";
+            activeUntil = 0;
+            hideOverlayAndNotification();
+        }
+
+        // 开始前 1 小时内且还没弹过的事项 → 选最早的一个弹出 15 秒
+        if (activeItem == null) {
+            Candidate best = null;
+            for (int i = 0; i < cands.size(); i++) {
+                Candidate c = cands.get(i);
+                if (fired.contains(c.key)) continue;
+                // 开始前 1 小时内、到点之前，首次遇到就弹一次（服务晚启动也会补弹）
+                if (now >= c.triggerAt && now < c.baseMs) {
+                    if (best == null || c.triggerAt < best.triggerAt) best = c;
+                }
             }
-            cancelIslandNotification();
+            if (best != null) {
+                activeItem = new Item(best.label, best.title, "还有 " + fmtRemain(best.baseMs - now));
+                activeKey = best.key;
+                activeUntil = now + SHOW_MS;
+                fired.add(best.key);
+                saveFired();
+                lastOverlaySig = "";
+                lastNotifSig = "";
+            }
+        }
+
+        if (activeItem == null) {
+            hideOverlayAndNotification();
+            // 快照里没有任何带时间的事项：停掉服务，前台常驻通知也一起消失；
+            // 页面之后再新增带时间事项时，MainActivity.setIslandData() 会重新拉起服务
+            if (cands.isEmpty()) {
+                handler.removeCallbacks(ticker);
+                stopSelf();
+            }
             return;
         }
 
         if (pill != null) {
-            String sig = it.time + "|" + it.title + "|" + it.sub;
+            String sig = activeItem.time + "|" + activeItem.title + "|" + activeItem.sub;
             if (!sig.equals(lastOverlaySig) || !overlayShown) {
-                tvTime.setText(it.time);
-                tvTitle.setText(it.title);
-                tvSub.setText(it.sub);
+                tvTime.setText(activeItem.time);
+                tvTitle.setText(activeItem.title);
+                tvSub.setText(activeItem.sub);
                 pill.setVisibility(View.VISIBLE);
                 overlayShown = true;
                 lastOverlaySig = sig;
             }
         }
 
-        String nsig = it.time + "|" + it.title + "|" + it.sub;
+        String nsig = activeItem.time + "|" + activeItem.title + "|" + activeItem.sub;
         if (!nsig.equals(lastNotifSig)) {
-            showIslandNotification(it);
+            showIslandNotification(activeItem);
         }
     }
 
-    private Item pickCurrent(long now) {
+    private void hideOverlayAndNotification() {
+        if (pill != null && overlayShown) {
+            pill.setVisibility(View.GONE);
+            overlayShown = false;
+            lastOverlaySig = "";
+        }
+        cancelIslandNotification();
+    }
+
+    private List<Candidate> loadCandidates() {
+        List<Candidate> out = new ArrayList<Candidate>();
         String raw = prefs.getString("island_data", "");
-        if (raw == null || raw.length() == 0) return null;
+        if (raw == null || raw.length() == 0) return out;
         JSONArray arr;
         try {
             arr = new JSONObject(raw).optJSONArray("items");
         } catch (Exception e) {
-            return null;
+            return out;
         }
-        if (arr == null) return null;
-
-        Item activeEvent = null, upcoming = null, activeTodo = null;
-        long activeEventKey = Long.MAX_VALUE, upcomingKey = Long.MAX_VALUE;
+        if (arr == null) return out;
 
         for (int i = 0; i < arr.length(); i++) {
             JSONObject o = arr.optJSONObject(i);
@@ -339,63 +432,31 @@ public class IslandService extends Service {
             String type = o.optString("type", "todo");
             String text = o.optString("text", "").trim();
             String key = o.optString("key", "");
+            String id = o.optString("id", "");
             if (text.length() == 0 || key.length() == 0) continue;
 
             if ("event".equals(type)) {
                 if (o.optBoolean("done", false)) continue;
                 String st = o.optString("start", "").trim();
                 String en = o.optString("end", "").trim();
-                long s, e;
-                if (st.length() > 0) {
-                    s = parseMs(key, st);
-                    if (s < 0) continue;
-                    if (en.length() > 0) {
-                        e = parseMs(key, en);
-                        if (e <= s) e = s + DEFAULT_EVENT_MS;
-                    } else {
-                        e = s + DEFAULT_EVENT_MS;
-                    }
-                } else if (en.length() > 0) {
-                    e = parseMs(key, en);
-                    if (e < 0) continue;
-                    s = e - DEFAULT_EVENT_MS;
-                } else {
-                    continue;
-                }
+                String baseHm = st.length() > 0 ? st : en;
+                if (baseHm.length() == 0) continue;
+                long base = parseMs(key, baseHm);
+                if (base < 0) continue;
                 String label = st.length() > 0 ? st : ("至 " + en);
-                if (now >= s && now < e) {
-                    Item it = new Item(label, text, "进行中 · 还剩 " + fmtRemain(e - now));
-                    if (activeEvent == null || s < activeEventKey) {
-                        activeEvent = it;
-                        activeEventKey = s;
-                    }
-                } else if (now < s && s - now <= UPCOMING_WINDOW) {
-                    Item it = new Item(label, text, "还有 " + fmtRemain(s - now));
-                    if (upcoming == null || s < upcomingKey) {
-                        upcoming = it;
-                        upcomingKey = s;
-                    }
-                }
+                out.add(new Candidate("e|" + key + "|" + id + "|" + st + "|" + en,
+                        label, text, base - UPCOMING_WINDOW, base));
             } else {
                 if (o.optBoolean("done", false)) continue;
                 String tm = o.optString("time", "").trim();
                 if (tm.length() == 0) continue;
                 long t = parseMs(key, tm);
                 if (t < 0) continue;
-                if (now < t && t - now <= UPCOMING_WINDOW) {
-                    Item it = new Item(tm, text, "还有 " + fmtRemain(t - now));
-                    if (upcoming == null || t < upcomingKey) {
-                        upcoming = it;
-                        upcomingKey = t;
-                    }
-                } else if (now >= t && now < t + TODO_LINGER) {
-                    if (activeTodo == null) activeTodo = new Item(tm, text, "到点了 · 待办");
-                }
+                out.add(new Candidate("t|" + key + "|" + id + "|" + tm,
+                        tm, text, t - UPCOMING_WINDOW, t));
             }
         }
-        if (activeEvent != null) return activeEvent;
-        if (upcoming != null) return upcoming;
-        return activeTodo;
+        return out;
     }
 
     private long parseMs(String dateKey, String hm) {
@@ -495,7 +556,7 @@ public class IslandService extends Service {
 
             JSONObject island = new JSONObject();
             island.put("islandProperty", 1);
-            island.put("islandTimeout", 3600);
+            island.put("islandTimeout", 60);
             island.put("bigIslandArea", big);
             island.put("smallIslandArea", small);
 
