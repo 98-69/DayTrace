@@ -980,7 +980,7 @@ public class IslandService extends Service {
             clearSnooze();
             if (stillValid) {
                 activeItem = new Item(snz.optString("time", ""), snz.optString("title", ""), snz.optString("sub", ""));
-                activeKey = "__snooze__";
+                activeKey = snz.optString("key", "__snooze__");
                 activeUntil = now + showMs();
                 lastOverlaySig = "";
                 lastNotifSig = "";
