@@ -1026,6 +1026,13 @@
   }
   .one-line-input:focus { border-color: var(--accent); }
   .one-line-input::placeholder { color: var(--ink3); font-size: 13.5px; }
+  /* ---------- 日记左右滑动切换前后一天 ---------- */
+  #view-diary { touch-action: pan-y; }
+  @keyframes diaryNext { 0% { transform: translateX(18px); opacity: 0.4; } 100% { transform: none; opacity: 1; } }
+  @keyframes diaryPrev { 0% { transform: translateX(-18px); opacity: 0.4; } 100% { transform: none; opacity: 1; } }
+  #diaryCard.swipe-next { animation: diaryNext 0.24s cubic-bezier(0.2, 0.8, 0.3, 1); }
+  #diaryCard.swipe-prev { animation: diaryPrev 0.24s cubic-bezier(0.2, 0.8, 0.3, 1); }
+  @media (prefers-reduced-motion: reduce) { #diaryCard.swipe-next, #diaryCard.swipe-prev { animation: none; } }
 </style>
 </head>
 <body>
@@ -1327,7 +1334,7 @@
             </div>
             <p class="mine-pane-note">数据只存本机，没有账号和服务器；只有「检查更新」和天气「自动获取」会联网。</p>
             <p class="mine-pane-note">换设备前先导出 txt；图片、音频、壁纸不随 txt 导出。</p>
-            <p class="ver">日迹 · v0.1.28 · 本机版</p>
+            <p class="ver">日迹 · v0.1.29 · 本机版</p>
           </div>
         </div>
       </div>
@@ -1436,12 +1443,12 @@
         </button>
       </div>
       <div class="wall-sub">
-        <div class="wall-sub-l"><b>自动轮播</b><small>多选壁纸时按间隔切换</small></div>
+        <div class="wall-sub-l"><b>自动轮播</b><small>打开后可多选壁纸，按间隔切换</small></div>
         <button class="switch" id="wallRotate" type="button" role="switch" aria-checked="false" aria-label="自动轮播"></button>
       </div>
       <div class="wall-intervals" id="wallIntervals"></div>
       <div class="wall-grid" id="wallGrid"></div>
-      <p class="wall-tip">勾选即用，多选可轮播；只存本机，不随 txt 导出。</p>
+      <p class="wall-tip">点一张就换上；打开「自动轮播」后可多选几张切换。只存本机，不随 txt 导出。</p>
       <button class="sheet-cancel" id="wallDone" type="button">完成</button>
     </div>
   </section>
@@ -3120,8 +3127,62 @@
     }
   }, true);
 
-  $('#prevDay').addEventListener('click', function () { selectDate(addDays(sel, -1)); });
-  $('#nextDay').addEventListener('click', function () { selectDate(addDays(sel, 1)); });
+  /* ---- 日记换天：按钮 + 左右滑动（左滑下一天 / 右滑前一天） ---- */
+  function switchDiaryDay(delta) {
+    if (!delta) return;
+    var next = addDays(sel, delta);
+    if (next === sel) return;
+    selectDate(next);
+    var card = document.getElementById('diaryCard');
+    if (card) {
+      var cls = delta > 0 ? 'swipe-next' : 'swipe-prev';
+      card.classList.remove('swipe-next', 'swipe-prev');
+      void card.offsetWidth;
+      card.classList.add(cls);
+    }
+  }
+  $('#prevDay').addEventListener('click', function () { switchDiaryDay(-1); });
+  $('#nextDay').addEventListener('click', function () { switchDiaryDay(1); });
+  (function () {
+    var card = document.getElementById('diaryCard');
+    if (card) card.addEventListener('animationend', function () { card.classList.remove('swipe-next', 'swipe-prev'); });
+  })();
+  (function bindDiarySwipe() {
+    var view = document.getElementById('view-diary');
+    if (!view) return;
+    var tracking = false, pid = null, sx = 0, sy = 0, swiping = false;
+    function skipTarget(target, pointerType) {
+      if (!target || !target.closest) return false;
+      if (target.closest('button, a, input, select, .audio-pill, .media-thumb')) return true;
+      // 电脑上用鼠标在正文里拖是选字，不当成翻页；手机触摸可以滑
+      if (pointerType === 'mouse' && target.closest('textarea, [contenteditable="true"]')) return true;
+      return false;
+    }
+    view.addEventListener('pointerdown', function (e) {
+      if (e.pointerType === 'mouse' && e.button !== 0) return;
+      if (tracking) return; // 已有手指在滑
+      if (skipTarget(e.target, e.pointerType)) return;
+      tracking = true; pid = e.pointerId; sx = e.clientX; sy = e.clientY; swiping = false;
+    });
+    view.addEventListener('pointermove', function (e) {
+      if (!tracking || e.pointerId !== pid) return;
+      var dx = e.clientX - sx, dy = e.clientY - sy;
+      if (Math.abs(dx) > 12 && Math.abs(dx) > Math.abs(dy)) swiping = true;
+    });
+    function finish(e, cancelled) {
+      if (!tracking || e.pointerId !== pid) return;
+      tracking = false;
+      if (cancelled || !swiping) { swiping = false; return; }
+      var dx = e.clientX - sx, dy = e.clientY - sy;
+      swiping = false;
+      if (Math.abs(dx) >= 44 && Math.abs(dx) > Math.abs(dy) * 1.25) {
+        if (el.dlg && el.dlg.open) return;
+        switchDiaryDay(dx < 0 ? 1 : -1);
+      }
+    }
+    view.addEventListener('pointerup', function (e) { finish(e, false); });
+    view.addEventListener('pointercancel', function (e) { finish(e, true); });
+  })();
   $('#diaryToday').addEventListener('click', function () { selectDate(todayKey); });
   $('#diaryExport').addEventListener('click', function () { flushDiary(); exportDiaryDay(sel); });
 
@@ -3561,23 +3622,28 @@
     { sec: 5, label: '5 秒' }, { sec: 10, label: '10 秒' }, { sec: 30, label: '30 秒' }, { sec: 60, label: '1 分钟' }
   ];
   function getWallPreset(id) { for (var i = 0; i < WALL_PRESETS.length; i++) if (WALL_PRESETS[i].id === id) return WALL_PRESETS[i]; return null; }
-  var wallState = { on: true, interval: 10, active: [] };
+  var wallState = { v: 2, on: false, interval: 10, active: [] };
   (function loadWallSettings() {
     try {
       var raw = JSON.parse(localStorage.getItem(LS_WALL) || 'null');
       if (raw && typeof raw === 'object') {
-        wallState.on = raw.on !== false;
+        var v2 = raw.v === 2;
+        // 默认改成单选：旧版（v1）默认开了轮播、点选会累加多张，升级时改为关闭并只保留最后选中的一张
+        wallState.on = v2 ? raw.on !== false : false;
         var iv = +raw.interval;
         wallState.interval = (iv === 5 || iv === 10 || iv === 30 || iv === 60) ? iv : 10;
         if (Array.isArray(raw.active)) {
-          wallState.active = raw.active.filter(function (id, idx, arr) {
+          var cleaned = raw.active.filter(function (id, idx, arr) {
             return typeof id === 'string' && id !== 'paper' && arr.indexOf(id) === idx;
           });
+          if (!v2 && cleaned.length > 1) cleaned = [cleaned[cleaned.length - 1]];
+          wallState.active = cleaned;
         }
+        wallState.v = 2;
       }
     } catch (e) {}
   })();
-  function saveWallSettings() { try { localStorage.setItem(LS_WALL, JSON.stringify(wallState)); } catch (e) {} }
+  function saveWallSettings() { wallState.v = 2; try { localStorage.setItem(LS_WALL, JSON.stringify(wallState)); } catch (e) {} }
   function activeWallIds() {
     return wallState.active.filter(function (id) { return !!getWallPreset(id) || !!wallData[id]; });
   }
@@ -3747,6 +3813,12 @@
     var sw = document.getElementById('wallRotate');
     if (sw) sw.addEventListener('click', function () {
       wallState.on = !wallState.on;
+      if (!wallState.on) {
+        // 关掉轮播回到单选：只留下当前正在显示的那张
+        var ids = activeWallIds();
+        var keep = (wallShownId && ids.indexOf(wallShownId) >= 0) ? wallShownId : (ids[0] || '');
+        wallState.active = keep ? [keep] : [];
+      }
       saveWallSettings();
       renderWallSheet();
       syncWallDisplay(false);
@@ -3798,12 +3870,24 @@
       var item = e.target.closest ? e.target.closest('[data-wall]') : null;
       if (!item) return;
       var id = item.getAttribute('data-wall');
-      if (id === 'paper') {
+      if (!wallState.on) {
+        // 单选：新选的直接覆盖旧的并立刻换上（默认纸张 = 不用壁纸）
+        wallState.active = (id === 'paper') ? [] : [id];
+      } else if (id === 'paper') {
         wallState.active = [];
       } else {
         var at = wallState.active.indexOf(id);
-        if (at >= 0) wallState.active.splice(at, 1);
-        else wallState.active.push(id);
+        if (at >= 0) {
+          wallState.active.splice(at, 1);
+        } else {
+          wallState.active.push(id);
+          // 轮播模式下新加的也立刻显示，不用等到下一轮
+          saveWallSettings();
+          renderWallSheet();
+          applyWall(id);
+          syncWallDisplay(false);
+          return;
+        }
       }
       saveWallSettings();
       renderWallSheet();
@@ -3817,13 +3901,19 @@
       var room = 12 - Object.keys(wallData).length;
       if (room <= 0) { toast('最多放 12 张自定义壁纸'); return; }
       if (files.length > room) { toast('最多再放 ' + room + ' 张'); files = files.slice(0, room); }
-      var added = 0;
+      var added = 0, addedIds = [];
       (function next(i) {
         if (i >= files.length) {
           if (added > 0) {
+            if (wallState.on) {
+              addedIds.forEach(function (id) { if (wallState.active.indexOf(id) < 0) wallState.active.push(id); });
+            } else {
+              // 单选模式：新加的壁纸直接替换原来选的
+              wallState.active = [addedIds[addedIds.length - 1]];
+            }
             saveWallSettings();
             renderWallSheet();
-            syncWallDisplay(true);
+            syncWallDisplay(false);
             toast('已添加 ' + added + ' 张壁纸');
           }
           return;
@@ -3835,7 +3925,7 @@
           WallStore.put(id, dataUrl).then(function (ok) {
             if (ok) {
               wallData[id] = dataUrl;
-              if (wallState.active.indexOf(id) < 0) wallState.active.push(id);
+              addedIds.push(id);
               added++;
             } else {
               toast('壁纸保存失败：本机空间不足');
