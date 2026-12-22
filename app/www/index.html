@@ -708,6 +708,200 @@
   .voice-hud.cancel .vh-sub { color: rgba(255, 255, 255, 0.78); }
   .voice-hud.processing .vh-waves i { animation-play-state: paused; height: 9px; opacity: 0.5; }
   .voice-hud.processing .vh-main { color: #FFE6D9; }
+
+  /* ---------- 日历：当天心情缩略 ---------- */
+  .day-sub { display: flex; align-items: center; justify-content: center; gap: 3px; height: 16px; margin-top: 1px; }
+  .day-sub .dots { margin-top: 0; height: 5px; }
+  .day-mood { width: 16px; height: 16px; border-radius: 50%; overflow: hidden; flex: none; display: inline-flex; align-items: center; justify-content: center; }
+  .day-mood svg { width: 16px; height: 16px; display: block; }
+  .day-mood svg * { animation: none !important; }
+  .day-mood img { width: 16px; height: 16px; object-fit: contain; display: block; }
+
+  /* ---------- 日记顶部：天气 / 背景 ---------- */
+  .diary-top { justify-content: space-between; gap: 6px; }
+  .diary-chips { display: flex; align-items: center; gap: 6px; flex: 1 1 auto; min-width: 0; flex-wrap: nowrap; }
+  .diary-top .mood-btn { flex: none; padding: 0 10px 0 4px; gap: 5px; font-size: 13px; white-space: nowrap; }
+  .weather-btn-face { width: 26px; height: 26px; flex: none; display: flex; align-items: center; justify-content: center; border-radius: 50%; color: #5A4A3C; background: var(--line2); }
+  .weather-btn-face svg { width: 19px; height: 19px; display: block; }
+  .weather-btn-face.no-weather { opacity: 0.72; }
+  .wall-btn {
+    display: inline-flex; align-items: center; gap: 4px; height: 32px; padding: 0 9px; flex: none;
+    border-radius: 999px; border: 1px solid var(--line); background: rgba(251, 246, 238, 0.72); color: var(--ink2);
+    font-size: 12.5px; letter-spacing: 0.3px; white-space: nowrap; transition: background 0.15s, transform 0.12s;
+  }
+  @media (max-width: 345px) {
+    .diary-chips { flex-wrap: wrap; }
+  }
+  .wall-btn svg { width: 16px; height: 16px; }
+  .wall-btn:active { transform: scale(0.96); background: var(--line2); }
+
+  /* ---------- 底部弹层（天气 / 背景） ---------- */
+  .sheet-layer {
+    position: absolute; inset: 0; z-index: 72; display: flex; align-items: flex-end; justify-content: center;
+    background: rgba(35, 25, 16, 0.42); opacity: 0; visibility: hidden; pointer-events: none;
+    transition: opacity 0.24s ease, visibility 0s linear 0.24s;
+  }
+  .sheet-layer.open { opacity: 1; visibility: visible; pointer-events: auto; transition: opacity 0.24s ease; }
+  .sheet-panel {
+    width: 100%; max-width: 480px; max-height: 86%; overflow-y: auto; -webkit-overflow-scrolling: touch;
+    background: #FBF7F0; border-radius: 22px 22px 0 0;
+    padding: 14px 18px calc(env(safe-area-inset-bottom, 0px) + 16px);
+    box-shadow: 0 -12px 34px rgba(50, 32, 16, 0.18);
+    transform: translateY(20px); transition: transform 0.3s cubic-bezier(0.2, 0.9, 0.25, 1.04);
+  }
+  .sheet-layer.open .sheet-panel { transform: none; }
+  .sheet-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 36px; }
+  .sheet-title { margin: 0; flex: 1; text-align: center; font-family: var(--serif); font-size: 19px; font-weight: 600; letter-spacing: 1px; color: var(--ink); }
+  .sheet-side { flex: none; min-width: 58px; padding: 6px 4px; font-size: 13.5px; color: var(--ink3); text-align: right; }
+  .sheet-side.left { text-align: left; color: var(--accent-deep); font-weight: 600; }
+  .sheet-side:disabled { opacity: 0.45; }
+  .sheet-close { flex: none; width: 34px; height: 34px; border-radius: 50%; display: flex; align-items: center; justify-content: center; color: var(--ink3); }
+  .sheet-close svg { width: 18px; height: 18px; }
+  .sheet-close:active { background: var(--line2); }
+  .sheet-cancel {
+    display: block; width: 100%; margin-top: 14px; padding: 13px 0; border-radius: 14px;
+    background: #FFFFFF; border: 1px solid var(--line2); color: var(--ink2); font-size: 14.5px;
+  }
+  .sheet-cancel:active { background: #F6EFE5; }
+
+  /* 天气选择 */
+  .weather-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px 2px; padding: 12px 0 2px; }
+  .weather-item {
+    display: flex; flex-direction: column; align-items: center; gap: 6px;
+    padding: 10px 2px 8px; border-radius: 14px; border: 1px solid transparent; color: #5A4A3C;
+    transition: background 0.15s, border-color 0.15s, transform 0.12s;
+  }
+  .weather-item svg { width: 42px; height: 42px; display: block; }
+  .weather-item span { font-size: 12.5px; letter-spacing: 0.5px; }
+  .weather-item:active { transform: scale(0.94); }
+  .weather-item.on { background: #FFF3E7; border-color: var(--accent); color: var(--accent-deep); }
+  .weather-item.on span { font-weight: 600; }
+  .weather-auto-tip { margin: 8px 2px 0; min-height: 18px; font-size: 12px; line-height: 1.55; color: var(--ink2); text-align: center; }
+  .weather-auto-tip b { color: var(--accent-deep); }
+
+  /* ---------- 日记附件：图片 / 音频 ---------- */
+  .diary-media { padding: 0 18px; display: flex; flex-direction: column; gap: 9px; }
+  .diary-media:not(.hidden) { padding-top: 2px; padding-bottom: 10px; }
+  .media-imgs { display: flex; flex-wrap: wrap; gap: 8px; }
+  .media-thumb {
+    position: relative; width: 76px; height: 76px; border-radius: 12px; overflow: hidden; flex: none;
+    background: #F1EAE0; border: 1px solid var(--line2); display: block;
+  }
+  .media-thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .media-x {
+    position: absolute; right: 3px; top: 3px; width: 21px; height: 21px; border-radius: 50%;
+    background: rgba(43, 37, 32, 0.62); color: #fff; display: flex; align-items: center; justify-content: center;
+  }
+  .media-x svg { width: 11px; height: 11px; }
+  .media-audios { display: flex; flex-direction: column; gap: 6px; }
+  .audio-pill {
+    display: flex; align-items: center; gap: 8px; padding: 5px 7px 5px 5px;
+    background: rgba(255, 253, 249, 0.86); border: 1px solid var(--line); border-radius: 999px;
+  }
+  .audio-play { flex: none; width: 31px; height: 31px; border-radius: 50%; background: var(--accent); color: #FFF8EF; display: flex; align-items: center; justify-content: center; }
+  .audio-play svg { width: 14px; height: 14px; display: block; }
+  .audio-play:active { background: var(--accent-deep); }
+  .audio-name { flex: 1; min-width: 0; font-size: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .audio-dur { flex: none; font-size: 11.5px; color: var(--ink3); font-variant-numeric: tabular-nums; }
+  .audio-x { flex: none; width: 28px; height: 28px; border-radius: 50%; display: flex; align-items: center; justify-content: center; color: var(--ink3); }
+  .audio-x svg { width: 13px; height: 13px; }
+  .audio-x:active { background: var(--line2); }
+  .diary-tools { display: flex; align-items: center; gap: 7px; flex-wrap: wrap; padding: 2px 18px 11px; }
+  .diary-tools.recording .media-add { display: none; }
+  .media-add {
+    display: inline-flex; align-items: center; gap: 5px; padding: 6px 11px; border-radius: 999px;
+    border: 1px solid var(--line); background: rgba(251, 246, 238, 0.78); color: var(--ink2); font-size: 12.5px;
+    transition: background 0.15s, transform 0.12s;
+  }
+  .media-add svg { width: 14px; height: 14px; flex: none; }
+  .media-add:active { background: var(--line2); transform: scale(0.96); }
+  .media-add.rec { color: var(--accent-deep); border-color: #EBC9BF; }
+  .rec-bar {
+    flex: 1; min-width: 0; display: flex; align-items: center; gap: 8px; padding: 6px 8px 6px 11px;
+    border-radius: 999px; background: #FCEDE9; border: 1px solid #F0CDC4; color: var(--accent-deep); font-size: 13px;
+  }
+  .rec-dot { width: 9px; height: 9px; border-radius: 50%; background: #D8442F; flex: none; animation: recPulse 1s ease-in-out infinite; }
+  @keyframes recPulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.25; } }
+  .rec-time { font-variant-numeric: tabular-nums; font-weight: 600; min-width: 34px; }
+  .rec-sp { flex: 1; }
+  .rec-btn { flex: none; padding: 5px 11px; border-radius: 999px; font-size: 12.5px; }
+  .rec-btn.stop { background: var(--accent); color: #FFF8EF; font-weight: 600; }
+  .rec-btn.cancel { border: 1px solid #E5C3BA; color: var(--ink2); background: rgba(255, 255, 255, 0.6); }
+
+  /* 大图查看 */
+  .img-viewer {
+    position: absolute; inset: 0; z-index: 90; display: flex; align-items: center; justify-content: center;
+    padding: 18px; background: rgba(20, 15, 10, 0.93);
+    opacity: 0; visibility: hidden; pointer-events: none; transition: opacity 0.2s ease, visibility 0s linear 0.2s;
+  }
+  .img-viewer.open { opacity: 1; visibility: visible; pointer-events: auto; transition: opacity 0.2s ease; }
+  .img-viewer img { max-width: 100%; max-height: 100%; object-fit: contain; border-radius: 10px; box-shadow: 0 16px 44px rgba(0, 0, 0, 0.45); }
+  .img-viewer-close {
+    position: absolute; right: 14px; top: calc(env(safe-area-inset-top, 0px) + 14px); width: 38px; height: 38px; border-radius: 50%;
+    background: rgba(255, 255, 255, 0.18); color: #fff; display: flex; align-items: center; justify-content: center;
+  }
+  .img-viewer-close svg { width: 18px; height: 18px; }
+
+  /* ---------- 日记背景壁纸 ---------- */
+  .diary-card { position: relative; }
+  .wall-layer {
+    position: absolute; inset: 0; z-index: 0; pointer-events: none; opacity: 0;
+    background-position: center; background-size: cover; background-repeat: no-repeat;
+    transition: opacity 0.9s ease;
+  }
+  .wall-layer.on { opacity: 1; }
+  .wall-layer::after { content: ""; position: absolute; inset: 0; background: rgba(251, 247, 240, var(--wall-veil, 0.76)); }
+  .diary-card > *:not(.wall-layer) { position: relative; z-index: 1; }
+  .diary-card.has-wall { border-color: rgba(255, 255, 255, 0.6); }
+  .diary-card.has-wall .diary-foot { border-top-color: rgba(233, 224, 211, 0.6); }
+  .wall-sub {
+    display: flex; align-items: center; justify-content: space-between; gap: 10px;
+    margin-top: 12px; padding: 11px 14px; background: #FFFDF9; border: 1px solid var(--line2); border-radius: 14px;
+  }
+  .wall-sub-l b { display: block; font-size: 14px; font-weight: 600; }
+  .wall-sub-l small { display: block; margin-top: 2px; font-size: 11.5px; color: var(--ink3); }
+  .switch { position: relative; flex: none; width: 46px; height: 27px; border-radius: 999px; background: #DDD3C6; transition: background 0.18s; }
+  .switch::after { content: ""; position: absolute; top: 3px; left: 3px; width: 21px; height: 21px; border-radius: 50%; background: #fff; box-shadow: 0 1px 3px rgba(60, 40, 20, 0.25); transition: transform 0.18s; }
+  .switch.on { background: var(--accent); }
+  .switch.on::after { transform: translateX(19px); }
+  .wall-intervals { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 8px; padding: 0 2px; }
+  .wall-int { padding: 6px 12px; border-radius: 999px; border: 1px solid var(--line); background: #FFFDF9; font-size: 12px; color: var(--ink2); transition: background 0.15s, color 0.15s, border-color 0.15s; }
+  .wall-int.on { background: var(--accent-soft); border-color: var(--accent); color: var(--accent-deep); font-weight: 600; }
+  .wall-ints-off { opacity: 0.5; }
+  .wall-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px 8px; margin-top: 12px; }
+  .wall-item { position: relative; display: flex; flex-direction: column; gap: 5px; min-width: 0; }
+  .wall-thumb {
+    position: relative; width: 100%; height: 74px; border-radius: 12px; overflow: hidden; display: block;
+    border: 2px solid transparent; background-color: #F6F0E6; background-size: cover; background-position: center; background-repeat: no-repeat;
+    box-shadow: 0 2px 7px rgba(70, 45, 20, 0.09); transition: border-color 0.15s, transform 0.12s;
+  }
+  .wall-thumb:active { transform: scale(0.97); }
+  .wall-thumb.paper {
+    background-color: #FBF8F2;
+    background-image: radial-gradient(rgba(120, 95, 70, 0.12) 0.7px, transparent 0.9px), radial-gradient(rgba(120, 95, 70, 0.07) 0.7px, transparent 0.9px);
+    background-size: 7px 7px, 11px 11px; background-position: 0 0, 3px 5px;
+  }
+  .wall-thumb.paper span { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-family: var(--serif); font-size: 13px; color: #8B7D6D; letter-spacing: 1px; }
+  .wall-item.on .wall-thumb { border-color: var(--accent); }
+  .wall-check {
+    position: absolute; right: 5px; top: 5px; width: 19px; height: 19px; border-radius: 50%;
+    background: var(--accent); color: #fff; font-size: 11px; font-style: normal; line-height: 19px; text-align: center;
+    opacity: 0; transform: scale(0.7); transition: opacity 0.15s, transform 0.15s;
+  }
+  .wall-item.on .wall-check { opacity: 1; transform: none; }
+  .wall-name { font-size: 12px; color: var(--ink2); text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .wall-del {
+    position: absolute; left: -5px; top: -5px; z-index: 2; width: 23px; height: 23px; border-radius: 50%;
+    background: #2B2520; color: #fff; display: flex; align-items: center; justify-content: center; box-shadow: 0 2px 6px rgba(0, 0, 0, 0.22);
+  }
+  .wall-del svg { width: 11px; height: 11px; }
+  .wall-add {
+    width: 100%; height: 74px; border-radius: 12px; border: 1.5px dashed #D8CCBC; display: flex; flex-direction: column;
+    align-items: center; justify-content: center; gap: 2px; color: var(--ink3); font-size: 12px; background: transparent;
+  }
+  .wall-add b { font-size: 21px; font-weight: 400; line-height: 1; }
+  .wall-add:active { background: rgba(0, 0, 0, 0.03); }
+  .wall-tip { margin: 10px 2px 0; font-size: 11.5px; line-height: 1.65; color: var(--ink3); }
 </style>
 </head>
 <body>
@@ -739,7 +933,7 @@
       </div>
       <div class="weekdays"><span>一</span><span>二</span><span>三</span><span>四</span><span>五</span><span>六</span><span>日</span></div>
       <div class="grid" id="calGrid"></div>
-      <div class="legend"><span><i class="dot dot-n"></i>有日程</span><span><i class="dot dot-d"></i>有日记</span></div>
+      <div class="legend"><span><i class="dot dot-n"></i>有日程</span><span><i class="dot dot-d"></i>有日记/心情</span></div>
 
       <div class="day-head">
         <div class="day-head-l">
@@ -773,14 +967,47 @@
           <svg class="ic" viewBox="0 0 24 24"><path d="m9.5 6 6 6-6 6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
         </button>
       </div>
-      <div class="diary-card">
+      <div class="diary-card" id="diaryCard">
+        <div class="wall-layer" id="wallA" aria-hidden="true"></div>
+        <div class="wall-layer" id="wallB" aria-hidden="true"></div>
         <div class="diary-top">
-          <button class="mood-btn" id="diaryMood" type="button" aria-haspopup="dialog" aria-label="选择这一天的心情">
-            <span class="mood-btn-face no-mood" id="diaryMoodFace"></span>
-            <span id="diaryMoodLabel">心情</span>
+          <div class="diary-chips">
+            <button class="mood-btn" id="diaryMood" type="button" aria-haspopup="dialog" aria-label="选择这一天的心情">
+              <span class="mood-btn-face no-mood" id="diaryMoodFace"></span>
+              <span id="diaryMoodLabel">心情</span>
+            </button>
+            <button class="mood-btn weather-btn" id="diaryWeather" type="button" aria-haspopup="dialog" aria-label="选择这一天的天气">
+              <span class="weather-btn-face no-weather" id="diaryWeatherFace"></span>
+              <span id="diaryWeatherLabel">天气</span>
+            </button>
+          </div>
+          <button class="wall-btn" id="diaryWallBtn" type="button" aria-haspopup="dialog" aria-label="设置日记背景壁纸">
+            <svg class="ic" viewBox="0 0 24 24"><rect x="4" y="5.5" width="16" height="13" rx="3" fill="none" stroke="currentColor" stroke-width="1.7"/><circle cx="9" cy="10.2" r="1.4" fill="currentColor"/><path d="m5.5 17 4.4-4.2 3.1 2.8 2.6-2.3 3 3" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            <span>背景</span>
           </button>
         </div>
         <textarea id="diaryText" placeholder="今天有什么好事呢…" spellcheck="false" autocapitalize="off" autocomplete="off"></textarea>
+        <div class="diary-media hidden" id="diaryMedia"></div>
+        <div class="diary-tools" id="diaryTools">
+          <button class="media-add" id="addDiaryImg" type="button" aria-label="添加图片">
+            <svg class="ic" viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="14" rx="3" fill="none" stroke="currentColor" stroke-width="1.7"/><circle cx="8.6" cy="9.6" r="1.4" fill="currentColor"/><path d="m4.8 17 4.4-4.2 3.2 2.9 2.6-2.3 4.2 4" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            <span>图片</span>
+          </button>
+          <button class="media-add" id="addDiaryAudio" type="button" aria-label="添加音频文件">
+            <svg class="ic" viewBox="0 0 24 24"><path d="M9 17.5V6.8l9-2v10.4" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/><circle cx="6.8" cy="17.5" r="2.3" fill="none" stroke="currentColor" stroke-width="1.7"/><circle cx="15.8" cy="15.2" r="2.3" fill="none" stroke="currentColor" stroke-width="1.7"/></svg>
+            <span>音频</span>
+          </button>
+          <button class="media-add rec" id="recDiaryAudio" type="button" aria-label="录一段声音">
+            <svg class="ic" viewBox="0 0 24 24"><rect x="9" y="3.5" width="6" height="10.5" rx="3" fill="none" stroke="currentColor" stroke-width="1.7"/><path d="M5.8 11.5a6.2 6.2 0 0 0 12.4 0M12 17.7v3.1M9 20.8h6" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>
+            <span>录音</span>
+          </button>
+          <div class="rec-bar hidden" id="recBar" role="status">
+            <i class="rec-dot"></i><span class="rec-time" id="recTime">0:00</span>
+            <span class="rec-sp"></span>
+            <button class="rec-btn cancel" id="recCancel" type="button">取消</button>
+            <button class="rec-btn stop" id="recStop" type="button">停止</button>
+          </div>
+        </div>
         <div class="diary-foot">
           <span id="diaryCount">0 字</span>
           <span id="diaryStatus"></span>
@@ -914,7 +1141,7 @@
       <input type="file" id="fileInput" class="hidden" multiple accept=".txt,.json,text/plain,application/json">
       <input type="file" id="moodPicInput" class="hidden" accept="image/png,image/jpeg,image/webp,image/gif">
       <button class="danger-link" id="btnClear" type="button">清空所有数据</button>
-      <p class="ver">日迹 · v0.1.23 · 本机版</p>
+      <p class="ver">日迹 · v0.1.24 · 本机版</p>
     </section>
   </main>
 
@@ -992,6 +1219,52 @@
       </div>
     </div>
   </section>
+
+  <!-- 天气选择 -->
+  <section class="sheet-layer" id="weatherLayer" aria-hidden="true">
+    <div class="sheet-panel" role="dialog" aria-modal="true" aria-labelledby="weatherTitle">
+      <div class="sheet-head">
+        <button class="sheet-side left" id="weatherAuto" type="button">自动获取</button>
+        <h2 class="sheet-title" id="weatherTitle">今天天气如何?</h2>
+        <button class="sheet-side" id="weatherSkip" type="button">跳过</button>
+      </div>
+      <div class="weather-grid" id="weatherGrid"></div>
+      <div class="weather-auto-tip" id="weatherAutoTip"></div>
+      <button class="sheet-cancel" id="weatherCancel" type="button">取消</button>
+    </div>
+  </section>
+
+  <!-- 日记背景 -->
+  <section class="sheet-layer" id="wallLayer" aria-hidden="true">
+    <div class="sheet-panel" role="dialog" aria-modal="true" aria-labelledby="wallTitle">
+      <div class="sheet-head">
+        <span class="sheet-side left"></span>
+        <h2 class="sheet-title" id="wallTitle">日记背景</h2>
+        <button class="sheet-close" id="wallClose" type="button" aria-label="关闭背景设置">
+          <svg viewBox="0 0 24 24"><path d="M6.5 6.5l11 11M17.5 6.5l-11 11" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+        </button>
+      </div>
+      <div class="wall-sub">
+        <div class="wall-sub-l"><b>自动轮播</b><small>勾选多张壁纸时，按间隔自动切换</small></div>
+        <button class="switch" id="wallRotate" type="button" role="switch" aria-checked="false" aria-label="自动轮播"></button>
+      </div>
+      <div class="wall-intervals" id="wallIntervals"></div>
+      <div class="wall-grid" id="wallGrid"></div>
+      <p class="wall-tip">勾选的壁纸会作为日记页背景，可以多选；勾多张并打开轮播就会自动切换。壁纸只存在这台设备里，不上传、不随 txt 导出。</p>
+      <button class="sheet-cancel" id="wallDone" type="button">完成</button>
+    </div>
+  </section>
+
+  <div class="img-viewer" id="imgViewer" aria-hidden="true">
+    <button class="img-viewer-close" id="imgViewerClose" type="button" aria-label="关闭大图">
+      <svg viewBox="0 0 24 24"><path d="M6.5 6.5l11 11M17.5 6.5l-11 11" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/></svg>
+    </button>
+    <img id="imgViewerPic" alt="">
+  </div>
+
+  <input type="file" id="diaryImgInput" class="hidden" accept="image/png,image/jpeg,image/webp,image/gif" multiple>
+  <input type="file" id="diaryAudioInput" class="hidden" accept="audio/*">
+  <input type="file" id="wallImgInput" class="hidden" accept="image/png,image/jpeg,image/webp" multiple>
 </div>
 
 <dialog id="dlg"></dialog>
@@ -1452,11 +1725,12 @@
       if (k === sel) cls += ' sel';
       var hasN = notes[k] && notes[k].length > 0;
       var rec = diary[k];
-      var hasD = rec && ((rec.text && rec.text.trim()) || getMood(rec.mood));
+      var hasD = diaryHasContent(rec);
       var dots = (hasN ? '<i class="dot dot-n"></i>' : '') + (hasD ? '<i class="dot dot-d"></i>' : '');
+      var moodHTML = moodDayThumb(rec && getMood(rec.mood));
       html += '<button class="' + cls + '" type="button" data-key="' + k + '">' +
                 '<span class="num">' + d.getDate() + '</span>' +
-                '<span class="dots">' + dots + '</span>' +
+                '<span class="day-sub">' + moodHTML + '<span class="dots">' + dots + '</span></span>' +
               '</button>';
     }
     el.grid.innerHTML = html;
@@ -2542,21 +2816,24 @@
     el.diaryText.value = rec ? rec.text : '';
     diaryDirty = false;
     el.diaryText.scrollTop = 0;
+    if (isRecording()) cancelRec();
+    stopAudio();
     updateDiaryMoodUI();
     updateDiaryMeta();
+    renderDiaryMedia();
+    syncWallDisplay(false);
   }
 
   function saveDiaryNow() {
     diaryTimer = null;
     var text = el.diaryText.value;
-    var mood = diary[sel] && diary[sel].mood;
-    if (text.trim() || mood) {
-      var rec = { text: text, updatedAt: Date.now() };
-      if (mood) rec.mood = mood;
-      diary[sel] = rec;
-    } else {
-      delete diary[sel];
-    }
+    var prev = diary[sel];
+    var rec = {};
+    if (prev) for (var k in prev) if (Object.prototype.hasOwnProperty.call(prev, k)) rec[k] = prev[k];
+    rec.text = text;
+    rec.updatedAt = Date.now();
+    if (diaryHasContent(rec)) diary[sel] = rec;
+    else delete diary[sel];
     persistDiary();
     diaryDirty = false;
     updateDiaryMeta();
@@ -2593,6 +2870,670 @@
   $('#diaryToday').addEventListener('click', function () { selectDate(todayKey); });
   $('#diaryExport').addEventListener('click', function () { flushDiary(); exportDiaryDay(sel); });
 
+  /* ================= 日记附件：图片 / 音频 / 录音 ================= */
+  var IC_PLAY = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8.5 6v12l10-6z" fill="currentColor"/></svg>';
+  var IC_PAUSE = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="7.2" y="6" width="3.5" height="12" rx="1.1" fill="currentColor"/><rect x="13.3" y="6" width="3.5" height="12" rx="1.1" fill="currentColor"/></svg>';
+  var curAudio = null, curAudioId = '';
+  var recState = { mr: null, stream: null, chunks: [], t0: 0, timer: null, cancelled: false, mime: 'audio/webm' };
+
+  function fmtDur(sec) {
+    sec = Math.max(0, Math.round(+sec || 0));
+    return Math.floor(sec / 60) + ':' + pad(sec % 60);
+  }
+  function stopAudio() {
+    if (curAudio) { try { curAudio.pause(); } catch (e) {} }
+    curAudio = null;
+    curAudioId = '';
+    updateAudioBtns();
+  }
+  function updateAudioBtns() {
+    $$('.audio-play').forEach(function (b) {
+      var on = !!(curAudioId && b.getAttribute('data-play') === curAudioId && curAudio && !curAudio.paused && !curAudio.ended);
+      b.innerHTML = on ? IC_PAUSE : IC_PLAY;
+      b.setAttribute('aria-label', on ? '暂停' : '播放');
+    });
+  }
+  function toggleAudio(id) {
+    var data = mediaData[id];
+    if (!data || !/^data:/.test(data)) { toast('这段音频的本机文件找不到了'); return; }
+    if (curAudio && curAudioId === id) {
+      if (curAudio.paused) curAudio.play().catch(function () { toast('播放失败'); });
+      else curAudio.pause();
+      updateAudioBtns();
+      return;
+    }
+    stopAudio();
+    var a = new Audio(data);
+    curAudio = a;
+    curAudioId = id;
+    a.onplay = a.onpause = function () { if (curAudio === a) updateAudioBtns(); };
+    a.onended = function () {
+      if (curAudio === a) { curAudio = null; curAudioId = ''; updateAudioBtns(); }
+    };
+    a.onerror = function () {
+      if (curAudio === a) { curAudio = null; curAudioId = ''; updateAudioBtns(); toast('播放失败'); }
+    };
+    a.play().then(updateAudioBtns, function () {
+      toast('播放失败');
+      if (curAudio === a) { curAudio = null; curAudioId = ''; }
+      updateAudioBtns();
+    });
+    updateAudioBtns();
+  }
+  function renderDiaryMedia() {
+    var box = document.getElementById('diaryMedia');
+    if (!box) return;
+    var rec = diary[sel];
+    var list = (rec && rec.media) ? rec.media : [];
+    var imgs = [], audios = [];
+    for (var i = 0; i < list.length; i++) {
+      var m = list[i];
+      if (!m || !m.id || !mediaData[m.id]) continue;
+      if (m.type === 'image') imgs.push(m);
+      else if (m.type === 'audio') audios.push(m);
+    }
+    if (!imgs.length && !audios.length) {
+      box.innerHTML = '';
+      box.classList.add('hidden');
+      return;
+    }
+    var html = '';
+    if (imgs.length) {
+      html += '<div class="media-imgs">' + imgs.map(function (m) {
+        return '<button class="media-thumb" type="button" data-img="' + esc(m.id) + '" aria-label="查看图片">' +
+          '<img src="' + mediaData[m.id] + '" alt="">' +
+          '<span class="media-x" data-del="' + esc(m.id) + '" role="button" aria-label="删除图片">' + IC_X + '</span>' +
+        '</button>';
+      }).join('') + '</div>';
+    }
+    if (audios.length) {
+      html += '<div class="media-audios">' + audios.map(function (m) {
+        var on = !!(curAudioId === m.id && curAudio && !curAudio.paused && !curAudio.ended);
+        return '<div class="audio-pill">' +
+          '<button class="audio-play" type="button" data-play="' + esc(m.id) + '" aria-label="' + (on ? '暂停' : '播放') + '">' + (on ? IC_PAUSE : IC_PLAY) + '</button>' +
+          '<span class="audio-name">' + esc(m.name || '音频') + '</span>' +
+          (m.dur ? '<span class="audio-dur">' + fmtDur(m.dur) + '</span>' : '') +
+          '<button class="audio-x" type="button" data-del="' + esc(m.id) + '" aria-label="删除音频">' + IC_X + '</button>' +
+        '</div>';
+      }).join('') + '</div>';
+    }
+    box.innerHTML = html;
+    box.classList.remove('hidden');
+  }
+  function addDiaryMedia(meta) {
+    flushDiary();
+    var rec = diary[sel];
+    if (!rec) rec = { text: el.diaryText.value || '', updatedAt: Date.now() };
+    if (meta) {
+      if (!rec.media) rec.media = [];
+      rec.media.push(meta);
+    }
+    rec.updatedAt = Date.now();
+    diary[sel] = rec;
+    persistDiary();
+    renderDiaryMedia();
+    renderCalendar();
+    updateDiaryMeta();
+    renderData();
+  }
+  function deleteDiaryMedia(id) {
+    flushDiary();
+    var rec = diary[sel];
+    if (!rec || !rec.media) return;
+    var next = rec.media.filter(function (m) { return m && m.id !== id; });
+    if (curAudioId === id) stopAudio();
+    delete mediaData[id];
+    AttachStore.del(id);
+    if (next.length) rec.media = next; else delete rec.media;
+    rec.updatedAt = Date.now();
+    if (diaryHasContent(rec)) diary[sel] = rec; else delete diary[sel];
+    persistDiary();
+    renderDiaryMedia();
+    renderCalendar();
+    updateDiaryMeta();
+    renderData();
+  }
+  function readDiaryImage(file, cb) {
+    var type = moodPicType(file);
+    if (!type) { cb('只支持 PNG / JPG / GIF / WebP 图片'); return; }
+    if (file.size > 25 * 1024 * 1024) { cb('这张图太大了（不超过 25MB）'); return; }
+    var r = new FileReader();
+    r.onerror = function () { cb('读取图片失败'); };
+    r.onload = function () {
+      var raw = String(r.result || '');
+      if (!/^data:image\//.test(raw)) { cb('这张图读不出来'); return; }
+      if (type === 'image/gif') {
+        if (raw.length > 8 * 1024 * 1024) { cb('这张 GIF 太大了，选小一点的吧'); return; }
+        cb(null, { dataUrl: raw, mime: 'image/gif' }); return;
+      }
+      var img = new Image();
+      img.onload = function () {
+        try {
+          var w = img.naturalWidth || img.width, h = img.naturalHeight || img.height;
+          if (!w || !h) { cb('这张图读不出来'); return; }
+          var sc = Math.min(1, 1280 / Math.max(w, h));
+          var cw = Math.max(1, Math.round(w * sc)), ch = Math.max(1, Math.round(h * sc));
+          var cv = document.createElement('canvas');
+          cv.width = cw; cv.height = ch;
+          var ctx = cv.getContext('2d');
+          var png = type === 'image/png';
+          if (!png) { ctx.fillStyle = '#ffffff'; ctx.fillRect(0, 0, cw, ch); }
+          ctx.drawImage(img, 0, 0, cw, ch);
+          cb(null, { dataUrl: cv.toDataURL(png ? 'image/png' : 'image/jpeg', 0.85), mime: png ? 'image/png' : 'image/jpeg' });
+        } catch (e) { cb(null, { dataUrl: raw, mime: type }); }
+      };
+      img.onerror = function () { cb('这张图读不出来'); };
+      img.src = raw;
+    };
+    r.readAsDataURL(file);
+  }
+  function audioDuration(dataUrl, cb) {
+    var done = false;
+    var a = new Audio();
+    function fin(d) {
+      if (done) return;
+      done = true;
+      try { a.src = ''; } catch (e) {}
+      cb(Math.max(0, Math.round(isFinite(d) ? d : 0)));
+    }
+    try {
+      a.preload = 'metadata';
+      a.onloadedmetadata = function () { fin(a.duration); };
+      a.onerror = function () { fin(0); };
+      setTimeout(function () { fin(a.duration); }, 2400);
+      a.src = dataUrl;
+    } catch (e) { cb(0); }
+  }
+  function saveAudioAttachment(meta, dataUrl) {
+    AttachStore.put(meta.id, dataUrl).then(function (ok) {
+      if (!ok) { toast('音频保存失败：本机空间不足'); return; }
+      mediaData[meta.id] = dataUrl;
+      addDiaryMedia(meta);
+      toast(meta.dur ? '已加上音频（' + fmtDur(meta.dur) + '）' : '已加上音频');
+    });
+  }
+  function isRecording() { return !!recState.mr; }
+  function cleanupRec() {
+    if (recState.timer) { clearInterval(recState.timer); recState.timer = null; }
+    if (recState.stream) { try { recState.stream.getTracks().forEach(function (t) { try { t.stop(); } catch (e) {} }); } catch (e) {} }
+    recState.mr = null; recState.stream = null; recState.chunks = [];
+    var tools = document.getElementById('diaryTools');
+    var bar = document.getElementById('recBar');
+    if (tools) tools.classList.remove('recording');
+    if (bar) bar.classList.add('hidden');
+  }
+  function cancelRec() {
+    if (!recState.mr) { cleanupRec(); return; }
+    recState.cancelled = true;
+    try { if (recState.mr.state !== 'inactive') recState.mr.stop(); else cleanupRec(); } catch (e) { cleanupRec(); }
+  }
+  function startRecNow() {
+    if (recState.mr) return;
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia || !window.MediaRecorder) {
+      toast('这个环境不支持直接录音，可以点「音频」选文件');
+      return;
+    }
+    navigator.mediaDevices.getUserMedia({ audio: true }).then(function (stream) {
+      var mime = '';
+      var cands = ['audio/webm;codecs=opus', 'audio/webm', 'audio/mp4', 'audio/ogg;codecs=opus'];
+      for (var i = 0; i < cands.length; i++) {
+        if (!MediaRecorder.isTypeSupported || MediaRecorder.isTypeSupported(cands[i])) { mime = cands[i]; break; }
+      }
+      var mr;
+      try { mr = mime ? new MediaRecorder(stream, { mimeType: mime }) : new MediaRecorder(stream); }
+      catch (e) {
+        try { mr = new MediaRecorder(stream); } catch (e2) {
+          try { stream.getTracks().forEach(function (t) { t.stop(); }); } catch (e3) {}
+          toast('这台设备没法录音，可以点「音频」选文件');
+          return;
+        }
+      }
+      recState.stream = stream;
+      recState.mr = mr;
+      recState.chunks = [];
+      recState.cancelled = false;
+      recState.mime = mr.mimeType || mime || 'audio/webm';
+      recState.t0 = Date.now();
+      mr.ondataavailable = function (e) { if (e.data && e.data.size) recState.chunks.push(e.data); };
+      mr.onerror = function () { toast('录音出错了'); recState.cancelled = true; cleanupRec(); };
+      mr.onstop = function () {
+        var dur = Math.round((Date.now() - recState.t0) / 1000);
+        var cancelled = recState.cancelled;
+        var chunks = recState.chunks.slice();
+        var mm = recState.mime;
+        cleanupRec();
+        if (cancelled || !chunks.length) { if (!cancelled) toast('没录到声音'); return; }
+        var blob = new Blob(chunks, { type: mm });
+        if (blob.size > 30 * 1024 * 1024) { toast('这段录音太长了，没有保存'); return; }
+        var r = new FileReader();
+        r.onload = function () {
+          var dataUrl = String(r.result || '');
+          var meta = { id: 'm_' + uid(), type: 'audio', mime: mm, name: '录音', size: blob.size, dur: dur || 1, createdAt: Date.now() };
+          saveAudioAttachment(meta, dataUrl);
+        };
+        r.onerror = function () { toast('录音保存失败'); };
+        r.readAsDataURL(blob);
+      };
+      mr.start();
+      var tools = document.getElementById('diaryTools');
+      var bar = document.getElementById('recBar');
+      var tm = document.getElementById('recTime');
+      if (tools) tools.classList.add('recording');
+      if (bar) bar.classList.remove('hidden');
+      if (tm) tm.textContent = '0:00';
+      recState.timer = setInterval(function () {
+        var tEl = document.getElementById('recTime');
+        if (tEl) tEl.textContent = fmtDur((Date.now() - recState.t0) / 1000);
+      }, 250);
+    }, function (err) {
+      var nm = (err && err.name) || '';
+      toast((nm === 'NotAllowedError' || nm === 'SecurityError') ? '没有麦克风权限，可以点「音频」选文件' : '麦克风打不开，可以点「音频」选文件');
+    });
+  }
+  function startRecFlow() {
+    if (recState.mr) return;
+    if (window.AndroidBridge && typeof window.AndroidBridge.requestMic === 'function') {
+      window.__onMicPerm = function (ok) {
+        window.__onMicPerm = null;
+        if (ok) startRecNow(); else toast('没有麦克风权限，没法录音');
+      };
+      try { window.AndroidBridge.requestMic(); return; } catch (e) { startRecNow(); return; }
+    }
+    startRecNow();
+  }
+  function openImageViewer(src) {
+    var v = document.getElementById('imgViewer');
+    var pic = document.getElementById('imgViewerPic');
+    if (!v || !pic) return;
+    pic.src = src;
+    v.setAttribute('aria-hidden', 'false');
+    v.classList.add('open');
+  }
+  function closeImageViewer() {
+    var v = document.getElementById('imgViewer');
+    if (!v || !v.classList.contains('open')) return;
+    v.classList.remove('open');
+    v.setAttribute('aria-hidden', 'true');
+    var pic = document.getElementById('imgViewerPic');
+    if (pic) pic.src = '';
+  }
+  (function bindDiaryMedia() {
+    var imgBtn = document.getElementById('addDiaryImg');
+    var imgInput = document.getElementById('diaryImgInput');
+    if (imgBtn && imgInput) {
+      imgBtn.addEventListener('click', function () { imgInput.value = ''; imgInput.click(); });
+      imgInput.addEventListener('change', function () {
+        var files = Array.prototype.slice.call(this.files || []);
+        this.value = '';
+        if (!files.length) return;
+        if (files.length > 9) { toast('一次最多加 9 张图片'); files = files.slice(0, 9); }
+        (function next(i) {
+          if (i >= files.length) return;
+          var f = files[i];
+          readDiaryImage(f, function (err, out) {
+            if (err || !out) { if (err) toast(err); next(i + 1); return; }
+            var meta = { id: 'm_' + uid(), type: 'image', mime: out.mime, name: f.name || '图片', size: out.dataUrl.length, createdAt: Date.now() };
+            AttachStore.put(meta.id, out.dataUrl).then(function (ok) {
+              if (!ok) { toast('图片保存失败：本机空间不足'); next(i + 1); return; }
+              mediaData[meta.id] = out.dataUrl;
+              addDiaryMedia(meta);
+              next(i + 1);
+            });
+          });
+        })(0);
+      });
+    }
+    var audioBtn = document.getElementById('addDiaryAudio');
+    var audioInput = document.getElementById('diaryAudioInput');
+    if (audioBtn && audioInput) {
+      audioBtn.addEventListener('click', function () { audioInput.value = ''; audioInput.click(); });
+      audioInput.addEventListener('change', function () {
+        var file = this.files && this.files[0];
+        this.value = '';
+        if (!file) return;
+        var t = (file.type || '').toLowerCase();
+        var n = (file.name || '').toLowerCase();
+        if (!/^audio\//.test(t) && !/\.(mp3|m4a|aac|wav|ogg|oga|opus|flac|webm)$/.test(n)) { toast('选一个音频文件吧（mp3 / m4a / wav 等）'); return; }
+        if (file.size > 40 * 1024 * 1024) { toast('音频太大了（不超过 40MB）'); return; }
+        var r = new FileReader();
+        r.onerror = function () { toast('读取音频失败'); };
+        r.onload = function () {
+          var dataUrl = String(r.result || '');
+          if (!/^data:/.test(dataUrl)) { toast('读取音频失败'); return; }
+          var name = file.name || '音频';
+          if (name.length > 24) name = name.slice(0, 21) + '…';
+          var meta = { id: 'm_' + uid(), type: 'audio', mime: t || 'audio/mpeg', name: name, size: file.size, createdAt: Date.now() };
+          audioDuration(dataUrl, function (dur) { meta.dur = dur; saveAudioAttachment(meta, dataUrl); });
+        };
+        r.readAsDataURL(file);
+      });
+    }
+    var recBtn = document.getElementById('recDiaryAudio');
+    if (recBtn) recBtn.addEventListener('click', startRecFlow);
+    var recStop = document.getElementById('recStop');
+    if (recStop) recStop.addEventListener('click', function () {
+      if (recState.mr && recState.mr.state !== 'inactive') { try { recState.mr.stop(); } catch (e) { cleanupRec(); } }
+      else cleanupRec();
+    });
+    var recCancel = document.getElementById('recCancel');
+    if (recCancel) recCancel.addEventListener('click', cancelRec);
+    var box = document.getElementById('diaryMedia');
+    if (box) box.addEventListener('click', function (e) {
+      var delEl = e.target.closest ? e.target.closest('[data-del]') : null;
+      if (delEl) { e.stopPropagation(); deleteDiaryMedia(delEl.getAttribute('data-del')); return; }
+      var playEl = e.target.closest ? e.target.closest('[data-play]') : null;
+      if (playEl) { toggleAudio(playEl.getAttribute('data-play')); return; }
+      var imgEl = e.target.closest ? e.target.closest('[data-img]') : null;
+      if (imgEl) {
+        var src = mediaData[imgEl.getAttribute('data-img')];
+        if (src) openImageViewer(src);
+      }
+    });
+    var viewer = document.getElementById('imgViewer');
+    if (viewer) viewer.addEventListener('click', function (e) { if (e.target === viewer) closeImageViewer(); });
+    var vClose = document.getElementById('imgViewerClose');
+    if (vClose) vClose.addEventListener('click', closeImageViewer);
+  })();
+
+  /* ================= 日记背景壁纸（预设 + 自定义，可轮播） ================= */
+  var LS_WALL = 'riji.wall.v1';
+  var WALL_PRESETS = [
+    { id: 'mist', name: '晨雾', css: 'linear-gradient(165deg,#F8EFE3 0%,#F2DCC8 55%,#E9C5AE 100%)' },
+    { id: 'sky', name: '晴空', css: 'linear-gradient(170deg,#EBF4F8 0%,#D2E5EF 55%,#B9D5E7 100%)' },
+    { id: 'mint', name: '薄荷', css: 'linear-gradient(165deg,#EFF7EF 0%,#D8EBDE 55%,#C0DFCE 100%)' },
+    { id: 'peach', name: '樱粉', css: 'linear-gradient(165deg,#FCF1ED 0%,#F6DCD6 55%,#EFC9C2 100%)' },
+    { id: 'sun', name: '暖阳', css: 'linear-gradient(165deg,#FDF5E4 0%,#F8E5BD 55%,#F1D29D 100%)' },
+    { id: 'lilac', name: '暮紫', css: 'linear-gradient(165deg,#F4EFF8 0%,#E3D8EF 55%,#D2C3E4 100%)' }
+  ];
+  var WALL_INTERVALS = [
+    { sec: 5, label: '5 秒' }, { sec: 10, label: '10 秒' }, { sec: 30, label: '30 秒' }, { sec: 60, label: '1 分钟' }
+  ];
+  function getWallPreset(id) { for (var i = 0; i < WALL_PRESETS.length; i++) if (WALL_PRESETS[i].id === id) return WALL_PRESETS[i]; return null; }
+  var wallState = { on: true, interval: 10, active: [] };
+  (function loadWallSettings() {
+    try {
+      var raw = JSON.parse(localStorage.getItem(LS_WALL) || 'null');
+      if (raw && typeof raw === 'object') {
+        wallState.on = raw.on !== false;
+        var iv = +raw.interval;
+        wallState.interval = (iv === 5 || iv === 10 || iv === 30 || iv === 60) ? iv : 10;
+        if (Array.isArray(raw.active)) {
+          wallState.active = raw.active.filter(function (id, idx, arr) {
+            return typeof id === 'string' && id !== 'paper' && arr.indexOf(id) === idx;
+          });
+        }
+      }
+    } catch (e) {}
+  })();
+  function saveWallSettings() { try { localStorage.setItem(LS_WALL, JSON.stringify(wallState)); } catch (e) {} }
+  function activeWallIds() {
+    return wallState.active.filter(function (id) { return !!getWallPreset(id) || !!wallData[id]; });
+  }
+  var wallShownId = null, wallFront = 'A', wallTimer = null, wallIdx = 0, wallReady = false;
+  function stopWallTimer() { if (wallTimer) { clearTimeout(wallTimer); wallTimer = null; } }
+  function prefersReducedMotion() {
+    try { return !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches); } catch (e) { return false; }
+  }
+  function paintWallLayer(node, id) {
+    if (!node) return false;
+    if (!id || id === 'paper') { node.classList.remove('on'); return false; }
+    var p = getWallPreset(id), bg = '', veil = 0.14;
+    if (p) bg = p.css;
+    else if (wallData[id]) { bg = 'url("' + wallData[id] + '")'; veil = 0.78; }
+    else { node.classList.remove('on'); return false; }
+    node.style.background = bg;
+    node.style.backgroundSize = 'cover';
+    node.style.backgroundPosition = 'center';
+    node.style.backgroundRepeat = 'no-repeat';
+    node.style.setProperty('--wall-veil', veil);
+    node.setAttribute('data-wall-id', id);
+    return true;
+  }
+  function applyWall(id) {
+    if (!wallReady) return;
+    if (id === wallShownId) return;
+    wallShownId = id;
+    var card = document.getElementById('diaryCard');
+    var a = document.getElementById('wallA'), b = document.getElementById('wallB');
+    if (!card || !a || !b) return;
+    if (!id || id === 'paper') {
+      a.classList.remove('on'); b.classList.remove('on');
+      card.classList.remove('has-wall');
+      return;
+    }
+    var nextLayer = wallFront === 'A' ? b : a;
+    var prevLayer = wallFront === 'A' ? a : b;
+    if (!paintWallLayer(nextLayer, id)) {
+      prevLayer.classList.remove('on'); nextLayer.classList.remove('on');
+      card.classList.remove('has-wall');
+      return;
+    }
+    nextLayer.classList.add('on');
+    prevLayer.classList.remove('on');
+    wallFront = wallFront === 'A' ? 'B' : 'A';
+    card.classList.add('has-wall');
+  }
+  function syncWallDisplay(forceFirst) {
+    var ids = activeWallIds();
+    if (!ids.length) {
+      stopWallTimer();
+      applyWall('paper');
+      return;
+    }
+    if (forceFirst) wallIdx = 0;
+    else {
+      var pos = wallShownId ? ids.indexOf(wallShownId) : -1;
+      wallIdx = pos >= 0 ? pos : 0;
+    }
+    if (wallIdx >= ids.length) wallIdx = 0;
+    applyWall(ids[wallIdx]);
+    stopWallTimer();
+    if (tab === 'diary' && wallState.on && ids.length > 1 && !prefersReducedMotion()) {
+      var delay = wallState.interval * 1000;
+      var tick = function () {
+        wallTimer = null;
+        if (tab !== 'diary' || document.hidden || !wallState.on) return;
+        var cur = activeWallIds();
+        if (cur.length < 2) return;
+        var p = wallShownId ? cur.indexOf(wallShownId) : -1;
+        wallIdx = p >= 0 ? (p + 1) % cur.length : 0;
+        applyWall(cur[wallIdx]);
+        wallTimer = setTimeout(tick, delay);
+      };
+      wallTimer = setTimeout(tick, delay);
+    }
+  }
+  function wallIsOn(id) { return wallState.active.indexOf(id) >= 0; }
+  function renderWallSheet() {
+    var grid = document.getElementById('wallGrid');
+    if (!grid) return;
+    var sw = document.getElementById('wallRotate');
+    if (sw) { sw.classList.toggle('on', !!wallState.on); sw.setAttribute('aria-checked', wallState.on ? 'true' : 'false'); }
+    var ints = document.getElementById('wallIntervals');
+    if (ints) {
+      ints.innerHTML = WALL_INTERVALS.map(function (it) {
+        return '<button class="wall-int' + (wallState.interval === it.sec ? ' on' : '') + '" type="button" data-wint="' + it.sec + '">' + it.label + '</button>';
+      }).join('');
+      ints.classList.toggle('wall-ints-off', !wallState.on);
+    }
+    var customIds = Object.keys(wallData);
+    var html = '';
+    html += '<div class="wall-item' + (activeWallIds().length === 0 ? ' on' : '') + '">' +
+      '<button class="wall-thumb paper" type="button" data-wall="paper" aria-label="默认纸张"><span>默认</span><i class="wall-check">✓</i></button>' +
+      '<span class="wall-name">默认纸张</span></div>';
+    WALL_PRESETS.forEach(function (p) {
+      var on = wallIsOn(p.id);
+      html += '<div class="wall-item' + (on ? ' on' : '') + '">' +
+        '<button class="wall-thumb" type="button" data-wall="' + p.id + '" aria-label="' + p.name + '" style="background-image:' + p.css + '"><i class="wall-check">✓</i></button>' +
+        '<span class="wall-name">' + p.name + '</span></div>';
+    });
+    customIds.forEach(function (id, idx) {
+      var on = wallIsOn(id);
+      html += '<div class="wall-item' + (on ? ' on' : '') + '">' +
+        '<button class="wall-del" type="button" data-wdel="' + esc(id) + '" aria-label="删除这张壁纸">' + IC_X + '</button>' +
+        '<button class="wall-thumb" type="button" data-wall="' + esc(id) + '" aria-label="我的壁纸" style="background-image:url(&quot;' + wallData[id] + '&quot;)"><i class="wall-check">✓</i></button>' +
+        '<span class="wall-name">我的壁纸 ' + (idx + 1) + '</span></div>';
+    });
+    html += '<button class="wall-add" type="button" data-wadd="1" aria-label="添加自己的壁纸图片"><b>＋</b><span>添加图片</span></button>';
+    grid.innerHTML = html;
+  }
+  function openWallSheet() {
+    renderWallSheet();
+    var layer = document.getElementById('wallLayer');
+    if (!layer) return;
+    layer.classList.remove('open');
+    void layer.offsetWidth;
+    layer.setAttribute('aria-hidden', 'false');
+    layer.classList.add('open');
+  }
+  function closeWallSheet() {
+    var layer = document.getElementById('wallLayer');
+    if (!layer || !layer.classList.contains('open')) return;
+    layer.classList.remove('open');
+    layer.setAttribute('aria-hidden', 'true');
+  }
+  function readWallImage(file, cb) {
+    var type = moodPicType(file);
+    if (type !== 'image/png' && type !== 'image/jpeg' && type !== 'image/webp') { cb('壁纸支持 PNG / JPG / WebP 图片'); return; }
+    if (file.size > 25 * 1024 * 1024) { cb('壁纸图片太大了（不超过 25MB）'); return; }
+    var r = new FileReader();
+    r.onerror = function () { cb('读取图片失败'); };
+    r.onload = function () {
+      var raw = String(r.result || '');
+      if (!/^data:image\//.test(raw)) { cb('这张图读不出来'); return; }
+      var img = new Image();
+      img.onload = function () {
+        try {
+          var w = img.naturalWidth || img.width, h = img.naturalHeight || img.height;
+          if (!w || !h) { cb('这张图读不出来'); return; }
+          var sc = Math.min(1, 1400 / Math.max(w, h));
+          var cw = Math.max(1, Math.round(w * sc)), ch = Math.max(1, Math.round(h * sc));
+          var cv = document.createElement('canvas');
+          cv.width = cw; cv.height = ch;
+          var ctx = cv.getContext('2d');
+          var png = type === 'image/png';
+          if (!png) { ctx.fillStyle = '#ffffff'; ctx.fillRect(0, 0, cw, ch); }
+          ctx.drawImage(img, 0, 0, cw, ch);
+          cb(null, cv.toDataURL(png ? 'image/png' : 'image/jpeg', 0.82));
+        } catch (e) { cb(null, raw); }
+      };
+      img.onerror = function () { cb('这张图读不出来'); };
+      img.src = raw;
+    };
+    r.readAsDataURL(file);
+  }
+  (function bindWallUI() {
+    var openBtn = document.getElementById('diaryWallBtn');
+    if (openBtn) openBtn.addEventListener('click', openWallSheet);
+    var layer = document.getElementById('wallLayer');
+    if (layer) layer.addEventListener('click', function (e) { if (e.target === layer) closeWallSheet(); });
+    var closeBtn = document.getElementById('wallClose');
+    if (closeBtn) closeBtn.addEventListener('click', closeWallSheet);
+    var done = document.getElementById('wallDone');
+    if (done) done.addEventListener('click', closeWallSheet);
+    var sw = document.getElementById('wallRotate');
+    if (sw) sw.addEventListener('click', function () {
+      wallState.on = !wallState.on;
+      saveWallSettings();
+      renderWallSheet();
+      syncWallDisplay(false);
+    });
+    var ints = document.getElementById('wallIntervals');
+    if (ints) ints.addEventListener('click', function (e) {
+      var b = e.target.closest ? e.target.closest('[data-wint]') : null;
+      if (!b) return;
+      var v = +b.getAttribute('data-wint');
+      if (v === 5 || v === 10 || v === 30 || v === 60) {
+        wallState.interval = v;
+        saveWallSettings();
+        renderWallSheet();
+        syncWallDisplay(false);
+      }
+    });
+    var grid = document.getElementById('wallGrid');
+    if (grid) grid.addEventListener('click', function (e) {
+      var delBtn = e.target.closest ? e.target.closest('[data-wdel]') : null;
+      if (delBtn) {
+        e.stopPropagation();
+        var did = delBtn.getAttribute('data-wdel');
+        openDialog({
+          title: '删除这张壁纸',
+          body: '删掉后可以重新添加图片。',
+          okText: '删除',
+          danger: true,
+          onOk: function () {
+            WallStore.del(did);
+            delete wallData[did];
+            wallState.active = wallState.active.filter(function (x) { return x !== did; });
+            saveWallSettings();
+            if (wallShownId === did) wallShownId = null;
+            renderWallSheet();
+            syncWallDisplay(true);
+            toast('已删除壁纸');
+          }
+        });
+        return;
+      }
+      var addBtn = e.target.closest ? e.target.closest('[data-wadd]') : null;
+      if (addBtn) {
+        if (Object.keys(wallData).length >= 12) { toast('最多放 12 张自定义壁纸'); return; }
+        var inp = document.getElementById('wallImgInput');
+        inp.value = '';
+        inp.click();
+        return;
+      }
+      var item = e.target.closest ? e.target.closest('[data-wall]') : null;
+      if (!item) return;
+      var id = item.getAttribute('data-wall');
+      if (id === 'paper') {
+        wallState.active = [];
+      } else {
+        var at = wallState.active.indexOf(id);
+        if (at >= 0) wallState.active.splice(at, 1);
+        else wallState.active.push(id);
+      }
+      saveWallSettings();
+      renderWallSheet();
+      syncWallDisplay(false);
+    });
+    var input = document.getElementById('wallImgInput');
+    if (input) input.addEventListener('change', function () {
+      var files = Array.prototype.slice.call(this.files || []);
+      this.value = '';
+      if (!files.length) return;
+      var room = 12 - Object.keys(wallData).length;
+      if (room <= 0) { toast('最多放 12 张自定义壁纸'); return; }
+      if (files.length > room) { toast('最多再放 ' + room + ' 张'); files = files.slice(0, room); }
+      var added = 0;
+      (function next(i) {
+        if (i >= files.length) {
+          if (added > 0) {
+            saveWallSettings();
+            renderWallSheet();
+            syncWallDisplay(true);
+            toast('已添加 ' + added + ' 张壁纸');
+          }
+          return;
+        }
+        var f = files[i];
+        readWallImage(f, function (err, dataUrl) {
+          if (err || !dataUrl) { if (err) toast(err); next(i + 1); return; }
+          var id = 'w_' + uid();
+          WallStore.put(id, dataUrl).then(function (ok) {
+            if (ok) {
+              wallData[id] = dataUrl;
+              if (wallState.active.indexOf(id) < 0) wallState.active.push(id);
+              added++;
+            } else {
+              toast('壁纸保存失败：本机空间不足');
+            }
+            next(i + 1);
+          });
+        });
+      })(0);
+    });
+  })();
+
   /* ================= 标签页切换 ================= */
   function switchTab(name) {
     if (name === tab) return;
@@ -2601,6 +3542,7 @@
     $$('.tab').forEach(function (b) { b.classList.toggle('active', b.dataset.tab === name); });
     $$('.view').forEach(function (v) { v.classList.toggle('active', v.id === 'view-' + name); });
     el.addbar.classList.toggle('hidden', name !== 'cal');
+    if (name !== 'diary') { stopWallTimer(); stopAudio(); }
     el.content.scrollTop = 0;
     if (name === 'diary') openDiaryFor(sel);
     if (name === 'data') renderData();
@@ -2617,9 +3559,8 @@
       var r2 = diary[k2];
       if (!r2) continue;
       var hasText2 = r2.text && r2.text.trim();
-      var hasMood2 = getMood(r2.mood);
       if (hasText2) d++;
-      if (hasText2 || hasMood2) days[k2] = 1;
+      if (diaryHasContent(r2)) days[k2] = 1;
     }
     return { notes: n, diary: d, days: Object.keys(days).length };
   }
@@ -2633,8 +3574,7 @@
 
   function diaryDaysList() {
     return Object.keys(diary).filter(function (k) {
-      var r = diary[k];
-      return r && ((r.text && r.text.trim()) || getMood(r.mood));
+      return diaryHasTextMeta(diary[k]);
     }).sort().reverse(); // 新的日期在前
   }
 
@@ -2647,10 +3587,15 @@
     var rec = diary[key];
     if (!rec) return '';
     var m = getMood(rec.mood);
+    var w = getWeather(rec.weather);
     var text = (rec.text || '').replace(/\r\n/g, '\n').replace(/^\n+|\n+$/g, '');
-    if (!m && !text) return '';
+    if (!m && !w && !text) return '';
     var parts = [];
     if (m) parts.push('心情：' + m.name);
+    if (w) {
+      var wb = weatherBriefLine(rec);
+      parts.push('天气：' + w.name + (wb ? '（' + wb + '）' : ''));
+    }
     if (text) parts.push(text);
     return '━━━━━━━ ' + diaryDateTitle(key) + ' ━━━━━━━\n\n' + parts.join('\n\n') + '\n';
   }
@@ -2732,7 +3677,7 @@
 
   function exportDiaryDay(key) {
     var text = buildDayDiaryText(key);
-    if (!text) { toast('这一天还没有日记或心情'); return; }
+    if (!text) { toast('这一天没有可写进 txt 的文字、心情或天气（图片/音频不导出）'); return; }
     var name = '日迹-' + key + '.txt';
     var content = '\uFEFF' + text; // 带 BOM，Windows 记事本打开不乱码
     if (el.dlg.open) el.dlg.close();
@@ -2779,7 +3724,11 @@
       var preview = (rec.text || '').replace(/\s+/g, ' ').trim();
       if (preview.length > 16) preview = preview.slice(0, 16) + '…';
       var mo = getMood(rec.mood);
-      var line = mo ? (mo.name + (preview ? ' · ' + preview : '')) : preview;
+      var wth = getWeather(rec.weather);
+      var pre = [];
+      if (mo) pre.push(mo.name);
+      if (wth) pre.push(wth.name);
+      var line = pre.length ? (pre.join(' / ') + (preview ? ' · ' + preview : '')) : preview;
       return '<button type="button" class="day-row" data-key="' + k + '">' +
                '<span class="day-row-main"><b>' + diaryDateTitle(k) + '</b><em>' + esc(line) + '</em></span>' +
                '<span class="day-row-go">导出</span>' +
@@ -2787,7 +3736,7 @@
     }).join('');
     el.dlg.innerHTML =
       '<div class="dlg-body"><h3>导出日记（按天）</h3>' +
-      '<div class="dlg-text">点哪一天，就导出那一天的 txt 文件；每天一个文件，里面只有日记。</div>' +
+      '<div class="dlg-text">点哪一天，就导出那一天的 txt 文件；每天一个文件，含心情、天气和正文。图片、音频和自定义壁纸只存在本机，不随 txt 导出。</div>' +
       '<div class="day-list" id="dayList">' + rows + '</div></div>' +
       '<div class="dlg-actions"><button type="button" class="btn ghost" data-act="cancel">关闭</button></div>';
     function close() { if (el.dlg.open) el.dlg.close(); }
@@ -2827,9 +3776,11 @@
       if (!r) return;
       var txt = typeof r.text === 'string' ? r.text : '';
       var md = getMood(r.mood);
-      if (!txt.trim() && !md) return;
+      var wd = getWeather(r.weather);
+      if (!txt.trim() && !md && !wd) return;
       var rec = { text: txt, updatedAt: +r.updatedAt || Date.now() };
       if (md) rec.mood = md.id;
+      if (wd) rec.weather = wd.id;
       outDiary[k] = rec;
     });
     return { notes: outNotes, diary: outDiary };
@@ -2838,26 +3789,39 @@
   var RE_DATE_HEAD = /^━+\s*(\d{4})年(\d{1,2})月(\d{1,2})日\s*周[日一二三四五六]\s*━+$/;
   var RE_FILE_DATE = /(\d{4}-\d{2}-\d{2})/;
   var RE_MOOD_LINE = /^心情\s*[：:]\s*(\S+)\s*$/;
+  var RE_WEATHER_LINE = /^天气\s*[：:]\s*([^\s（(]+)/;
 
-  /** 从一段按天导出文本开头拆出「心情：XX」行；不认识的写法原样当正文 */
+  /** 从一段按天导出文本开头拆出「心情：XX」「天气：XX（…）」行；不认识的写法原样当正文 */
   function extractMoodFromText(text) {
     var src = String(text || '').replace(/\r\n?/g, '\n');
     var lines = src.split('\n');
     var i = 0;
     while (i < lines.length && !lines[i].trim()) i++;
-    if (i < lines.length) {
-      var mm = lines[i].trim().match(RE_MOOD_LINE);
-      if (mm) {
-        var md = null;
-        for (var j = 0; j < MOODS.length; j++) if (MOODS[j].name === mm[1]) { md = MOODS[j]; break; }
-        if (md) {
-          var rest = lines.slice(i + 1);
-          while (rest.length && !rest[0].trim()) rest.shift();
-          return { mood: md.id, text: rest.join('\n').replace(/^\n+|\n+$/g, '') };
+    var md = null, wd = null;
+    while (i < lines.length) {
+      var ln = lines[i].trim();
+      if (!md) {
+        var mm = ln.match(RE_MOOD_LINE);
+        if (mm) {
+          for (var j = 0; j < MOODS.length; j++) if (MOODS[j].name === mm[1]) { md = MOODS[j]; break; }
+          if (md) { i++; continue; }
         }
       }
+      if (!wd) {
+        var wm = ln.match(RE_WEATHER_LINE);
+        if (wm) {
+          for (var k = 0; k < WEATHERS.length; k++) if (WEATHERS[k].name === wm[1]) { wd = WEATHERS[k]; break; }
+          if (wd) { i++; continue; }
+        }
+      }
+      break;
     }
-    return { mood: '', text: src.replace(/^\n+|\n+$/g, '') };
+    if (md || wd) {
+      var rest = lines.slice(i);
+      while (rest.length && !rest[0].trim()) rest.shift();
+      return { mood: md ? md.id : '', weather: wd ? wd.id : '', text: rest.join('\n').replace(/^\n+|\n+$/g, '') };
+    }
+    return { mood: '', weather: '', text: src.replace(/^\n+|\n+$/g, '') };
   }
 
   function parseTxtBlocks(text) {
@@ -2875,7 +3839,7 @@
         cur = null;
         section = '';
         if (mo >= 1 && mo <= 12 && da >= 1 && da <= 31) {
-          cur = { key: m[1] + '-' + pad(mo) + '-' + pad(da), diaryLines: [], todoLines: [], preLines: [], hasDiaryHead: false, hasTodoHead: false, section: '', diary: '', mood: '' };
+          cur = { key: m[1] + '-' + pad(mo) + '-' + pad(da), diaryLines: [], todoLines: [], preLines: [], hasDiaryHead: false, hasTodoHead: false, section: '', diary: '', mood: '', weather: '' };
           blocks.push(cur);
         }
         continue;
@@ -2895,6 +3859,7 @@
         // 新版按天导出：正文前面可能有一行“心情：XX”
         var ex = extractMoodFromText(raw);
         b.mood = ex.mood;
+        b.weather = ex.weather || '';
         b.diary = ex.text;
       } else {
         b.diary = raw.replace(/^\n+|\n+$/g, '');
@@ -2955,7 +3920,7 @@
 
   function confirmMergeDiaries(entries) {
     // 新的按天日记：只更新文件里那几天的日记（含心情），其他内容不动
-    // entries: { 'YYYY-MM-DD': { text: '...', mood: 'calm' | '' } }
+    // entries: { 'YYYY-MM-DD': { text: '...', mood: 'calm' | '', weather: 'rain' | '' } }
     var keys = Object.keys(entries).sort().reverse();
     if (!keys.length) { toast('没有可导入的日记'); return; }
     var names = keys.slice(0, 3).map(function (k) {
@@ -2974,10 +3939,14 @@
         keys.forEach(function (k, i) {
           var e = entries[k] || {};
           var m = getMood(e.mood);
+          var w = getWeather(e.weather);
           var text = e.text || '';
-          if (text.trim() || m) {
+          if (text.trim() || m || w) {
             var rec = { text: text, updatedAt: now + i };
             if (m) rec.mood = m.id;
+            if (w) rec.weather = w.id;
+            var oldRec = diary[k];
+            if (oldRec && oldRec.media && oldRec.media.length) rec.media = oldRec.media;
             diary[k] = rec;
           } else {
             delete diary[k];
@@ -3017,9 +3986,10 @@
         var stamp = Date.now();
         var full = { notes: todosFromBlocks(blocks, stamp), diary: {} };
         blocks.forEach(function (b, bi) {
-          if ((b.diary && b.diary.trim()) || b.mood) {
+          if ((b.diary && b.diary.trim()) || b.mood || b.weather) {
             var rec = { text: b.diary || '', updatedAt: stamp + bi };
             if (b.mood) rec.mood = b.mood;
+            if (b.weather) rec.weather = b.weather;
             full.diary[b.key] = rec;
           }
         });
@@ -3032,7 +4002,7 @@
         // 3) 新的按天日记：合并导入（含心情行）
         var entries = {};
         blocks.forEach(function (b) {
-          if ((b.diary && b.diary.trim()) || b.mood) entries[b.key] = { text: b.diary || '', mood: b.mood || '' };
+          if ((b.diary && b.diary.trim()) || b.mood || b.weather) entries[b.key] = { text: b.diary || '', mood: b.mood || '', weather: b.weather || '' };
         });
         if (Object.keys(entries).length) { confirmMergeDiaries(entries); return; }
       }
@@ -3043,9 +4013,9 @@
       var fm = String(fileName).match(RE_FILE_DATE);
       if (fm) {
         var dayText = extractMoodFromText(rawText);
-        if (dayText.text.trim() || dayText.mood) {
+        if (dayText.text.trim() || dayText.mood || dayText.weather) {
           var one = {};
-          one[fm[1]] = { text: dayText.text, mood: dayText.mood };
+          one[fm[1]] = { text: dayText.text, mood: dayText.mood, weather: dayText.weather };
           confirmMergeDiaries(one);
           return;
         }
@@ -3079,13 +4049,13 @@
         var added = false;
         if (blocks && !blocks.some(function (b) { return b.hasTodoHead; })) {
           blocks.forEach(function (b) {
-            if ((b.diary && b.diary.trim()) || b.mood) { entries[b.key] = { text: b.diary || '', mood: b.mood || '' }; added = true; }
+            if ((b.diary && b.diary.trim()) || b.mood || b.weather) { entries[b.key] = { text: b.diary || '', mood: b.mood || '', weather: b.weather || '' }; added = true; }
           });
         } else if (!blocks) {
           var fm = file.name.match(RE_FILE_DATE);
           if (fm && txt) {
             var ex = extractMoodFromText(txt);
-            if (ex.text.trim() || ex.mood) { entries[fm[1]] = { text: ex.text, mood: ex.mood }; added = true; }
+            if (ex.text.trim() || ex.mood || ex.weather) { entries[fm[1]] = { text: ex.text, mood: ex.mood, weather: ex.weather }; added = true; }
           }
         }
         if (!added) bad++;
@@ -3116,12 +4086,18 @@
 
   $('#btnClear').addEventListener('click', function () {
     var c = dataCounts();
-    var picN = 0;
+    var picN = 0, mediaN = 0;
     for (var pk in moodCustom) if (Object.prototype.hasOwnProperty.call(moodCustom, pk) && moodCustom[pk]) picN++;
-    if (!c.notes && !c.diary && !picN) { toast('现在本来就是空的'); return; }
+    for (var dk in diary) {
+      if (Object.prototype.hasOwnProperty.call(diary, dk) && diary[dk] && diary[dk].media) mediaN += diary[dk].media.length;
+    }
+    var wallN = Object.keys(wallData).length;
+    if (!c.notes && !c.diary && !picN && !mediaN && !wallN) { toast('现在本来就是空的'); return; }
     openDialog({
       title: '清空所有数据',
       body: '会删掉本机上的 <b>' + c.notes + '</b> 条待办与日程、<b>' + c.diary + '</b> 篇日记' +
+        (mediaN ? '、<b>' + mediaN + '</b> 个图片/音频' : '') +
+        (wallN ? '、<b>' + wallN + '</b> 张自定义壁纸' : '') +
         (picN ? '、<b>' + picN + '</b> 张自定义心情图' : '') + '，删了就找不回来。<br>建议先把导出的 txt 留一份。',
       okText: '确认清空',
       danger: true,
@@ -3132,14 +4108,26 @@
         persistDiary();
         moodCustom = {};
         MoodImg.clear();
+        mediaData = {};
+        AttachStore.clear();
+        wallData = {};
+        WallStore.clear();
+        wallState = { on: true, interval: 10, active: [] };
+        saveWallSettings();
+        wallShownId = null;
+        stopAudio();
+        cleanupRec();
         editingId = null;
         diaryDirty = false;
         if (diaryTimer) { clearTimeout(diaryTimer); diaryTimer = null; }
+        closeWeatherSheet();
+        closeWallSheet();
         renderCalendar();
         renderDayPanel();
         openDiaryFor(sel);
         renderData();
         updateDiaryMoodUI();
+        syncWallDisplay(true);
         toast('已清空');
       }
     });
@@ -3411,9 +4399,9 @@
   }
 
   /* ---------- 自定义心情图：本机选图（PNG/JPG/GIF/WebP），只存本机 ---------- */
-  var moodCustom = {};   // { 心情id: dataURL }
-  var MoodImg = (function () {
-    var DB = 'riji.moodimg.v1', STORE = 'imgs', LS_PREFIX = 'riji.moodimg.';
+  // 通用本机文件仓：IndexedDB（不可用时退回 localStorage）
+  function makeFileStore(dbName, storeName, lsPrefix) {
+    var DB = dbName, STORE = storeName, LS_PREFIX = lsPrefix;
     var dbp = null, fallback = false, db = null;
     function open() {
       if (dbp) return dbp;
@@ -3510,7 +4498,14 @@
       });
     }
     return { all: all, put: put, del: del, clear: clear };
-  })();
+  }
+
+  var moodCustom = {};   // { 心情id: dataURL }
+  var MoodImg = makeFileStore('riji.moodimg.v1', 'imgs', 'riji.moodimg.');
+  var mediaData = {};    // 日记附件 id -> dataURL
+  var AttachStore = makeFileStore('riji.attach.v1', 'files', 'riji.attach.');
+  var wallData = {};     // 自定义壁纸 id -> dataURL
+  var WallStore = makeFileStore('riji.wall.v1', 'walls', 'riji.wall.');
 
   var MOOD_PIC_TYPES = ['image/png', 'image/jpeg', 'image/webp', 'image/gif'];
   function moodPicType(file) {
@@ -3527,6 +4522,12 @@
     var c = m && moodCustom[m.id];
     if (c && /^data:image\//.test(c)) return '<img class="mood-custom" src="' + c + '" alt="">';
     return moodFaceSVG(m);
+  }
+  function moodDayThumb(m) {
+    if (!m) return '';
+    var c = moodCustom[m.id];
+    if (c && /^data:image\//.test(c)) return '<span class="day-mood"><img src="' + c + '" alt=""></span>';
+    return '<span class="day-mood">' + moodFaceSVG(m) + '</span>';
   }
   function updateMoodPicUI(idx) {
     var reset = document.getElementById('moodPicReset');
@@ -3564,6 +4565,241 @@
   }
 
   var IC_MOOD_SMILE = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="1.7"/><circle cx="8.8" cy="10.2" r="1.1" fill="currentColor"/><circle cx="15.2" cy="10.2" r="1.1" fill="currentColor"/><path d="M8.4 14.2q3.6 3 7.2 0" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>';
+
+  /* ================= 天气（10 种手选 + 可选联网自动获取） ================= */
+  var WEATHERS = [
+    { id: 'sunny', name: '晴天' }, { id: 'cloudy', name: '多云' }, { id: 'overcast', name: '阴天' },
+    { id: 'rain', name: '雨天' }, { id: 'snow', name: '雪天' }, { id: 'thunder', name: '打雷' },
+    { id: 'wind', name: '起风' }, { id: 'haze', name: '雾霾' }, { id: 'rainbow', name: '彩虹' }, { id: 'meteor', name: '流星' }
+  ];
+  function getWeather(id) {
+    if (!id) return null;
+    for (var i = 0; i < WEATHERS.length; i++) if (WEATHERS[i].id === id) return WEATHERS[i];
+    return null;
+  }
+  var IC_WEATHER_NONE = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9.2" cy="8.8" r="3" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M9.2 3.6v1.5M4 8.8h1.5M5.4 5l1.1 1.1M13 5l-1.1 1.1" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/><path d="M8.2 17.2h8.4a2.9 2.9 0 0 0 .5-5.8 4 4 0 0 0-7.7.7 2.5 2.5 0 0 0-1.2 5.1z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+  function weatherSVG(id) {
+    var a = 'fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"';
+    function cloud(dy) {
+      var y = 30 + (dy || 0);
+      return '<path d="M14 ' + y + 'h17.5a6.2 6.2 0 0 0 1.2-12.3 8.6 8.6 0 0 0-16.4 1.6A5.9 5.9 0 0 0 14 ' + y + 'z" ' + a + '/>';
+    }
+    if (id === 'sunny') return '<svg viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="7.4" ' + a + '/><path d="M24 7.5v4.3M24 36.2v4.3M7.5 24h4.3M36.2 24h4.3M12.3 12.3l3 3M32.7 32.7l3 3M35.7 12.3l-3 3M15.3 32.7l-3 3" ' + a + '/></svg>';
+    if (id === 'cloudy') return '<svg viewBox="0 0 48 48" aria-hidden="true"><circle cx="32" cy="15.5" r="5.6" ' + a + '/><path d="M32 6.6v2.4M40.9 15.5h2.4M38.3 9.2l1.7-1.7M25.7 9.2l-1.7-1.7" ' + a + '/>' + cloud(4) + '</svg>';
+    if (id === 'overcast') return '<svg viewBox="0 0 48 48" aria-hidden="true"><path d="M8 29h14a4.8 4.8 0 0 0 .9-9.5 7 7 0 0 0-13.3 1.3A4.7 4.7 0 0 0 8 29z" ' + a + '/><path d="M17 39h17.5a6.2 6.2 0 0 0 1.2-12.3 8.6 8.6 0 0 0-16.4 1.6A5.9 5.9 0 0 0 17 39z" ' + a + '/></svg>';
+    if (id === 'rain') return '<svg viewBox="0 0 48 48" aria-hidden="true">' + cloud(0) + '<path d="M17 34.5l-2 4.6M25 34.5l-2 4.6M33 34.5l-2 4.6" ' + a + '/></svg>';
+    if (id === 'snow') return '<svg viewBox="0 0 48 48" aria-hidden="true">' + cloud(0) + '<path d="M15 36.5v4M13 38.5h4M14.3 37.3l2.4 2.4M16.7 37.3l-2.4 2.4M25 38.5v4M23 40.5h4M24.3 39.3l2.4 2.4M26.7 39.3l-2.4 2.4M33 36.5v4M31 38.5h4M32.3 37.3l2.4 2.4M34.7 37.3l-2.4 2.4" stroke-width="1.8" fill="none" stroke="currentColor" stroke-linecap="round"/></svg>';
+    if (id === 'thunder') return '<svg viewBox="0 0 48 48" aria-hidden="true">' + cloud(0) + '<path d="M25.5 31.5l-4.8 7.2h4.4l-2.6 6 7.2-8.8h-4.4l3.2-4.4z" ' + a + '/></svg>';
+    if (id === 'wind') return '<svg viewBox="0 0 48 48" aria-hidden="true"><path d="M7 17.5h17a4.1 4.1 0 1 0-4-5.4M7 24.5h25a4.5 4.5 0 1 1-4.3 5.8M7 31.5h13a3.8 3.8 0 1 1-3.6 4.8" ' + a + '/></svg>';
+    if (id === 'haze') return '<svg viewBox="0 0 48 48" aria-hidden="true">' + cloud(3) + '<path d="M9 36.5h30M13 41.5h22M18 46h12" ' + a + '/></svg>';
+    if (id === 'rainbow') return '<svg viewBox="0 0 48 48" aria-hidden="true"><path d="M8 36a16 16 0 0 1 32 0" fill="none" stroke="#E08A7B" stroke-width="2.6" stroke-linecap="round"/><path d="M13 36a11 11 0 0 1 22 0" fill="none" stroke="#E2B65F" stroke-width="2.6" stroke-linecap="round"/><path d="M18 36a6 6 0 0 1 12 0" fill="none" stroke="#78B3A2" stroke-width="2.6" stroke-linecap="round"/></svg>';
+    if (id === 'meteor') return '<svg viewBox="0 0 48 48" aria-hidden="true"><path d="M17 25l2.1 4.3 4.7.7-3.4 3.3.8 4.7-4.2-2.2-4.2 2.2.8-4.7-3.4-3.3 4.7-.7z" ' + a + ' stroke="#D9A441"/><path d="M29 21c3-2.2 6.6-3.8 10.5-4.6M27.5 15.5c3.6-1 7.2-1.4 10.6-1.3M32 27.2c2.2-1 4.6-1.5 7-1.6" ' + a + ' stroke="#D9A441"/></svg>';
+    return '<svg viewBox="0 0 48 48" aria-hidden="true">' + cloud(0) + '</svg>';
+  }
+  function weatherBriefLine(rec) {
+    var w = rec && getWeather(rec.weather);
+    if (!w) return '';
+    var info = rec.weatherInfo;
+    if (info) {
+      var bits = [];
+      if (info.text) bits.push(info.text);
+      if (typeof info.temp === 'number' && isFinite(info.temp)) bits.push(Math.round(info.temp) + '℃');
+      if (typeof info.feels === 'number' && isFinite(info.feels)) bits.push('体感 ' + Math.round(info.feels) + '℃');
+      if (typeof info.humidity === 'number' && isFinite(info.humidity)) bits.push('湿度 ' + Math.round(info.humidity) + '%');
+      if (typeof info.wind === 'number' && isFinite(info.wind)) bits.push('风 ' + Math.round(info.wind) + ' km/h');
+      if (bits.length) return bits.join(' · ');
+    }
+    return '';
+  }
+  function diaryHasContent(rec) {
+    if (!rec) return false;
+    return !!((rec.text && rec.text.trim()) || getMood(rec.mood) || getWeather(rec.weather) || (rec.media && rec.media.length));
+  }
+  function diaryHasTextMeta(rec) {
+    if (!rec) return false;
+    return !!((rec.text && rec.text.trim()) || getMood(rec.mood) || getWeather(rec.weather));
+  }
+  var weatherPick = { key: '', fetching: false };
+
+  function updateDiaryWeatherUI() {
+    var faceEl = document.getElementById('diaryWeatherFace');
+    var lab = document.getElementById('diaryWeatherLabel');
+    var btn = document.getElementById('diaryWeather');
+    if (!faceEl || !lab || !btn) return;
+    var rec = diary[sel];
+    var w = rec && getWeather(rec.weather);
+    if (w) {
+      faceEl.innerHTML = weatherSVG(w.id);
+      faceEl.classList.remove('no-weather');
+      lab.textContent = '天气 · ' + w.name;
+      btn.style.background = '#FBF2E2';
+      btn.style.borderColor = '#E6D2B5';
+    } else {
+      faceEl.innerHTML = IC_WEATHER_NONE;
+      faceEl.classList.add('no-weather');
+      lab.textContent = '天气';
+      btn.style.background = '';
+      btn.style.borderColor = '';
+    }
+  }
+
+  function renderWeatherSheet() {
+    var grid = document.getElementById('weatherGrid');
+    if (!grid) return;
+    var key = weatherPick.key || sel;
+    var rec = diary[key];
+    var cur = rec && getWeather(rec.weather);
+    var curId = cur ? cur.id : '';
+    grid.innerHTML = WEATHERS.map(function (w) {
+      var on = w.id === curId;
+      return '<button class="weather-item' + (on ? ' on' : '') + '" type="button" data-wid="' + w.id + '" aria-pressed="' + (on ? 'true' : 'false') + '">' +
+        weatherSVG(w.id) + '<span>' + w.name + '</span></button>';
+    }).join('');
+    var skip = document.getElementById('weatherSkip');
+    if (skip) skip.textContent = curId ? '清除' : '跳过';
+    var tip = document.getElementById('weatherAutoTip');
+    if (tip) {
+      var brief = weatherBriefLine(rec);
+      if (cur && brief) tip.innerHTML = '已记录：<b>' + esc(brief) + '</b>' + (rec.weatherInfo && rec.weatherInfo.city ? '（' + esc(rec.weatherInfo.city) + ' 附近）' : '');
+      else if (cur) tip.textContent = '已选：' + cur.name;
+      else tip.textContent = '';
+    }
+  }
+  function openWeatherSheet() {
+    if (moodPick.open) return;
+    flushDiary();
+    weatherPick.key = sel;
+    renderWeatherSheet();
+    var layer = document.getElementById('weatherLayer');
+    if (!layer) return;
+    layer.classList.remove('open');
+    void layer.offsetWidth;
+    layer.setAttribute('aria-hidden', 'false');
+    layer.classList.add('open');
+  }
+  function closeWeatherSheet() {
+    var layer = document.getElementById('weatherLayer');
+    if (!layer || !layer.classList.contains('open')) return;
+    layer.classList.remove('open');
+    layer.setAttribute('aria-hidden', 'true');
+    var btn = document.getElementById('diaryWeather');
+    if (btn) { try { btn.focus({ preventScroll: true }); } catch (e) {} }
+  }
+
+  function fetchJson(url, ms) {
+    return new Promise(function (resolve, reject) {
+      var done = false;
+      var to = setTimeout(function () { if (!done) { done = true; reject(new Error('timeout')); } }, ms || 8000);
+      try {
+        fetch(url, { cache: 'no-store' }).then(function (r) {
+          return r.ok ? r.json() : Promise.reject(new Error('http ' + r.status));
+        }).then(function (j) {
+          if (!done) { done = true; clearTimeout(to); resolve(j); }
+        }, function (e) {
+          if (!done) { done = true; clearTimeout(to); reject(e); }
+        });
+      } catch (e) { clearTimeout(to); reject(e); }
+    });
+  }
+  // 按网络 IP 粗定位（无需定位权限）：先用 geojs，失败再试 ipwho.is
+  function getGeoCoords() {
+    function byIpWho() {
+      return fetchJson('https://ipwho.is/', 7000).then(function (j) {
+        if (j && j.success !== false && typeof j.latitude === 'number' && typeof j.longitude === 'number') {
+          return { lat: j.latitude, lon: j.longitude, city: j.city || '' };
+        }
+        throw new Error('geo');
+      });
+    }
+    return fetchJson('https://get.geojs.io/v1/ip/geo.json', 7000).then(function (j) {
+      if (j && j.latitude != null && j.longitude != null && isFinite(+j.latitude) && isFinite(+j.longitude)) {
+        return { lat: +j.latitude, lon: +j.longitude, city: j.city || '' };
+      }
+      return byIpWho();
+    }, byIpWho);
+  }
+  function wmoToWeather(code) {
+    code = +code;
+    if (code === 0 || code === 1) return 'sunny';
+    if (code === 2) return 'cloudy';
+    if (code === 3) return 'overcast';
+    if (code === 45 || code === 48) return 'haze';
+    if ((code >= 51 && code <= 67) || (code >= 80 && code <= 82)) return 'rain';
+    if (code >= 71 && code <= 77) return 'snow';
+    if (code === 85 || code === 86) return 'snow';
+    if (code >= 95) return 'thunder';
+    return 'cloudy';
+  }
+  function wmoText(code) {
+    var map = { 0: '晴', 1: '晴间多云', 2: '多云', 3: '阴', 45: '雾', 48: '雾凇', 51: '毛毛雨', 53: '毛毛雨', 55: '毛毛雨', 56: '冻毛毛雨', 57: '冻毛毛雨', 61: '小雨', 63: '中雨', 65: '大雨', 66: '冻雨', 67: '冻雨', 71: '小雪', 73: '中雪', 75: '大雪', 77: '雪粒', 80: '小阵雨', 81: '阵雨', 82: '强阵雨', 85: '小阵雪', 86: '大阵雪', 95: '雷阵雨', 96: '雷阵雨伴冰雹', 99: '强雷暴伴冰雹' };
+    return map[+code] || '';
+  }
+  function autoFetchWeather() {
+    if (weatherPick.fetching) return;
+    weatherPick.fetching = true;
+    var btn = document.getElementById('weatherAuto');
+    var tip = document.getElementById('weatherAutoTip');
+    if (btn) { btn.disabled = true; btn.textContent = '获取中…'; }
+    if (tip) tip.textContent = '正在按网络大致位置查当前天气…';
+    getGeoCoords().then(function (c) {
+      var url = 'https://api.open-meteo.com/v1/forecast?latitude=' + encodeURIComponent(c.lat.toFixed(2)) + '&longitude=' + encodeURIComponent(c.lon.toFixed(2)) +
+        '&current=temperature_2m,apparent_temperature,relative_humidity_2m,weather_code,wind_speed_10m&wind_speed_unit=kmh&timezone=auto';
+      return fetchJson(url, 9000).then(function (j) {
+        if (!j || !j.current || typeof j.current.weather_code !== 'number') throw new Error('bad');
+        var cur = j.current;
+        var wid = wmoToWeather(cur.weather_code);
+        var w = getWeather(wid);
+        var info = {
+          text: wmoText(cur.weather_code) || w.name,
+          code: cur.weather_code,
+          city: c.city || '',
+          at: Date.now()
+        };
+        if (typeof cur.temperature_2m === 'number') info.temp = cur.temperature_2m;
+        if (typeof cur.apparent_temperature === 'number') info.feels = cur.apparent_temperature;
+        if (typeof cur.relative_humidity_2m === 'number') info.humidity = cur.relative_humidity_2m;
+        if (typeof cur.wind_speed_10m === 'number') info.wind = cur.wind_speed_10m;
+        var key = weatherPick.key || sel;
+        setDayWeather(key, wid, info);
+        renderWeatherSheet();
+        toast('已自动填好天气：' + w.name + (typeof info.temp === 'number' ? ' ' + Math.round(info.temp) + '℃' : ''));
+        setTimeout(closeWeatherSheet, 380);
+      });
+    }).catch(function () {
+      if (tip) tip.textContent = '自动获取没成功（可能没网或定位不到），直接点下面的天气图标选一个吧。';
+    }).then(function () {
+      weatherPick.fetching = false;
+      if (btn) { btn.disabled = false; btn.textContent = '自动获取'; }
+    });
+  }
+
+  (function bindWeatherUI() {
+    var btn = document.getElementById('diaryWeather');
+    var layer = document.getElementById('weatherLayer');
+    if (btn) btn.addEventListener('click', openWeatherSheet);
+    if (layer) layer.addEventListener('click', function (e) { if (e.target === layer) closeWeatherSheet(); });
+    var cancel = document.getElementById('weatherCancel');
+    if (cancel) cancel.addEventListener('click', closeWeatherSheet);
+    var skip = document.getElementById('weatherSkip');
+    if (skip) skip.addEventListener('click', function () {
+      var key = weatherPick.key || sel;
+      var rec = diary[key];
+      if (rec && getWeather(rec.weather)) { setDayWeather(key, ''); toast('已清除这一天的天气'); }
+      closeWeatherSheet();
+    });
+    var auto = document.getElementById('weatherAuto');
+    if (auto) auto.addEventListener('click', autoFetchWeather);
+    var grid = document.getElementById('weatherGrid');
+    if (grid) grid.addEventListener('click', function (e) {
+      var b = e.target.closest ? e.target.closest('.weather-item') : null;
+      if (!b) return;
+      var w = getWeather(b.getAttribute('data-wid'));
+      if (!w) return;
+      setDayWeather(weatherPick.key || sel, w.id, null);
+      toast('已记下天气：' + w.name);
+      closeWeatherSheet();
+    });
+  })();
 
   (function buildMoodDial() {
     moodDialEl = document.getElementById('moodDial');
@@ -3603,18 +4839,20 @@
       btn.style.background = '';
       btn.style.borderColor = '';
     }
+    updateDiaryWeatherUI();
   }
 
-  function setDayMood(key, moodId) {
-    var m = getMood(moodId);
+  // 统一写回按天记录的某个字段，保留同一条记录上的文字/心情/天气/附件，不让它们互相冲掉
+  function writeDiaryField(key, field, valueId, info) {
     var rec = diary[key];
-    var text = rec && typeof rec.text === 'string' ? rec.text : '';
-    if (m) {
-      diary[key] = { text: text, updatedAt: Date.now(), mood: m.id };
-    } else if (rec) {
-      if (text.trim()) diary[key] = { text: text, updatedAt: Date.now() };
-      else delete diary[key];
-    }
+    var liveText = (key === sel && el.diaryText) ? el.diaryText.value : (rec && typeof rec.text === 'string' ? rec.text : '');
+    var next = {};
+    if (rec) for (var k in rec) if (Object.prototype.hasOwnProperty.call(rec, k)) next[k] = rec[k];
+    next.text = liveText;
+    next.updatedAt = Date.now();
+    if (valueId) next[field] = valueId; else delete next[field];
+    if (field === 'weather') { if (info) next.weatherInfo = info; else delete next.weatherInfo; }
+    if (diaryHasContent(next)) diary[key] = next; else delete diary[key];
     persistDiary();
     renderCalendar();
     if (key === sel) {
@@ -3622,6 +4860,14 @@
       updateDiaryMeta();
     }
     renderData();
+  }
+  function setDayMood(key, moodId) {
+    var m = getMood(moodId);
+    writeDiaryField(key, 'mood', m ? m.id : '', null);
+  }
+  function setDayWeather(key, weatherId, info) {
+    var w = getWeather(weatherId);
+    writeDiaryField(key, 'weather', w ? w.id : '', w ? (info || null) : null);
   }
 
   function setMoodPreview(idx, animate) {
@@ -3940,6 +5186,38 @@
       setMoodPreview(idx, false);
     }
     updateDiaryMoodUI();
+    renderCalendar();
+  });
+  AttachStore.all().then(function (map) {
+    var clean = {};
+    if (map) {
+      for (var k in map) {
+        if (Object.prototype.hasOwnProperty.call(map, k) && typeof map[k] === 'string' && /^data:/.test(map[k])) clean[k] = map[k];
+      }
+    }
+    mediaData = clean;
+    if (tab === 'diary') renderDiaryMedia();
+  });
+  WallStore.all().then(function (map) {
+    var clean = {};
+    if (map) {
+      for (var k in map) {
+        if (Object.prototype.hasOwnProperty.call(map, k) && typeof map[k] === 'string' && /^data:image\//.test(map[k])) clean[k] = map[k];
+      }
+    }
+    wallData = clean;
+    wallReady = true;
+    syncWallDisplay(true);
+    if (document.getElementById('wallLayer').classList.contains('open')) renderWallSheet();
+  });
+  document.addEventListener('keydown', function (e) {
+    if (e.key !== 'Escape') return;
+    var iv = document.getElementById('imgViewer');
+    if (iv && iv.classList.contains('open')) { closeImageViewer(); return; }
+    var wl = document.getElementById('weatherLayer');
+    if (wl && wl.classList.contains('open')) { e.preventDefault(); closeWeatherSheet(); return; }
+    var wallL = document.getElementById('wallLayer');
+    if (wallL && wallL.classList.contains('open')) { e.preventDefault(); closeWallSheet(); return; }
   });
   if (!storageOK) document.getElementById('storageWarn').classList.remove('hidden');
   if (!window.AndroidBridge && (/(^|\.)workbuddy\.host$/i.test(location.hostname) || location.hostname === '98-69.github.io')) {
@@ -3976,6 +5254,9 @@
         renderDayPanel();
       }
       refreshIslandUI();
+      if (tab === 'diary') syncWallDisplay(false);
+    } else {
+      stopWallTimer();
     }
   });
 })();

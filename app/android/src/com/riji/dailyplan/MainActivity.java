@@ -18,6 +18,7 @@ import android.speech.RecognizerIntent;
 import android.speech.SpeechRecognizer;
 import android.view.View;
 import android.webkit.JavascriptInterface;
+import android.webkit.PermissionRequest;
 import android.webkit.ValueCallback;
 import android.webkit.WebChromeClient;
 import android.webkit.WebSettings;
@@ -45,6 +46,7 @@ public class MainActivity extends Activity {
     private static final int REQ_NOTIF = 1003;
     private static final int REQ_OVERLAY = 1004;
     private static final int REQ_AUDIO = 1005;
+    private static final int REQ_MIC = 1006;
 
     private WebView web;
     private ValueCallback<Uri[]> filePathCallback;
@@ -69,6 +71,7 @@ public class MainActivity extends Activity {
         s.setAllowContentAccess(true);
         s.setTextZoom(100);
         s.setSupportZoom(false);
+        s.setMediaPlaybackRequiresUserGesture(false);
 
         web.setWebViewClient(new WebViewClient());
         web.setWebChromeClient(new WebChromeClient() {
@@ -88,6 +91,27 @@ public class MainActivity extends Activity {
                     filePathCallback = null;
                     return false;
                 }
+            }
+
+            @Override
+            public void onPermissionRequest(final PermissionRequest request) {
+                runOnUiThread(new Runnable() {
+                    @Override
+                    public void run() {
+                        try {
+                            String[] res = request.getResources();
+                            ArrayList<String> allow = new ArrayList<String>();
+                            for (String r : res) {
+                                if (PermissionRequest.RESOURCE_AUDIO_CAPTURE.equals(r)) allow.add(r);
+                            }
+                            boolean micOk = checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED;
+                            if (!allow.isEmpty() && micOk) request.grant(allow.toArray(new String[0]));
+                            else request.deny();
+                        } catch (Exception e) {
+                            try { request.deny(); } catch (Exception e2) {}
+                        }
+                    }
+                });
             }
         });
 
@@ -154,6 +178,12 @@ public class MainActivity extends Activity {
         if (requestCode == REQ_AUDIO) {
             boolean granted = grantResults.length > 0 && grantResults[0] == PackageManager.PERMISSION_GRANTED;
             Toast.makeText(this, granted ? "麦克风权限已允许，再按住说话" : "没有麦克风权限，无法语音输入", Toast.LENGTH_SHORT).show();
+            return;
+        }
+        if (requestCode == REQ_MIC) {
+            boolean granted = grantResults.length > 0 && grantResults[0] == PackageManager.PERMISSION_GRANTED;
+            if (!granted) Toast.makeText(this, "没有麦克风权限，不能录音", Toast.LENGTH_SHORT).show();
+            callJs("window.__onMicPerm && window.__onMicPerm(" + (granted ? "true" : "false") + ")");
             return;
         }
         super.onRequestPermissionsResult(requestCode, permissions, grantResults);
@@ -239,6 +269,26 @@ public class MainActivity extends Activity {
             } finally {
                 if (conn != null) conn.disconnect();
             }
+        }
+
+        /** 日记录音前确认麦克风权限：已有权限立刻回调 true，否则申请后回调 window.__onMicPerm(ok) */
+        @JavascriptInterface
+        public void requestMic() {
+            if (Build.VERSION.SDK_INT >= 23
+                    && checkSelfPermission(Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
+                runOnUiThread(new Runnable() {
+                    @Override
+                    public void run() {
+                        try {
+                            requestPermissions(new String[] { Manifest.permission.RECORD_AUDIO }, REQ_MIC);
+                        } catch (Exception e) {
+                            callJs("window.__onMicPerm && window.__onMicPerm(false)");
+                        }
+                    }
+                });
+                return;
+            }
+            callJs("window.__onMicPerm && window.__onMicPerm(true)");
         }
 
         /** 按住说话（微信式）：直接在当前界面收音，不弹系统语音界面。
