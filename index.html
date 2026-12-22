@@ -348,6 +348,12 @@
     transition: background 0.15s;
   }
   .island-test:active { background: #F0D6CB; }
+  .island-free {
+    display: block; width: 100%; margin-top: 6px; padding: 10px 0; border-radius: 12px;
+    background: var(--card); color: var(--accent-deep); border: 1px solid #E8CDBF;
+    font-size: 13.5px; font-weight: 600; transition: background 0.15s;
+  }
+  .island-free:active { background: var(--accent-soft); }
 
   /* ---------- tab bar ---------- */
   .tabbar {
@@ -545,10 +551,16 @@
             </div>
           </div>
           <div class="opt-row">
-            <span class="opt-label">胶囊大小</span>
-            <input type="range" class="opt-range" id="islandSize" min="80" max="150" step="10" value="100" aria-label="灵动岛胶囊大小（百分比）">
-            <b class="opt-val" id="islandSizeVal">100%</b>
+            <span class="opt-label">胶囊宽度</span>
+            <input type="range" class="opt-range" id="islandWidth" min="96" max="560" step="4" value="260" aria-label="灵动岛胶囊宽度（dp）">
+            <b class="opt-val" id="islandWidthVal">260 dp</b>
           </div>
+          <div class="opt-row">
+            <span class="opt-label">胶囊高度</span>
+            <input type="range" class="opt-range" id="islandHeight" min="24" max="120" step="2" value="44" aria-label="灵动岛胶囊高度（dp）">
+            <b class="opt-val" id="islandHeightVal">44 dp</b>
+          </div>
+          <button class="island-free" id="btnIslandResize" type="button">在屏幕上拖动缩放</button>
           <div class="opt-row">
             <span class="opt-label">距状态栏</span>
             <input type="range" class="opt-range" id="islandOffset" min="0" max="60" step="2" value="4" aria-label="灵动岛与状态栏的间距（dp）">
@@ -567,7 +579,7 @@
             <span class="switch sm on" id="swMerge" aria-hidden="true"></span>
           </button>
           <button class="island-test" id="btnIslandTest" type="button">测试灵动岛（示例，弹 15 秒）</button>
-          <p class="opt-tip">测试会立刻按当前设置弹一条示例提醒，到点自动收起；不需要先建日程。</p>
+          <p class="opt-tip">「在屏幕上拖动缩放」会在屏幕顶部显示带圆点的预览，像窗口一样拖右下角随意改宽高，点「完成」保存。测试会按当前设置立刻弹一条示例提醒，到点自动收起。</p>
         </div>
       </div>
       <div class="card">
@@ -621,7 +633,7 @@
       </div>
       <input type="file" id="fileInput" class="hidden" multiple accept=".txt,.json,text/plain,application/json">
       <button class="danger-link" id="btnClear" type="button">清空所有数据</button>
-      <p class="ver">日迹 · v0.1.14 · 本机版</p>
+      <p class="ver">日迹 · v0.1.15 · 本机版</p>
     </section>
   </main>
 
@@ -773,7 +785,9 @@
     var on = !!st.enabled;
     var showSec = st.showSec == null ? 15 : Math.max(5, Math.min(120, Number(st.showSec) || 15));
     var aheadMin = st.aheadMin == null ? 60 : (Number(st.aheadMin) || 60);
-    var sizePct = st.sizePct == null ? 100 : Math.max(80, Math.min(150, Number(st.sizePct) || 100));
+    var widthDp = st.widthDp == null ? 260 : Math.max(96, Math.min(560, Number(st.widthDp) || 260));
+    var heightDp = st.heightDp == null ? 44 : Math.max(24, Math.min(120, Number(st.heightDp) || 44));
+    var adjusting = !!st.adjusting;
     var offsetDp = st.offsetDp == null ? 4 : Math.max(0, Math.min(60, Number(st.offsetDp) || 0));
     var atStart = st.atStart !== false;
     var vibrate = st.vibrate !== false;
@@ -805,10 +819,18 @@
       segBtns[i].classList.toggle('active', Number(segBtns[i].dataset.min) === aheadMin);
     }
 
-    var elSize = document.getElementById('islandSize');
-    if (elSize && document.activeElement !== elSize) elSize.value = String(sizePct);
-    var labSize = document.getElementById('islandSizeVal');
-    if (labSize) labSize.textContent = sizePct + '%';
+    var elWidth = document.getElementById('islandWidth');
+    if (elWidth && document.activeElement !== elWidth) elWidth.value = String(widthDp);
+    var labWidth = document.getElementById('islandWidthVal');
+    if (labWidth) labWidth.textContent = widthDp + ' dp';
+
+    var elHeight = document.getElementById('islandHeight');
+    if (elHeight && document.activeElement !== elHeight) elHeight.value = String(heightDp);
+    var labHeight = document.getElementById('islandHeightVal');
+    if (labHeight) labHeight.textContent = heightDp + ' dp';
+
+    var rbtn = document.getElementById('btnIslandResize');
+    if (rbtn) rbtn.textContent = adjusting ? '调整中… 在屏幕上点「完成」' : '在屏幕上拖动缩放';
 
     var elOffset = document.getElementById('islandOffset');
     if (elOffset && document.activeElement !== elOffset) elOffset.value = String(offsetDp);
@@ -860,7 +882,8 @@
       });
     }
     bindRange('islandShowSec', 'islandShowSecVal', 'showSec', ' 秒');
-    bindRange('islandSize', 'islandSizeVal', 'sizePct', '%');
+    bindRange('islandWidth', 'islandWidthVal', 'widthDp', ' dp');
+    bindRange('islandHeight', 'islandHeightVal', 'heightDp', ' dp');
     bindRange('islandOffset', 'islandOffsetVal', 'offsetDp', ' dp');
 
     var aheadSeg = document.getElementById('islandAheadSeg');
@@ -885,6 +908,41 @@
     bindToggle('rowAtStart', 'atStart');
     bindToggle('rowVibrate', 'vibrate');
     bindToggle('rowMerge', 'merge');
+
+    var adjustTimer = null, adjustSeen = false, adjustStart = 0;
+    function stopAdjustPoll() { if (adjustTimer) { clearInterval(adjustTimer); adjustTimer = null; } }
+    function pollAdjust() {
+      var bridge = islandBridge();
+      if (!bridge) { stopAdjustPoll(); return; }
+      if (Date.now() - adjustStart > 240000) { stopAdjustPoll(); refreshIslandUI(); return; }
+      var st = {};
+      try { st = JSON.parse(bridge.getIslandState() || '{}') || {}; } catch (e) { st = {}; }
+      refreshIslandUI();
+      if (st.adjusting) { adjustSeen = true; return; }
+      if (!adjustSeen) return;
+      stopAdjustPoll();
+      var w = st.widthDp == null ? 260 : st.widthDp;
+      var h = st.heightDp == null ? 44 : st.heightDp;
+      toast('已保存灵动岛大小：' + w + ' × ' + h + ' dp');
+    }
+    var rb = document.getElementById('btnIslandResize');
+    if (rb) {
+      rb.addEventListener('click', function () {
+        var bridge = islandBridge();
+        if (!bridge || typeof bridge.startIslandResize !== 'function') { toast('当前版本暂不支持自由缩放'); return; }
+        var res = '';
+        try { res = String(bridge.startIslandResize() || ''); } catch (e) { res = 'error'; }
+        if (res === 'ok') {
+          toast('拖动屏幕顶部的圆点自由缩放，点「完成」保存');
+          adjustSeen = false; adjustStart = Date.now();
+          stopAdjustPoll();
+          adjustTimer = setInterval(pollAdjust, 400);
+        } else if (res === 'need_on') toast('请先打开灵动岛开关');
+        else if (res === 'need_overlay') toast('请允许“显示在其他应用上层”后再调整');
+        else if (res === 'pending') toast('请先完成权限授权');
+        else toast('无法进入缩放模式，请稍后再试');
+      });
+    }
 
     var tb = document.getElementById('btnIslandTest');
     if (tb) {
