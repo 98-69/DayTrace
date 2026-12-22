@@ -339,7 +339,17 @@
   .opt-row { display: flex; align-items: center; gap: 10px; padding: 7px 0; min-height: 34px; }
   .opt-label { flex: none; width: 64px; font-size: 13px; color: var(--ink2); }
   .opt-val { flex: none; min-width: 54px; text-align: right; font-size: 12.5px; font-weight: 600; color: var(--accent-deep); font-variant-numeric: tabular-nums; }
-  .opt-range { flex: 1; min-width: 0; height: 28px; accent-color: var(--accent); background: transparent; }
+  .opt-slider {
+    flex: 1; min-width: 0; display: flex; align-items: center; height: 34px;
+    touch-action: pan-y; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none;
+  }
+  .opt-slider .opt-range {
+    flex: 1; width: 100%; min-width: 0; height: 28px; accent-color: var(--accent);
+    background: transparent; pointer-events: none; transition: opacity 0.15s;
+  }
+  .opt-slider.arming .opt-range { opacity: 0.5; }
+  .opt-row.armed .opt-label { color: var(--accent-deep); }
+  .opt-row.armed .opt-val { color: #FFF; background: var(--accent); border-radius: 8px; padding: 1px 6px; }
   .opt-seg { flex: 1; }
   .opt-seg .seg-btn { flex: 1; padding: 2px 0; font-size: 11.5px; }
   .opt-toggle { width: 100%; text-align: left; }
@@ -582,7 +592,7 @@
         <div class="island-opts" id="islandOpts">
           <div class="opt-row">
             <span class="opt-label">显示时长</span>
-            <input type="range" class="opt-range" id="islandShowSec" min="5" max="120" step="5" value="15" aria-label="灵动岛显示时长（秒）">
+            <span class="opt-slider"><input type="range" class="opt-range" id="islandShowSec" min="5" max="120" step="5" value="15" aria-label="灵动岛显示时长（秒）"></span>
             <b class="opt-val" id="islandShowSecVal">15 秒</b>
           </div>
           <div class="opt-row">
@@ -605,18 +615,18 @@
           </div>
           <div class="opt-row">
             <span class="opt-label">胶囊宽度</span>
-            <input type="range" class="opt-range" id="islandWidth" min="240" max="480" step="5" value="330" aria-label="灵动岛卡片宽度（dp）">
+            <span class="opt-slider"><input type="range" class="opt-range" id="islandWidth" min="240" max="480" step="5" value="330" aria-label="灵动岛卡片宽度（dp）"></span>
             <b class="opt-val" id="islandWidthVal">330 dp</b>
           </div>
           <div class="opt-row">
             <span class="opt-label">胶囊高度</span>
-            <input type="range" class="opt-range" id="islandHeight" min="76" max="150" step="2" value="100" aria-label="灵动岛卡片高度（dp）">
+            <span class="opt-slider"><input type="range" class="opt-range" id="islandHeight" min="76" max="150" step="2" value="100" aria-label="灵动岛卡片高度（dp）"></span>
             <b class="opt-val" id="islandHeightVal">100 dp</b>
           </div>
           <button class="island-free" id="btnIslandResize" type="button">在屏幕上拖动缩放</button>
           <div class="opt-row">
             <span class="opt-label">距状态栏</span>
-            <input type="range" class="opt-range" id="islandOffset" min="0" max="60" step="2" value="4" aria-label="灵动岛与状态栏的间距（dp）">
+            <span class="opt-slider"><input type="range" class="opt-range" id="islandOffset" min="0" max="60" step="2" value="4" aria-label="灵动岛与状态栏的间距（dp）"></span>
             <b class="opt-val" id="islandOffsetVal">4 dp</b>
           </div>
           <button class="opt-row opt-toggle" id="rowAtStart" type="button" role="switch" aria-checked="true">
@@ -632,7 +642,7 @@
             <span class="switch sm on" id="swMerge" aria-hidden="true"></span>
           </button>
           <button class="island-test" id="btnIslandTest" type="button">测试灵动岛（示例，弹 15 秒）</button>
-          <p class="opt-tip">「在屏幕上拖动缩放」会在屏幕顶部显示卡片预览，拖右下角圆点随意改宽高，点「完成」保存。测试会按当前设置弹一条示例提醒，到点自动收起；弹出时点「稍后提醒」会按上面选的时长再弹一次。</p>
+          <p class="opt-tip">滑块先按住约半秒（会轻轻震一下）再左右拖动，避免上下滑动页面时误改。「在屏幕上拖动缩放」会在屏幕顶部显示卡片预览，拖右下角圆点随意改宽高，点「完成」保存。测试会按当前设置弹一条示例提醒，到点自动收起；弹出时点「稍后提醒」会按上面选的时长再弹一次。</p>
         </div>
       </div>
       <div class="card">
@@ -686,7 +696,7 @@
       </div>
       <input type="file" id="fileInput" class="hidden" multiple accept=".txt,.json,text/plain,application/json">
       <button class="danger-link" id="btnClear" type="button">清空所有数据</button>
-      <p class="ver">日迹 · v0.1.19 · 本机版</p>
+      <p class="ver">日迹 · v0.1.20 · 本机版</p>
     </section>
   </main>
 
@@ -934,17 +944,105 @@
     function bindRange(id, valId, key, suffix) {
       var el = document.getElementById(id), lab = document.getElementById(valId);
       if (!el) return;
-      el.addEventListener('input', function () {
+      var wrap = el.closest ? el.closest('.opt-slider') : el.parentNode;
+      var row = el.closest ? el.closest('.opt-row') : null;
+
+      function refreshLabel() {
         if (lab) lab.textContent = el.value + suffix;
         if (key === 'showSec') {
           var tb = document.getElementById('btnIslandTest');
           if (tb) tb.textContent = '测试灵动岛（示例，弹 ' + el.value + ' 秒）';
         }
-      });
+      }
+
+      el.addEventListener('input', refreshLabel);
       el.addEventListener('change', function () {
         islandSet(key, el.value);
         refreshIslandUI();
       });
+
+      // 滑块要先按住约 0.4 秒才会激活，激活后左右拖动才改数值；
+      // 直接点一下、或者手指上下滑页面（没按住就移动）都不会误改。
+      var hold = { timer: null, pid: null, armed: false, sx: 0, sy: 0, lx: 0, rect: null };
+
+      function setFromX(x) {
+        if (!hold.rect) return;
+        var min = Number(el.min || 0), max = Number(el.max || 100), step = Number(el.step || 1) || 1;
+        var pad = 8;
+        var usable = Math.max(1, hold.rect.width - pad * 2);
+        var ratio = Math.max(0, Math.min(1, (x - hold.rect.left - pad) / usable));
+        var v = Math.round((min + ratio * (max - min)) / step) * step;
+        v = Math.max(min, Math.min(max, v));
+        if (String(v) !== String(el.value)) {
+          el.value = String(v);
+          el.dispatchEvent(new Event('input', { bubbles: true }));
+        }
+      }
+
+      function endHold() {
+        if (hold.timer) { clearTimeout(hold.timer); hold.timer = null; }
+        if (wrap) wrap.classList.remove('arming', 'armed');
+        if (row) row.classList.remove('armed');
+        hold.pid = null;
+        hold.armed = false;
+        window.removeEventListener('pointermove', onRangeMove, true);
+        window.removeEventListener('pointerup', onRangeUp, true);
+        window.removeEventListener('pointercancel', onRangeCancel, true);
+      }
+
+      function armRange() {
+        hold.timer = null;
+        if (hold.pid === null) return;
+        hold.armed = true;
+        if (wrap) { wrap.classList.remove('arming'); wrap.classList.add('armed'); }
+        if (row) row.classList.add('armed');
+        try { if (navigator.vibrate) navigator.vibrate(10); } catch (e) {}
+        setFromX(hold.lx);
+      }
+
+      function onRangeMove(e) {
+        if (e.pointerId !== hold.pid) return;
+        hold.lx = e.clientX;
+        if (!hold.armed) {
+          // 还没激活就移动：在滑页面或误碰，直接放弃
+          if (Math.abs(e.clientX - hold.sx) > 10 || Math.abs(e.clientY - hold.sy) > 10) endHold();
+          return;
+        }
+        if (e.cancelable) e.preventDefault();
+        setFromX(e.clientX);
+      }
+
+      function onRangeUp(e) {
+        if (e.pointerId !== hold.pid) return;
+        var wasArmed = hold.armed;
+        if (wasArmed) {
+          setFromX(e.clientX);
+          el.dispatchEvent(new Event('change', { bubbles: true }));
+        }
+        endHold();
+      }
+
+      function onRangeCancel(e) {
+        if (e.pointerId !== hold.pid) return;
+        if (hold.armed) el.dispatchEvent(new Event('change', { bubbles: true }));
+        endHold();
+      }
+
+      if (wrap) {
+        wrap.addEventListener('pointerdown', function (e) {
+          if (e.pointerType === 'mouse' && e.button !== 0) return;
+          endHold();
+          hold.pid = e.pointerId;
+          hold.sx = e.clientX; hold.sy = e.clientY; hold.lx = e.clientX;
+          hold.armed = false;
+          hold.rect = el.getBoundingClientRect();
+          wrap.classList.add('arming');
+          window.addEventListener('pointermove', onRangeMove, true);
+          window.addEventListener('pointerup', onRangeUp, true);
+          window.addEventListener('pointercancel', onRangeCancel, true);
+          hold.timer = setTimeout(armRange, 400);
+        });
+      }
     }
     bindRange('islandShowSec', 'islandShowSecVal', 'showSec', ' 秒');
     bindRange('islandWidth', 'islandWidthVal', 'widthDp', ' dp');
@@ -1844,11 +1942,14 @@
 
     if (window.AndroidBridge && typeof window.AndroidBridge.startVoiceHold === 'function') {
       voiceHold.native = true;
-      var ok = false;
-      try { ok = window.AndroidBridge.startVoiceHold() !== false; } catch (e) { ok = false; }
-      if (!ok) {
+      var vr = null;
+      try { vr = window.AndroidBridge.startVoiceHold(); } catch (e) { vr = null; }
+      var vok = (vr === true || vr === 'ok');
+      if (!vok) {
         cleanupVoiceHold();
-        toast('需要允许麦克风，且手机有可用的语音识别；也可以点开输入框用键盘语音');
+        if (vr === 'need_permission') toast('请允许麦克风权限，允许后再按住说话');
+        else if (vr === 'no_service') toast('这台手机没有可用的语音识别，可以用键盘上的语音输入');
+        else toast('语音识别启动失败，可以用键盘上的语音输入');
       }
       return;
     }
