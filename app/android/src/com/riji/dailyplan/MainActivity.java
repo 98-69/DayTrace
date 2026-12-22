@@ -7,12 +7,14 @@ import android.content.ContentValues;
 import android.content.Intent;
 import android.content.SharedPreferences;
 import android.content.pm.PackageManager;
+import android.media.MediaRecorder;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
 import android.os.Environment;
 import android.provider.MediaStore;
 import android.provider.Settings;
+import android.util.Base64;
 import android.speech.RecognitionListener;
 import android.speech.RecognizerIntent;
 import android.speech.SpeechRecognizer;
@@ -28,6 +30,7 @@ import android.widget.Toast;
 
 import java.io.ByteArrayOutputStream;
 import java.io.File;
+import java.io.FileInputStream;
 import java.io.FileOutputStream;
 import java.io.InputStream;
 import java.io.OutputStream;
@@ -52,6 +55,11 @@ public class MainActivity extends Activity {
     private ValueCallback<Uri[]> filePathCallback;
     private volatile boolean pendingIsland = false;
     private SpeechRecognizer speechRecognizer;
+
+    // 日记录音：安卓原生 MediaRecorder（WebView 里 getUserMedia 在 file:// 页面经常拿不到麦克风）
+    private MediaRecorder nativeRecorder;
+    private String nativeRecPath;
+    private long nativeRecStart;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -324,6 +332,99 @@ public class MainActivity extends Activity {
             callJs("window.__onMicPerm && window.__onMicPerm(true)");
         }
 
+        /** 开始原生录音：返回 started / need_permission / error */
+        @JavascriptInterface
+        public String startNativeRecord() {
+            if (Build.VERSION.SDK_INT >= 23
+                    && checkSelfPermission(Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
+                return "need_permission";
+            }
+            releaseNativeRec(true, false);
+            MediaRecorder mr = null;
+            String path = null;
+            try {
+                File dir = getExternalFilesDir(Environment.DIRECTORY_MUSIC);
+                if (dir == null) dir = getCacheDir();
+                if (dir == null) return "error";
+                if (!dir.exists()) dir.mkdirs();
+                File f = new File(dir, "rec_" + System.currentTimeMillis() + ".m4a");
+                path = f.getAbsolutePath();
+                mr = new MediaRecorder();
+                mr.setAudioSource(MediaRecorder.AudioSource.MIC);
+                mr.setOutputFormat(MediaRecorder.OutputFormat.MPEG_4);
+                mr.setAudioEncoder(MediaRecorder.AudioEncoder.AAC);
+                mr.setAudioEncodingBitRate(64000);
+                mr.setAudioSamplingRate(44100);
+                mr.setOutputFile(path);
+                mr.prepare();
+                mr.start();
+                nativeRecorder = mr;
+                nativeRecPath = path;
+                nativeRecStart = System.currentTimeMillis();
+                return "started";
+            } catch (Exception e) {
+                try { if (mr != null) { mr.reset(); mr.release(); } } catch (Exception e2) {}
+                if (path != null) { try { new File(path).delete(); } catch (Exception e3) {} }
+                return "error";
+            }
+        }
+
+        /** 停止原生录音：读成 base64 回调 window.__onNativeRecDone(base64, elapsedMs, bytes) */
+        @JavascriptInterface
+        public void stopNativeRecord() {
+            MediaRecorder mr = nativeRecorder;
+            String path = nativeRecPath;
+            long elapsed = nativeRecStart > 0 ? (System.currentTimeMillis() - nativeRecStart) : 0;
+            nativeRecorder = null;
+            nativeRecPath = null;
+            nativeRecStart = 0;
+            if (mr == null) {
+                callJs("window.__onNativeRecCancel && window.__onNativeRecCancel()");
+                return;
+            }
+            try { mr.stop(); } catch (Exception e) {}
+            try { mr.reset(); } catch (Exception e) {}
+            try { mr.release(); } catch (Exception e) {}
+            if (path == null) {
+                callJs("window.__onNativeRecCancel && window.__onNativeRecCancel()");
+                return;
+            }
+            File f = new File(path);
+            try {
+                long len = f.length();
+                if (len <= 0) {
+                    try { f.delete(); } catch (Exception e) {}
+                    callJs("window.__onNativeRecCancel && window.__onNativeRecCancel()");
+                    return;
+                }
+                if (len > 30L * 1024 * 1024) {
+                    try { f.delete(); } catch (Exception e) {}
+                    callJs("window.__onNativeRecFail && window.__onNativeRecFail('这段录音太长了，没有保存')");
+                    return;
+                }
+                ByteArrayOutputStream bos = new ByteArrayOutputStream();
+                FileInputStream fis = new FileInputStream(f);
+                byte[] buf = new byte[8192];
+                int n;
+                while ((n = fis.read(buf)) > 0) bos.write(buf, 0, n);
+                fis.close();
+                byte[] data = bos.toByteArray();
+                String b64 = Base64.encodeToString(data, Base64.NO_WRAP);
+                try { f.delete(); } catch (Exception e) {}
+                callJs("window.__onNativeRecDone && window.__onNativeRecDone(" + JSONObject.quote(b64) + "," + elapsed + "," + data.length + ")");
+            } catch (Exception e) {
+                try { f.delete(); } catch (Exception e2) {}
+                callJs("window.__onNativeRecFail && window.__onNativeRecFail('录音保存失败')");
+            }
+        }
+
+        /** 取消原生录音：丢弃文件并收起页面上的录音条 */
+        @JavascriptInterface
+        public void cancelNativeRecord() {
+            releaseNativeRec(true, true);
+            callJs("window.__onNativeRecCancel && window.__onNativeRecCancel()");
+        }
+
         /** 按住说话（微信式）：直接在当前界面收音，不弹系统语音界面。
          *  返回 "ok" / "need_permission"（正在申请麦克风权限）/ "no_service"（没有可用的识别服务） */
         @JavascriptInterface
@@ -592,6 +693,23 @@ public class MainActivity extends Activity {
         }
     }
 
+    /** 释放原生录音器（WebView 线程或主线程都可用）；deleteFile 删掉临时文件，stopFirst 先停止再释放 */
+    private synchronized void releaseNativeRec(boolean deleteFile, boolean stopFirst) {
+        MediaRecorder mr = nativeRecorder;
+        String path = nativeRecPath;
+        nativeRecorder = null;
+        nativeRecPath = null;
+        nativeRecStart = 0;
+        if (mr != null) {
+            if (stopFirst) { try { mr.stop(); } catch (Exception e) {} }
+            try { mr.reset(); } catch (Exception e) {}
+            try { mr.release(); } catch (Exception e) {}
+        }
+        if (deleteFile && path != null) {
+            try { new File(path).delete(); } catch (Exception e) {}
+        }
+    }
+
     /* ---------------- 按住说话：SpeechRecognizer ---------------- */
 
     private void cancelSpeechListening() {
@@ -750,6 +868,7 @@ public class MainActivity extends Activity {
     @Override
     protected void onDestroy() {
         cancelSpeechListening();
+        releaseNativeRec(true, true);
         if (web != null) {
             web.removeJavascriptInterface("AndroidBridge");
         }
