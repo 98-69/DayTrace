@@ -157,6 +157,39 @@ public class MainActivity extends Activity {
         super.onActivityResult(requestCode, resultCode, data);
     }
 
+    private boolean backHandling = false;
+
+    private void doDefaultBack() {
+        try {
+            super.onBackPressed();
+        } catch (Exception e) {
+            finish();
+        }
+    }
+
+    /** 系统返回键：先问页面有没有要退的弹层/子页（return true 表示已处理），没有才退出 App */
+    @Override
+    public void onBackPressed() {
+        if (web == null || backHandling) {
+            doDefaultBack();
+            return;
+        }
+        backHandling = true;
+        String js = "(function(){ try { return window.__handleBack ? window.__handleBack() : false; } catch (e) { return false; } })()";
+        try {
+            web.evaluateJavascript(js, new ValueCallback<String>() {
+                @Override
+                public void onReceiveValue(String value) {
+                    backHandling = false;
+                    if (!"true".equals(value)) doDefaultBack();
+                }
+            });
+        } catch (Exception e) {
+            backHandling = false;
+            doDefaultBack();
+        }
+    }
+
     @Override
     protected void onResume() {
         super.onResume();
