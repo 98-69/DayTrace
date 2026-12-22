@@ -838,47 +838,118 @@ async function main() {
   })()`);
   check('一句话建无时间日程：入库为 event、起止为空、无完成圈', qt5.stored.length === 1 && qt5.stored[0].type === 'event' && qt5.stored[0].start === '' && qt5.stored[0].end === '' && qt5.stored[0].done === undefined && !qt5.hasCheck && qt5.time === '', qt5);
 
-  // 14f. 顶部“一句话”按钮长按直接语音识别
+  // 14f. 顶部“一句话”按钮：微信式按住说话（按住播报、松手识别、上滑取消）
   await evalJS(`(function(){
-    window.__voiceCalled = 0;
-    window.AndroidBridge = { startVoice: function(){ window.__voiceCalled++; return true; } };
+    window.__voiceState = { start: 0, stop: 0, cancel: 0, startRes: true };
+    window.AndroidBridge = {
+      startVoiceHold: function(){ window.__voiceState.start++; return window.__voiceState.startRes; },
+      stopVoiceHold: function(){ window.__voiceState.stop++; },
+      cancelVoiceHold: function(){ window.__voiceState.cancel++; }
+    };
     return true;
   })()`);
-  const lp1 = await evalJS(`(async function(){
+  const vh1 = await evalJS(`(async function(){
     var btn = document.querySelector('#quickOpen');
     function pe(type, x, y, id) {
       btn.dispatchEvent(new PointerEvent(type, { bubbles: true, cancelable: true, pointerId: id, pointerType: 'touch', isPrimary: true, clientX: x, clientY: y }));
     }
     var r = btn.getBoundingClientRect();
     var x = r.left + r.width / 2, y = r.top + r.height / 2;
-    pe('pointerdown', x, y, 77);
-    await new Promise(function(res){ setTimeout(res, 520); });
-    var holding = { label: document.querySelector('#quickOpenLabel').textContent, cls: btn.classList.contains('holding'), called: window.__voiceCalled };
-    pe('pointerup', x, y, 77);
-    await new Promise(function(res){ setTimeout(res, 60); });
-    var after = { label: document.querySelector('#quickOpenLabel').textContent, listening: btn.classList.contains('listening'), called: window.__voiceCalled, dlgOpen: document.querySelector('#dlg').open };
-    return { holding: holding, after: after };
+    window.__qh = { x: x, y: y };
+    pe('pointerdown', x, y, 88);
+    await new Promise(function(res){ setTimeout(res, 40); });
+    var before = { hud: !document.querySelector('#voiceHud').classList.contains('hidden'), called: window.__voiceState.start };
+    await new Promise(function(res){ setTimeout(res, 240); });
+    var listening = {
+      hudVisible: !document.querySelector('#voiceHud').classList.contains('hidden'),
+      hudMain: document.querySelector('#voiceHudMain').textContent,
+      hudSub: document.querySelector('#voiceHudSub').textContent,
+      label: document.querySelector('#quickOpenLabel').textContent,
+      cls: btn.classList.contains('listening') && btn.classList.contains('holding'),
+      called: window.__voiceState.start,
+      dlgOpen: document.querySelector('#dlg').open
+    };
+    if (window.__onVoicePartial) window.__onVoicePartial('1月24日 下午3点');
+    var partial = { text: document.querySelector('#voiceHudText').textContent, hidden: document.querySelector('#voiceHudText').classList.contains('hidden') };
+    return { before: before, listening: listening, partial: partial };
   })()`);
-  check('长按“一句话”：按住显示“松手说话”，松手直接调起语音识别，不弹空白窗口', lp1.holding.label === '松手说话' && lp1.holding.cls && lp1.holding.called === 0 && lp1.after.label === '在听…' && lp1.after.listening && lp1.after.called === 1 && !lp1.after.dlgOpen, lp1);
+  check('按住“一句话”约 0.2 秒直接开始收音并弹出底部语音面板（微信式：松开结束 / 上滑取消）',
+    !vh1.before.hud && vh1.before.called === 0 &&
+    vh1.listening.hudVisible && vh1.listening.hudMain === '松开 结束' && vh1.listening.hudSub === '上滑 取消' &&
+    vh1.listening.label === '松手结束' && vh1.listening.cls && vh1.listening.called === 1 && !vh1.listening.dlgOpen &&
+    vh1.partial.text === '1月24日 下午3点' && !vh1.partial.hidden, vh1);
+
+  const vh2 = await evalJS(`(async function(){
+    var btn = document.querySelector('#quickOpen');
+    function pe(type, x, y, id) {
+      btn.dispatchEvent(new PointerEvent(type, { bubbles: true, cancelable: true, pointerId: id, pointerType: 'touch', isPrimary: true, clientX: x, clientY: y }));
+    }
+    pe('pointerup', window.__qh.x, window.__qh.y, 88);
+    await new Promise(function(res){ setTimeout(res, 90); });
+    return {
+      hudVisible: !document.querySelector('#voiceHud').classList.contains('hidden'),
+      main: document.querySelector('#voiceHudMain').textContent,
+      label: document.querySelector('#quickOpenLabel').textContent,
+      stop: window.__voiceState.stop, cancel: window.__voiceState.cancel,
+      dlgOpen: document.querySelector('#dlg').open
+    };
+  })()`);
+  check('松开手指：结束录音并显示“识别中…”，等识别结果再弹窗',
+    vh2.hudVisible && vh2.main === '识别中…' && vh2.label === '识别中…' && vh2.stop === 1 && vh2.cancel === 0 && !vh2.dlgOpen, vh2);
+
   await evalJS(`(function(){ if (window.__onVoiceResult) window.__onVoiceResult('1月24日 下午3点 复盘会议'); return true; })()`);
   await sleep(160);
-  const lp2 = await evalJS(`(function(){
-    return { dlgOpen: document.querySelector('#dlg').open, title: document.querySelector('#dlg h3') ? document.querySelector('#dlg h3').textContent : '',
+  const vh3 = await evalJS(`(function(){
+    return { hudHidden: document.querySelector('#voiceHud').classList.contains('hidden'),
+             dlgOpen: document.querySelector('#dlg').open, title: document.querySelector('#dlg h3') ? document.querySelector('#dlg h3').textContent : '',
              value: document.querySelector('#quickInput') ? document.querySelector('#quickInput').value : '',
              chips: [...document.querySelectorAll('#quickPrev .qp-chip')].map(function(s){ return s.textContent; }),
              text: document.querySelector('#quickPrev .qp-text') ? document.querySelector('#quickPrev .qp-text').textContent : '',
              label: document.querySelector('#quickOpenLabel').textContent, listening: document.querySelector('#quickOpen').classList.contains('listening'),
              focused: document.activeElement === document.querySelector('#quickInput') };
   })()`);
-  check('长按语音说完“1月24日 下午3点 复盘会议”：自动弹窗并填好文字与预览（不弹键盘）', lp2.dlgOpen && lp2.title === '一句话' && lp2.value === '1月24日 下午3点 复盘会议' && lp2.chips.indexOf('2027年1月24日 周日') >= 0 && lp2.chips.indexOf('15:00') >= 0 && lp2.text === '复盘会议' && lp2.label === '一句话' && !lp2.listening && !lp2.focused, lp2);
-  const lp3 = await evalJS(`(function(){
+  check('说完松手识别出“1月24日 下午3点 复盘会议”：底部面板收起，自动弹窗并填好文字与预览（不弹键盘）',
+    vh3.hudHidden && vh3.dlgOpen && vh3.title === '一句话' && vh3.value === '1月24日 下午3点 复盘会议' &&
+    vh3.chips.indexOf('2027年1月24日 周日') >= 0 && vh3.chips.indexOf('15:00') >= 0 && vh3.text === '复盘会议' &&
+    vh3.label === '一句话' && !vh3.listening && !vh3.focused, vh3);
+
+  const vh4 = await evalJS(`(async function(){
     document.querySelector('#dlg [data-act="cancel"]').click();
-    try { delete window.AndroidBridge; } catch (e) { window.AndroidBridge = undefined; }
+    var btn = document.querySelector('#quickOpen');
+    function pe(type, x, y, id) {
+      btn.dispatchEvent(new PointerEvent(type, { bubbles: true, cancelable: true, pointerId: id, pointerType: 'touch', isPrimary: true, clientX: x, clientY: y }));
+    }
+    var r = btn.getBoundingClientRect();
+    var x = r.left + r.width / 2, y = r.top + r.height / 2;
+    pe('pointerdown', x, y, 89);
+    await new Promise(function(res){ setTimeout(res, 280); });
+    pe('pointermove', x, y - 90, 89);
+    var cancelUi = {
+      cancelCls: document.querySelector('#voiceHud').classList.contains('cancel'),
+      main: document.querySelector('#voiceHudMain').textContent,
+      sub: document.querySelector('#voiceHudSub').textContent
+    };
+    pe('pointermove', x, y, 89);
+    var resumed = { main: document.querySelector('#voiceHudMain').textContent, cancelCls: document.querySelector('#voiceHud').classList.contains('cancel') };
+    pe('pointermove', x, y - 90, 89);
+    pe('pointerup', x, y - 90, 89);
+    await new Promise(function(res){ setTimeout(res, 100); });
     var stored = JSON.parse(localStorage.getItem('riji.notes.v1'));
-    return { open: document.querySelector('#dlg').open, created: !!stored['2027-01-24'] && stored['2027-01-24'].some(function(n){ return n.text === '复盘会议'; }) };
+    return {
+      cancelUi: cancelUi, resumed: resumed,
+      cancelCalls: window.__voiceState.cancel, stopCalls: window.__voiceState.stop,
+      hudHidden: document.querySelector('#voiceHud').classList.contains('hidden'),
+      dlgOpen: document.querySelector('#dlg').open,
+      label: document.querySelector('#quickOpenLabel').textContent,
+      created: !!(stored['2027-01-24'] && stored['2027-01-24'].some(function(n){ return n.text === '复盘会议'; }))
+    };
   })()`);
-  await sleep(120);
-  check('长按语音只是打开确认窗口，取消后不会偷偷创建', !lp3.open && !lp3.created, lp3);
+  check('按住说话上滑 64px 进入“松开 取消”，滑回来可恢复；真的上滑松手则取消且不创建',
+    vh4.cancelUi.cancelCls && vh4.cancelUi.main === '松开 取消' && vh4.cancelUi.sub === '下滑 继续' &&
+    !vh4.resumed.cancelCls && vh4.resumed.main === '松开 结束' &&
+    vh4.cancelCalls === 1 && vh4.hudHidden && !vh4.dlgOpen && vh4.label === '一句话' && !vh4.created, vh4);
+  await evalJS(`(function(){ try { delete window.AndroidBridge; } catch (e) { window.AndroidBridge = undefined; } return true; })()`);
+  await sleep(80);
 
 
   // 14g. 灵动岛（JS 侧：设置开关、权限提示、快照同步）
@@ -996,6 +1067,7 @@ async function main() {
       var st = window.__island.state;
       if (k === 'showSec') st.showSec = Number(v);
       else if (k === 'aheadMin') st.aheadMin = Number(v);
+      else if (k === 'snoozeMin') st.snoozeMin = Number(v);
       else if (k === 'widthDp') st.widthDp = Number(v);
       else if (k === 'heightDp') st.heightDp = Number(v);
       else if (k === 'offsetDp') st.offsetDp = Number(v);
@@ -1007,15 +1079,16 @@ async function main() {
     window.AndroidBridge.testIsland = function(){ window.__testCalls++; return window.__testRes; };
     window.AndroidBridge.startIslandResize = function(){ window.__resizeCalls++; return window.__resizeRes; };
     window.__resizeCalls = 0; window.__resizeRes = 'ok';
-    window.__island.state = { enabled: true, overlay: true, notif: true, running: true, pending: false, showSec: 15, aheadMin: 60, widthDp: 260, heightDp: 44, offsetDp: 4, atStart: true, vibrate: true, merge: true, adjusting: false };
+    window.__island.state = { enabled: true, overlay: true, notif: true, running: true, pending: false, showSec: 15, aheadMin: 60, snoozeMin: 10, widthDp: 330, heightDp: 100, offsetDp: 4, atStart: true, vibrate: true, merge: true, adjusting: false };
     if (window.__onIslandChange) window.__onIslandChange();
     return true;
   })()`);
   await sleep(100);
   const isCfg0 = await evalJS(`(function(){
     var segs = [...document.querySelectorAll('#islandAheadSeg .seg-btn')].map(function(b){ return b.dataset.min + ':' + b.classList.contains('active'); }).join(',');
+    var snzSegs = [...document.querySelectorAll('#islandSnoozeSeg .seg-btn')].map(function(b){ return b.dataset.min + ':' + b.classList.contains('active'); }).join(',');
     return { show: document.querySelector('#islandShowSec').value, showVal: document.querySelector('#islandShowSecVal').textContent,
-             ahead: segs, width: document.querySelector('#islandWidth').value, widthVal: document.querySelector('#islandWidthVal').textContent,
+             ahead: segs, snooze: snzSegs, width: document.querySelector('#islandWidth').value, widthVal: document.querySelector('#islandWidthVal').textContent,
              height: document.querySelector('#islandHeight').value, heightVal: document.querySelector('#islandHeightVal').textContent,
              resizeBtn: document.querySelector('#btnIslandResize').textContent,
              hasOldSize: !!document.querySelector('#islandSize'),
@@ -1024,9 +1097,10 @@ async function main() {
              merge: document.querySelector('#rowMerge').getAttribute('aria-checked'), hideOpts: document.querySelector('#islandOpts').classList.contains('hidden'),
              testBtn: document.querySelector('#btnIslandTest').textContent, sub: document.querySelector('#islandSub').textContent };
   })()`);
-  check('灵动岛设置项回显：时长 15 秒 / 提前 1 小时 / 自由宽高 260×44dp / 间距 4dp / 拖动缩放按钮 / 三开关开 / 测试按钮',
+  check('灵动岛设置项回显：时长 15 秒 / 提前 1 小时 / 稍后提醒 10 分 / 卡片 330×100dp / 间距 4dp / 拖动缩放按钮 / 三开关开 / 测试按钮',
     isCfg0.show === '15' && isCfg0.showVal === '15 秒' && isCfg0.ahead === '15:false,30:false,60:true,120:false' &&
-    isCfg0.width === '260' && isCfg0.widthVal === '260 dp' && isCfg0.height === '44' && isCfg0.heightVal === '44 dp' &&
+    isCfg0.snooze === '5:false,10:true,15:false,30:false' &&
+    isCfg0.width === '330' && isCfg0.widthVal === '330 dp' && isCfg0.height === '100' && isCfg0.heightVal === '100 dp' &&
     isCfg0.resizeBtn === '在屏幕上拖动缩放' && !isCfg0.hasOldSize &&
     isCfg0.off === '4' && isCfg0.offVal === '4 dp' &&
     isCfg0.atStart === 'true' && isCfg0.vib === 'true' && isCfg0.merge === 'true' && !isCfg0.hideOpts &&
@@ -1054,9 +1128,18 @@ async function main() {
   })()`);
   check('提前提醒点“2 小时”：高亮、写入原生并更新副标题', isCfg2.active === '120' && isCfg2.call === 'aheadMin=120' && isCfg2.st === 120 && isCfg2.sub.indexOf('2 小时') >= 0, isCfg2);
 
+  await evalJS(`(function(){ document.querySelector('#islandSnoozeSeg .seg-btn[data-min="30"]').click(); return true; })()`);
+  await sleep(80);
+  const isCfg2b = await evalJS(`(function(){
+    var c = window.__setCalls;
+    var active = [...document.querySelectorAll('#islandSnoozeSeg .seg-btn.active')].map(function(b){ return b.dataset.min; });
+    return { active: active.join(','), call: c[c.length - 1], st: window.__island.state.snoozeMin };
+  })()`);
+  check('稍后提醒点“30 分”：高亮并写入原生 snoozeMin=30', isCfg2b.active === '30' && isCfg2b.call === 'snoozeMin=30' && isCfg2b.st === 30, isCfg2b);
+
   await evalJS(`(function(){
-    var w = document.querySelector('#islandWidth'); w.value = '320'; w.dispatchEvent(new Event('input', { bubbles: true })); w.dispatchEvent(new Event('change', { bubbles: true }));
-    var h = document.querySelector('#islandHeight'); h.value = '64'; h.dispatchEvent(new Event('input', { bubbles: true })); h.dispatchEvent(new Event('change', { bubbles: true }));
+    var w = document.querySelector('#islandWidth'); w.value = '380'; w.dispatchEvent(new Event('input', { bubbles: true })); w.dispatchEvent(new Event('change', { bubbles: true }));
+    var h = document.querySelector('#islandHeight'); h.value = '120'; h.dispatchEvent(new Event('input', { bubbles: true })); h.dispatchEvent(new Event('change', { bubbles: true }));
     var of = document.querySelector('#islandOffset'); of.value = '20'; of.dispatchEvent(new Event('input', { bubbles: true })); of.dispatchEvent(new Event('change', { bubbles: true }));
     return true;
   })()`);
@@ -1067,10 +1150,10 @@ async function main() {
              offVal: document.querySelector('#islandOffsetVal').textContent,
              c1: c[c.length - 3], c2: c[c.length - 2], c3: c[c.length - 1], st: window.__island.state };
   })()`);
-  check('胶囊宽 320dp / 高 64dp / 距状态栏 20dp：标签更新并写入原生',
-    isCfg3.widthVal === '320 dp' && isCfg3.heightVal === '64 dp' && isCfg3.offVal === '20 dp' &&
-    isCfg3.c1 === 'widthDp=320' && isCfg3.c2 === 'heightDp=64' && isCfg3.c3 === 'offsetDp=20' &&
-    isCfg3.st.widthDp === 320 && isCfg3.st.heightDp === 64 && isCfg3.st.offsetDp === 20, isCfg3);
+  check('卡片宽 380dp / 高 120dp / 距状态栏 20dp：标签更新并写入原生',
+    isCfg3.widthVal === '380 dp' && isCfg3.heightVal === '120 dp' && isCfg3.offVal === '20 dp' &&
+    isCfg3.c1 === 'widthDp=380' && isCfg3.c2 === 'heightDp=120' && isCfg3.c3 === 'offsetDp=20' &&
+    isCfg3.st.widthDp === 380 && isCfg3.st.heightDp === 120 && isCfg3.st.offsetDp === 20, isCfg3);
 
   await evalJS(`(function(){
     document.querySelector('#rowAtStart').click();
@@ -1120,19 +1203,19 @@ async function main() {
   const rz2 = await evalJS(`(function(){
     return { text: document.querySelector('#btnIslandResize').textContent, w: document.querySelector('#islandWidth').value, h: document.querySelector('#islandHeight').value };
   })()`);
-  check('拖动调整中：按钮显示“调整中…”，滑块跟随原生当前宽高', rz2.text.indexOf('调整中') >= 0 && rz2.w === '320' && rz2.h === '64', rz2);
+  check('拖动调整中：按钮显示“调整中…”，滑块跟随原生当前宽高', rz2.text.indexOf('调整中') >= 0 && rz2.w === '380' && rz2.h === '120', rz2);
 
   // 原生拖动结束并保存（width/height 变了、adjusting=false），页面轮询后提示已保存并恢复按钮
-  await evalJS(`(function(){ window.__island.state.adjusting = false; window.__island.state.widthDp = 384; window.__island.state.heightDp = 58; return true; })()`);
+  await evalJS(`(function(){ window.__island.state.adjusting = false; window.__island.state.widthDp = 420; window.__island.state.heightDp = 132; return true; })()`);
   await sleep(600);
   const rz3 = await evalJS(`(function(){
     return { text: document.querySelector('#btnIslandResize').textContent, toast: document.querySelector('#toast').textContent,
              w: document.querySelector('#islandWidth').value, wVal: document.querySelector('#islandWidthVal').textContent,
              h: document.querySelector('#islandHeight').value, hVal: document.querySelector('#islandHeightVal').textContent };
   })()`);
-  check('拖完点“完成”：轮询到结束，提示已保存 384×58dp 且滑块/标签同步、按钮复原',
-    rz3.text === '在屏幕上拖动缩放' && rz3.toast === '已保存灵动岛大小：384 × 58 dp' &&
-    rz3.w === '384' && rz3.wVal === '384 dp' && rz3.h === '58' && rz3.hVal === '58 dp', rz3);
+  check('拖完点“完成”：轮询到结束，提示已保存 420×132dp 且滑块/标签同步、按钮复原',
+    rz3.text === '在屏幕上拖动缩放' && rz3.toast === '已保存灵动岛大小：420 × 132 dp' &&
+    rz3.w === '420' && rz3.wVal === '420 dp' && rz3.h === '132' && rz3.hVal === '132 dp', rz3);
 
 
   await evalJS(`(function(){

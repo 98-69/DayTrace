@@ -1,5 +1,6 @@
 package com.riji.dailyplan;
 
+import android.Manifest;
 import android.app.Activity;
 import android.app.NotificationManager;
 import android.content.ContentValues;
@@ -12,7 +13,9 @@ import android.os.Bundle;
 import android.os.Environment;
 import android.provider.MediaStore;
 import android.provider.Settings;
+import android.speech.RecognitionListener;
 import android.speech.RecognizerIntent;
+import android.speech.SpeechRecognizer;
 import android.view.View;
 import android.webkit.JavascriptInterface;
 import android.webkit.ValueCallback;
@@ -41,14 +44,18 @@ public class MainActivity extends Activity {
     private static final int REQ_VOICE = 1002;
     private static final int REQ_NOTIF = 1003;
     private static final int REQ_OVERLAY = 1004;
+    private static final int REQ_AUDIO = 1005;
 
     private WebView web;
     private ValueCallback<Uri[]> filePathCallback;
     private volatile boolean pendingIsland = false;
+    private SpeechRecognizer speechRecognizer;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+        // 卡片式灵动岛是新布局：旧版窄条宽高不再适用，升级时重置一次默认尺寸
+        IslandService.ensureLayoutVersion(getSharedPreferences("riji_island", MODE_PRIVATE));
 
         web = new WebView(this);
         web.setBackgroundColor(0xFFFBF8F2);
@@ -144,6 +151,11 @@ public class MainActivity extends Activity {
             }
             return;
         }
+        if (requestCode == REQ_AUDIO) {
+            boolean granted = grantResults.length > 0 && grantResults[0] == PackageManager.PERMISSION_GRANTED;
+            Toast.makeText(this, granted ? "麦克风权限已允许，再按住说话" : "没有麦克风权限，无法语音输入", Toast.LENGTH_SHORT).show();
+            return;
+        }
         super.onRequestPermissionsResult(requestCode, permissions, grantResults);
     }
 
@@ -229,6 +241,57 @@ public class MainActivity extends Activity {
             }
         }
 
+        /** 按住说话（微信式）：直接在当前界面收音，不弹系统语音界面；返回 false 表示缺权限/无识别服务 */
+        @JavascriptInterface
+        public boolean startVoiceHold() {
+            if (Build.VERSION.SDK_INT >= 23
+                    && checkSelfPermission(Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
+                runOnUiThread(new Runnable() {
+                    @Override
+                    public void run() {
+                        try {
+                            requestPermissions(new String[] { Manifest.permission.RECORD_AUDIO }, REQ_AUDIO);
+                        } catch (Exception e) {
+                        }
+                    }
+                });
+                return false;
+            }
+            if (!SpeechRecognizer.isRecognitionAvailable(MainActivity.this)) return false;
+            runOnUiThread(new Runnable() {
+                @Override
+                public void run() {
+                    startSpeechListening();
+                }
+            });
+            return true;
+        }
+
+        /** 松开手指：结束收音，等待识别结果 */
+        @JavascriptInterface
+        public void stopVoiceHold() {
+            runOnUiThread(new Runnable() {
+                @Override
+                public void run() {
+                    if (speechRecognizer != null) {
+                        try { speechRecognizer.stopListening(); } catch (Exception e) {}
+                    }
+                }
+            });
+        }
+
+        /** 上滑取消：直接丢弃本次收音 */
+        @JavascriptInterface
+        public void cancelVoiceHold() {
+            runOnUiThread(new Runnable() {
+                @Override
+                public void run() {
+                    cancelSpeechListening();
+                    callJs("window.__onVoiceCancel && window.__onVoiceCancel()");
+                }
+            });
+        }
+
         /** 调起系统语音识别（“一句话”里的麦克风）。没有可用识别服务时回调页面提示，改用键盘语音输入 */
         @JavascriptInterface
         public boolean startVoice() {
@@ -264,8 +327,9 @@ public class MainActivity extends Activity {
                 } else if (hasIslandItems(data)) {
                     startForegroundService(new Intent(MainActivity.this, IslandService.class));
                 } else {
-                    // 没有带时间的事项了：取消已安排的唤醒闹钟
+                    // 没有带时间的事项了：取消已安排的唤醒闹钟和稍后提醒
                     IslandService.cancelWake(MainActivity.this);
+                    sp.edit().remove("island_snooze").apply();
                 }
             } catch (Exception e) {
             }
@@ -292,7 +356,7 @@ public class MainActivity extends Activity {
             SharedPreferences sp = getSharedPreferences("riji_island", MODE_PRIVATE);
             if (!want) {
                 pendingIsland = false;
-                sp.edit().putBoolean("island_on", false).remove("island_fired").apply();
+                sp.edit().putBoolean("island_on", false).remove("island_fired").remove("island_snooze").apply();
                 IslandService.cancelWake(MainActivity.this);
                 try {
                     stopService(new Intent(MainActivity.this, IslandService.class));
@@ -361,6 +425,11 @@ public class MainActivity extends Activity {
                 } else if ("heightDp".equals(k)) {
                     int v = IslandService.clampHeightDp(Integer.parseInt(raw));
                     ed.putInt("pill_h", v);
+                    value = String.valueOf(v);
+                } else if ("snoozeMin".equals(k)) {
+                    int v = Integer.parseInt(raw);
+                    if (v != 5 && v != 10 && v != 15 && v != 30) return "";
+                    ed.putInt("snooze_min", v);
                     value = String.valueOf(v);
                 } else if ("offsetDp".equals(k)) {
                     int v = Math.max(0, Math.min(60, Integer.parseInt(raw)));
@@ -439,6 +508,90 @@ public class MainActivity extends Activity {
         }
     }
 
+    /* ---------------- 按住说话：SpeechRecognizer ---------------- */
+
+    private void cancelSpeechListening() {
+        SpeechRecognizer sr = speechRecognizer;
+        speechRecognizer = null;
+        if (sr != null) {
+            try { sr.setRecognitionListener(null); } catch (Exception e) {}
+            try { sr.cancel(); } catch (Exception e) {}
+            try { sr.destroy(); } catch (Exception e) {}
+        }
+    }
+
+    private void startSpeechListening() {
+        cancelSpeechListening();
+        try {
+            final SpeechRecognizer sr = SpeechRecognizer.createSpeechRecognizer(this);
+            speechRecognizer = sr;
+            sr.setRecognitionListener(new RecognitionListener() {
+                @Override public void onReadyForSpeech(Bundle params) {}
+                @Override public void onBeginningOfSpeech() {}
+                @Override public void onRmsChanged(float rmsdB) {}
+                @Override public void onBufferReceived(byte[] buffer) {}
+                @Override public void onEndOfSpeech() {}
+
+                @Override
+                public void onError(int error) {
+                    if (speechRecognizer == sr) {
+                        speechRecognizer = null;
+                        try { sr.destroy(); } catch (Exception e) {}
+                    }
+                    String msg;
+                    if (error == SpeechRecognizer.ERROR_NO_MATCH || error == SpeechRecognizer.ERROR_SPEECH_TIMEOUT) {
+                        msg = "没听清，再说一次";
+                    } else if (error == SpeechRecognizer.ERROR_AUDIO) {
+                        msg = "没有录到声音，检查一下麦克风权限";
+                    } else if (error == SpeechRecognizer.ERROR_NETWORK || error == SpeechRecognizer.ERROR_NETWORK_TIMEOUT) {
+                        msg = "语音识别连不上网络，可以用键盘上的语音输入";
+                    } else if (error == SpeechRecognizer.ERROR_INSUFFICIENT_PERMISSIONS) {
+                        msg = "需要允许麦克风权限才能说话";
+                    } else if (error == SpeechRecognizer.ERROR_RECOGNIZER_BUSY) {
+                        msg = "语音识别正忙，稍后再试";
+                    } else {
+                        msg = "语音识别失败，可以用键盘上的语音输入";
+                    }
+                    callJs("window.__onVoiceError && window.__onVoiceError(" + JSONObject.quote(msg) + ")");
+                }
+
+                @Override
+                public void onResults(Bundle results) {
+                    if (speechRecognizer == sr) {
+                        speechRecognizer = null;
+                        try { sr.destroy(); } catch (Exception e) {}
+                    }
+                    ArrayList<String> list = results != null ? results.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION) : null;
+                    String said = (list != null && !list.isEmpty() && list.get(0) != null) ? list.get(0) : "";
+                    if (said.length() > 0) {
+                        callJs("window.__onVoiceResult && window.__onVoiceResult(" + JSONObject.quote(said) + ")");
+                    } else {
+                        callJs("window.__onVoiceError && window.__onVoiceError('没听清，再说一次')");
+                    }
+                }
+
+                @Override
+                public void onPartialResults(Bundle partialResults) {
+                    ArrayList<String> list = partialResults != null ? partialResults.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION) : null;
+                    if (list != null && !list.isEmpty() && list.get(0) != null && list.get(0).length() > 0) {
+                        callJs("window.__onVoicePartial && window.__onVoicePartial(" + JSONObject.quote(list.get(0)) + ")");
+                    }
+                }
+
+                @Override public void onEvent(int eventType, Bundle params) {}
+            });
+            Intent intent = new Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH);
+            intent.putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM);
+            intent.putExtra(RecognizerIntent.EXTRA_LANGUAGE, "zh-CN");
+            intent.putExtra(RecognizerIntent.EXTRA_PARTIAL_RESULTS, true);
+            intent.putExtra(RecognizerIntent.EXTRA_MAX_RESULTS, 1);
+            sr.startListening(intent);
+        } catch (Exception e) {
+            speechRecognizer = null;
+            callJs("window.__onVoiceError && window.__onVoiceError('这台手机没有可用的语音识别，可以用键盘上的语音输入')");
+        }
+    }
+
     /* ---------------- 灵动岛：权限与状态 ---------------- */
 
     private boolean notificationPermissionGranted() {
@@ -496,12 +649,15 @@ public class MainActivity extends Activity {
         int widthDp = IslandService.pillWidthDp(sp);
         int heightDp = IslandService.pillHeightDp(sp);
         int offsetDp = islandInt(sp, "offset_dp", 4, 0, 60);
+        int snoozeMin = sp.getInt("snooze_min", 10);
+        if (snoozeMin != 5 && snoozeMin != 10 && snoozeMin != 15 && snoozeMin != 30) snoozeMin = 10;
         boolean atStart = sp.getBoolean("at_start", true);
         boolean vibrate = sp.getBoolean("vibrate", true);
         boolean merge = sp.getBoolean("merge", true);
         return "{\"enabled\":" + enabled + ",\"overlay\":" + overlay + ",\"notif\":" + notif
                 + ",\"running\":" + running + ",\"pending\":" + pendingIsland
                 + ",\"showSec\":" + showSec + ",\"aheadMin\":" + aheadMin
+                + ",\"snoozeMin\":" + snoozeMin
                 + ",\"widthDp\":" + widthDp + ",\"heightDp\":" + heightDp + ",\"offsetDp\":" + offsetDp
                 + ",\"atStart\":" + atStart + ",\"vibrate\":" + vibrate + ",\"merge\":" + merge
                 + ",\"adjusting\":" + IslandService.adjusting + "}";
@@ -509,6 +665,7 @@ public class MainActivity extends Activity {
 
     @Override
     protected void onDestroy() {
+        cancelSpeechListening();
         if (web != null) {
             web.removeJavascriptInterface("AndroidBridge");
         }

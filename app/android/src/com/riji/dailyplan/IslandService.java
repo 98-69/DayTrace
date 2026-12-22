@@ -15,6 +15,7 @@ import android.graphics.Color;
 import android.graphics.Paint;
 import android.graphics.PixelFormat;
 import android.graphics.Typeface;
+import android.graphics.drawable.Drawable;
 import android.graphics.drawable.GradientDrawable;
 import android.graphics.drawable.Icon;
 import android.media.AudioAttributes;
@@ -63,7 +64,8 @@ import java.util.Set;
  *  - 可选“到点再弹一次”（开始时刻 5 分钟内补弹一次，内容为“开始了/到点了”）；
  *  - 可选“多个事项合并一条”（同一批要弹的事项合成“组会 等 2 项”）；
  *  - 可选震动、距状态栏间距（0–60dp）；
- *  - 胶囊大小完全自由：宽 96–560dp、高 24–120dp，可用设置页滑块，也可在屏幕上拖动右下角圆点像窗口一样缩放；
+ *  - 卡片式布局（类似原生超级岛）：标题行 + 分隔线 + 时间/「稍后提醒」按钮，宽 240–480dp、高 76–150dp，默认 330×100dp；
+ *    可用设置页滑块或拖动右下角圆点自由缩放；点「稍后提醒」后按设置的时长（5/10/15/30 分钟）再弹一次；
  *  - 没有待触发事项时服务自动停止，前台通知一起消失；页面新增事项时再拉起。
  * 数据来自页面通过 AndroidBridge.setIslandData() 写进 SharedPreferences 的快照。
  */
@@ -76,12 +78,13 @@ public class IslandService extends Service {
     public static volatile boolean running = false;
     public static volatile boolean adjusting = false;
 
-    public static final int MIN_W_DP = 96;
-    public static final int MAX_W_DP = 560;
-    public static final int DEFAULT_W_DP = 260;
-    public static final int MIN_H_DP = 24;
-    public static final int MAX_H_DP = 120;
-    public static final int DEFAULT_H_DP = 44;
+    public static final int MIN_W_DP = 240;
+    public static final int MAX_W_DP = 480;
+    public static final int DEFAULT_W_DP = 330;
+    public static final int MIN_H_DP = 76;
+    public static final int MAX_H_DP = 150;
+    public static final int DEFAULT_H_DP = 100;
+    public static final int LAYOUT_VERSION = 2;
 
     private static final String PREFS = "riji_island";
     private static final String CH_SERVICE = "riji_island_service_v2";
@@ -96,13 +99,14 @@ public class IslandService extends Service {
     private final Handler handler = new Handler(Looper.getMainLooper());
     private SharedPreferences prefs;
     private WindowManager wm;
-    private LinearLayout pill;     // 悬浮窗根容器（竖向：胶囊 + 调整模式的「完成」按钮）
-    private FrameLayout pillWrap;  // 固定宽高的胶囊外框
-    private LinearLayout capsule;  // 胶囊本体
-    private View dotView;
+    private LinearLayout pill;     // 悬浮窗根容器（竖向：卡片 + 调整模式的「完成」按钮）
+    private FrameLayout pillWrap;  // 固定宽高的卡片外框
+    private LinearLayout capsule;  // 卡片本体（两行布局：标题行 + 时间行）
     private View handle;           // 右下角拖动缩放的圆点（仅调整模式显示）
     private TextView doneChip;     // 「完成」按钮（仅调整模式显示）
-    private TextView tvTime, tvTitle, tvSub;
+    private LinearLayout headerRow, bodyRow, timeRow;
+    private View badgeView, dividerView, grabberView;
+    private TextView tvTitle, tvTimeLabel, tvTime, tvSub, btnSnooze;
     private boolean overlayShown = false;
     private String lastOverlaySig = "";
     private String lastNotifSig = "";
@@ -168,24 +172,34 @@ public class IslandService extends Service {
         return Math.max(MIN_H_DP, Math.min(MAX_H_DP, v));
     }
 
-    /** 当前宽度（dp）。没单独设过就按 v0.1.14 的 size_pct 折算默认值 */
-    public static int pillWidthDp(SharedPreferences sp) {
-        if (sp.contains("pill_w")) return clampWidthDp(sp.getInt("pill_w", DEFAULT_W_DP));
-        int pct = Math.max(80, Math.min(150, sp.getInt("size_pct", 100)));
-        return clampWidthDp(Math.round(DEFAULT_W_DP * pct / 100f));
+    /** 旧版（单行胶囊）的宽高不适用于新卡片布局：升级到卡片布局时重置一次默认尺寸 */
+    public static void ensureLayoutVersion(SharedPreferences sp) {
+        if (sp.getInt("pill_layout_v", 1) < LAYOUT_VERSION) {
+            sp.edit()
+                    .putInt("pill_w", DEFAULT_W_DP)
+                    .putInt("pill_h", DEFAULT_H_DP)
+                    .putInt("pill_layout_v", LAYOUT_VERSION)
+                    .apply();
+        }
     }
 
-    /** 当前高度（dp）。没单独设过就按 v0.1.14 的 size_pct 折算默认值 */
+    /** 当前宽度（dp）。还没设过时返回默认宽度 */
+    public static int pillWidthDp(SharedPreferences sp) {
+        if (sp.contains("pill_w")) return clampWidthDp(sp.getInt("pill_w", DEFAULT_W_DP));
+        return DEFAULT_W_DP;
+    }
+
+    /** 当前高度（dp）。还没设过时返回默认高度 */
     public static int pillHeightDp(SharedPreferences sp) {
         if (sp.contains("pill_h")) return clampHeightDp(sp.getInt("pill_h", DEFAULT_H_DP));
-        int pct = Math.max(80, Math.min(150, sp.getInt("size_pct", 100)));
-        return clampHeightDp(Math.round(DEFAULT_H_DP * pct / 100f));
+        return DEFAULT_H_DP;
     }
 
     @Override
     public void onCreate() {
         super.onCreate();
         prefs = getSharedPreferences(PREFS, MODE_PRIVATE);
+        ensureLayoutVersion(prefs);
         wm = (WindowManager) getSystemService(WINDOW_SERVICE);
         adjusting = false;
         prefs.edit().putBoolean("island_adjusting", false).apply();
@@ -298,6 +312,57 @@ public class IslandService extends Service {
         return cfgInt("ahead_min", 60, 5, 240);
     }
 
+    private int snoozeMin() {
+        int v = prefs.getInt("snooze_min", 10);
+        if (v != 5 && v != 10 && v != 15 && v != 30) v = 10;
+        return v;
+    }
+
+    /* ---------------- 稍后提醒 ---------------- */
+
+    private JSONObject readSnooze() {
+        String raw = prefs.getString("island_snooze", "");
+        if (raw == null || raw.length() == 0) return null;
+        try {
+            JSONObject o = new JSONObject(raw);
+            return o.optLong("until", 0) > 0 ? o : null;
+        } catch (Exception e) {
+            return null;
+        }
+    }
+
+    private void clearSnooze() {
+        prefs.edit().remove("island_snooze").apply();
+    }
+
+    /** 点岛上「稍后提醒」：收起当前卡片，保存稍后再弹的内容，几分钟后由闹钟重新拉起 */
+    private void snoozeActive() {
+        if (adjusting || activeItem == null) return;
+        int mins = snoozeMin();
+        long until = System.currentTimeMillis() + mins * 60L * 1000L;
+        try {
+            JSONObject o = new JSONObject();
+            o.put("until", until);
+            o.put("key", activeKey == null ? "" : activeKey);
+            o.put("time", activeItem.time);
+            o.put("title", activeItem.title);
+            o.put("sub", activeItem.sub);
+            prefs.edit().putString("island_snooze", o.toString()).apply();
+        } catch (Exception e) {
+            return;
+        }
+        activeItem = null;
+        activeKey = "";
+        activeUntil = 0;
+        lastOverlaySig = "";
+        lastNotifSig = "";
+        hideOverlayAndNotification();
+        scheduleWake(this, until);
+        Toast.makeText(this, "已稍后提醒：" + mins + " 分钟后", Toast.LENGTH_SHORT).show();
+        handler.removeCallbacks(ticker);
+        stopSelf();
+    }
+
     /* ---------------- 通知渠道与通知 ---------------- */
 
     private void ensureChannels() {
@@ -404,11 +469,11 @@ public class IslandService extends Service {
 
             FrameLayout wrap = new FrameLayout(this);
 
-            final LinearLayout cap = new LinearLayout(this);
-            cap.setOrientation(LinearLayout.HORIZONTAL);
-            cap.setGravity(Gravity.CENTER_VERTICAL);
-            cap.setClickable(true);
-            cap.setOnClickListener(new View.OnClickListener() {
+            // 卡片本体：模拟系统原生超级岛的“标题 + 分隔线 + 时间/稍后提醒”两行布局
+            final LinearLayout card = new LinearLayout(this);
+            card.setOrientation(LinearLayout.VERTICAL);
+            card.setClickable(true);
+            card.setOnClickListener(new View.OnClickListener() {
                 @Override
                 public void onClick(View v) {
                     if (adjusting) finishAdjust(true);
@@ -416,36 +481,122 @@ public class IslandService extends Service {
                 }
             });
 
-            dotView = new View(this);
-            GradientDrawable dotBg = new GradientDrawable();
-            dotBg.setShape(GradientDrawable.OVAL);
-            dotBg.setColor(Color.parseColor("#FF8A6B"));
-            dotView.setBackground(dotBg);
-            cap.addView(dotView);
+            // ---- 第一行：标题 + 右上角小图标 ----
+            headerRow = new LinearLayout(this);
+            headerRow.setOrientation(LinearLayout.HORIZONTAL);
+            headerRow.setGravity(Gravity.CENTER_VERTICAL);
+
+            tvTitle = new TextView(this);
+            tvTitle.setTextColor(Color.WHITE);
+            tvTitle.setTypeface(Typeface.DEFAULT_BOLD);
+            tvTitle.setSingleLine(true);
+            tvTitle.setEllipsize(TextUtils.TruncateAt.END);
+            headerRow.addView(tvTitle, new LinearLayout.LayoutParams(
+                    0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
+
+            badgeView = new View(this) {
+                @Override
+                protected void onDraw(Canvas canvas) {
+                    super.onDraw(canvas);
+                    float w = getWidth(), h = getHeight();
+                    float r = w * 0.28f;
+                    Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
+                    p.setColor(Color.parseColor("#CFE8FF"));
+                    canvas.drawRoundRect(0, 0, w, h, r, r, p);
+                    p.setColor(Color.parseColor("#69B4F0"));
+                    canvas.drawRoundRect(w * 0.18f, h * 0.56f, w * 0.82f, h * 0.82f,
+                            r * 0.4f, r * 0.4f, p);
+                    p.setColor(Color.WHITE);
+                    canvas.drawCircle(w * 0.68f, h * 0.32f, w * 0.11f, p);
+                }
+            };
+            headerRow.addView(badgeView, new LinearLayout.LayoutParams(dp(20), dp(20)));
+            card.addView(headerRow, new LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT));
+
+            // ---- 分隔线 ----
+            dividerView = new View(this);
+            GradientDrawable divBg = new GradientDrawable();
+            divBg.setColor(Color.parseColor("#26FFFFFF"));
+            dividerView.setBackground(divBg);
+            card.addView(dividerView, new LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.MATCH_PARENT, Math.max(1, dp(1))));
+
+            // ---- 第二行：左侧「时间」小标签 + 大时间；右侧「稍后提醒」按钮 ----
+            bodyRow = new LinearLayout(this);
+            bodyRow.setOrientation(LinearLayout.HORIZONTAL);
+            bodyRow.setGravity(Gravity.CENTER_VERTICAL);
+
+            LinearLayout leftCol = new LinearLayout(this);
+            leftCol.setOrientation(LinearLayout.VERTICAL);
+            leftCol.setGravity(Gravity.CENTER_VERTICAL);
+
+            tvTimeLabel = new TextView(this);
+            tvTimeLabel.setText("时间");
+            tvTimeLabel.setTextColor(Color.parseColor("#78B7FF"));
+            tvTimeLabel.setSingleLine(true);
+            leftCol.addView(tvTimeLabel);
+
+            timeRow = new LinearLayout(this);
+            timeRow.setOrientation(LinearLayout.HORIZONTAL);
+            timeRow.setGravity(Gravity.CENTER_VERTICAL);
 
             tvTime = new TextView(this);
             tvTime.setTextColor(Color.WHITE);
             tvTime.setTypeface(Typeface.DEFAULT_BOLD);
             tvTime.setSingleLine(true);
-            cap.addView(tvTime);
-
-            tvTitle = new TextView(this);
-            tvTitle.setTextColor(Color.WHITE);
-            tvTitle.setSingleLine(true);
-            tvTitle.setEllipsize(TextUtils.TruncateAt.END);
-            tvTitle.setLayoutParams(new LinearLayout.LayoutParams(
-                    0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
-            cap.addView(tvTitle);
+            timeRow.addView(tvTime);
 
             tvSub = new TextView(this);
-            tvSub.setTextColor(Color.parseColor("#FFD7CC"));
+            tvSub.setTextColor(Color.parseColor("#C9C9CE"));
             tvSub.setSingleLine(true);
             tvSub.setEllipsize(TextUtils.TruncateAt.END);
-            tvSub.setLayoutParams(new LinearLayout.LayoutParams(
-                    LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT));
-            cap.addView(tvSub);
+            timeRow.addView(tvSub, new LinearLayout.LayoutParams(
+                    0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
+            leftCol.addView(timeRow, new LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT));
 
-            wrap.addView(cap, new FrameLayout.LayoutParams(
+            bodyRow.addView(leftCol, new LinearLayout.LayoutParams(
+                    0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
+
+            btnSnooze = new TextView(this);
+            btnSnooze.setText("稍后提醒");
+            btnSnooze.setTextColor(Color.WHITE);
+            btnSnooze.setGravity(Gravity.CENTER);
+            btnSnooze.setSingleLine(true);
+            btnSnooze.setClickable(true);
+            btnSnooze.setFocusable(false);
+            Drawable clock = null;
+            try { clock = getResources().getDrawable(R.drawable.ic_clock); } catch (Exception ignore) {}
+            if (clock != null) {
+                clock = clock.mutate();
+                clock.setBounds(0, 0, dp(14), dp(14));
+                btnSnooze.setCompoundDrawables(clock, null, null, null);
+                btnSnooze.setCompoundDrawablePadding(dp(5));
+            }
+            btnSnooze.setOnClickListener(new View.OnClickListener() {
+                @Override
+                public void onClick(View v) {
+                    if (!adjusting) snoozeActive();
+                }
+            });
+            bodyRow.addView(btnSnooze, new LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT));
+
+            card.addView(bodyRow, new LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f));
+
+            // 底部小横条，接近系统原生岛的手感
+            grabberView = new View(this);
+            GradientDrawable grabBg = new GradientDrawable();
+            grabBg.setCornerRadius(dp(2));
+            grabBg.setColor(Color.parseColor("#4DFFFFFF"));
+            grabberView.setBackground(grabBg);
+            LinearLayout.LayoutParams grabLp = new LinearLayout.LayoutParams(dp(32), Math.max(2, dp(3)));
+            grabLp.gravity = Gravity.CENTER_HORIZONTAL;
+            card.addView(grabberView, grabLp);
+
+            wrap.addView(card, new FrameLayout.LayoutParams(
                     FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT));
 
             // 右下角的缩放圆点：像窗口右下角一样按住拖动，宽高一起变
@@ -558,7 +709,7 @@ public class IslandService extends Service {
             wm.addView(root, lp);
             pill = root;
             pillWrap = wrap;
-            capsule = cap;
+            capsule = card;
             overlayShown = false;
             lastOverlaySig = "";
             applyGeometry(pillWidthDp(prefs), pillHeightDp(prefs));
@@ -575,11 +726,12 @@ public class IslandService extends Service {
         if (doneChip != null) doneChip.setVisibility(on ? View.VISIBLE : View.GONE);
     }
 
-    /** 按自由宽高（dp）更新胶囊尺寸、字体、圆角与内边距；高度为 44dp 时就是原来的标准样式 */
+    /** 按自由宽高（dp）更新卡片尺寸、字号、圆角、内边距与按钮大小；默认 330×100dp 对应 1 倍 */
     private void applyGeometry(int wdp, int hdp) {
         curWdp = clampWidthDp(wdp);
         curHdp = clampHeightDp(hdp);
-        if (pillWrap == null || capsule == null || tvTime == null || tvTitle == null || tvSub == null) return;
+        if (pillWrap == null || capsule == null || tvTime == null || tvTitle == null
+                || tvSub == null || tvTimeLabel == null || btnSnooze == null) return;
         int wPx = dp(curWdp), hPx = dp(curHdp);
 
         LinearLayout.LayoutParams wlp = (LinearLayout.LayoutParams) pillWrap.getLayoutParams();
@@ -589,84 +741,73 @@ public class IslandService extends Service {
         wlp.gravity = Gravity.CENTER_HORIZONTAL;
         pillWrap.setLayoutParams(wlp);
 
-        // 字号主要跟高度放大，但不能超过宽度能容纳的上限（否则 288×74 这类“偏窄偏高”的胶囊里
-        // 时间和标题会被撑到放不下）；宽度约 180dp 时允许 1 倍字号
-        float sc = Math.min(curHdp / (float) DEFAULT_H_DP, Math.max(0.55f, curWdp / 180f));
-        // 内边距随宽度收窄，避免窄胶囊里被两侧 padding 占掉太多空间
-        int padH = dp(Math.round(16f * Math.min(sc, curWdp / 220f)));
-        capsule.setPadding(padH, 0, padH, 0);
+        // 卡片内容和宽高成比例缩放（取宽、高两个比例里较小的那个，避免任何一边装不下）
+        float sc = Math.min(curWdp / (float) DEFAULT_W_DP, curHdp / (float) DEFAULT_H_DP);
+        sc = Math.max(0.6f, Math.min(1.6f, sc));
+
+        capsule.setPadding(dp(18f * sc), dp(8f * sc), dp(18f * sc), dp(5f * sc));
         GradientDrawable bg = new GradientDrawable();
         bg.setShape(GradientDrawable.RECTANGLE);
-        bg.setCornerRadius(hPx / 2f);
-        bg.setColor(Color.parseColor("#F20C0C10"));
-        bg.setStroke(dp(1), Color.parseColor("#40FFFFFF"));
+        float radius = dp(26f * sc);
+        if (radius > hPx / 2f) radius = hPx / 2f;
+        bg.setCornerRadius(radius);
+        bg.setColor(Color.parseColor("#F21B1B1D"));
+        bg.setStroke(dp(1), Color.parseColor("#30FFFFFF"));
         capsule.setBackground(bg);
 
-        if (dotView != null) {
-            LinearLayout.LayoutParams dlp = (LinearLayout.LayoutParams) dotView.getLayoutParams();
-            if (dlp == null) dlp = new LinearLayout.LayoutParams(dp(8f * sc), dp(8f * sc));
-            dlp.width = dp(8f * sc);
-            dlp.height = dp(8f * sc);
-            dlp.rightMargin = dp(8f * sc);
-            dotView.setLayoutParams(dlp);
+        tvTitle.setTextSize(TypedValue.COMPLEX_UNIT_SP, 17f * sc);
+
+        if (badgeView != null && badgeView.getLayoutParams() instanceof LinearLayout.LayoutParams) {
+            LinearLayout.LayoutParams blp = (LinearLayout.LayoutParams) badgeView.getLayoutParams();
+            blp.width = dp(20f * sc);
+            blp.height = dp(20f * sc);
+            badgeView.setLayoutParams(blp);
+        }
+        if (dividerView != null && dividerView.getLayoutParams() instanceof LinearLayout.LayoutParams) {
+            LinearLayout.LayoutParams dlp = (LinearLayout.LayoutParams) dividerView.getLayoutParams();
+            dlp.height = Math.max(1, dp(sc));
+            dlp.topMargin = dp(7f * sc);
+            dlp.bottomMargin = dp(2f * sc);
+            dividerView.setLayoutParams(dlp);
         }
 
-        tvTime.setTextSize(TypedValue.COMPLEX_UNIT_SP, 15f * sc);
-        tvTime.setPadding(0, 0, dp(8f * sc), 0);
-        // 时间过长时也能收缩，优先保住标题
-        tvTime.setMaxWidth(Math.max(dp(44), Math.round(wPx * 0.45f)));
-        tvTime.setEllipsize(TextUtils.TruncateAt.END);
-        tvTitle.setTextSize(TypedValue.COMPLEX_UNIT_SP, 15f * sc);
-        tvSub.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12.5f * sc);
-        LinearLayout.LayoutParams slp = (LinearLayout.LayoutParams) tvSub.getLayoutParams();
-        if (slp == null) slp = new LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT);
-        slp.leftMargin = dp(10f * sc);
-        tvSub.setLayoutParams(slp);
-        tvSub.setMaxWidth(Math.max(dp(30), Math.round(wPx * 0.42f)));
+        tvTimeLabel.setTextSize(TypedValue.COMPLEX_UNIT_SP, 11.5f * sc);
+        tvTime.setTextSize(TypedValue.COMPLEX_UNIT_SP, 22f * sc);
+        tvSub.setTextSize(TypedValue.COMPLEX_UNIT_SP, 11.5f * sc);
+        if (tvSub.getLayoutParams() instanceof LinearLayout.LayoutParams) {
+            LinearLayout.LayoutParams slp = (LinearLayout.LayoutParams) tvSub.getLayoutParams();
+            slp.leftMargin = dp(8f * sc);
+            tvSub.setLayoutParams(slp);
+        }
 
-        // 按实际文字宽度决定是否显示副文案（“还有 X 分钟”），给标题留出空间
-        fitContent();
+        btnSnooze.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13f * sc);
+        btnSnooze.setPadding(dp(12f * sc), dp(7f * sc), dp(12f * sc), dp(7f * sc));
+        GradientDrawable btnBg = new GradientDrawable();
+        btnBg.setCornerRadius(dp(17f * sc));
+        btnBg.setColor(Color.parseColor("#3A3A3D"));
+        btnSnooze.setBackground(btnBg);
+        btnSnooze.setCompoundDrawablePadding(dp(5f * sc));
+        Drawable[] cds = btnSnooze.getCompoundDrawables();
+        if (cds != null && cds[0] != null) {
+            int cs = dp(14f * sc);
+            cds[0].setBounds(0, 0, cs, cs);
+            btnSnooze.setCompoundDrawables(cds[0], null, null, null);
+        }
+        if (btnSnooze.getLayoutParams() instanceof LinearLayout.LayoutParams) {
+            LinearLayout.LayoutParams blp2 = (LinearLayout.LayoutParams) btnSnooze.getLayoutParams();
+            blp2.leftMargin = dp(10f * sc);
+            btnSnooze.setLayoutParams(blp2);
+        }
+        if (grabberView != null && grabberView.getLayoutParams() instanceof LinearLayout.LayoutParams) {
+            LinearLayout.LayoutParams glp = (LinearLayout.LayoutParams) grabberView.getLayoutParams();
+            glp.width = dp(32f * sc);
+            glp.height = Math.max(2, dp(3f * sc));
+            glp.topMargin = dp(4f * sc);
+            grabberView.setLayoutParams(glp);
+        }
+
         pillWrap.requestLayout();
         capsule.requestLayout();
-    }
-
-    /** 宽度不够时自动隐藏副文案，保证“时间 + 标题”至少能显示；空间富余时再把副文案放回来 */
-    private void fitContent() {
-        if (capsule == null || tvTime == null || tvTitle == null || tvSub == null) return;
-        int wPx = dp(curWdp);
-        int used = capsule.getPaddingLeft() + capsule.getPaddingRight();
-
-        if (dotView != null) {
-            LinearLayout.LayoutParams dlp = (LinearLayout.LayoutParams) dotView.getLayoutParams();
-            if (dlp != null) used += dlp.width + dlp.rightMargin;
-        }
-
-        CharSequence timeCs = tvTime.getText();
-        float timeW = timeCs == null ? 0 : tvTime.getPaint().measureText(timeCs.toString());
-        timeW = Math.min(timeW, tvTime.getMaxWidth());
-        used += Math.round(timeW) + tvTime.getPaddingRight();
-
-        CharSequence titleCs = tvTitle.getText();
-        String titleStr = titleCs == null ? "" : titleCs.toString();
-        float titleFull = tvTitle.getPaint().measureText(titleStr);
-        // 短标题希望完整显示；长标题至少保证约 3 个字的位置，剩下的用省略号
-        float minTitle = titleStr.length() == 0 ? 0 : Math.min(titleFull, tvTitle.getTextSize() * 3f);
-
-        CharSequence subCs = tvSub.getText();
-        String subStr = subCs == null ? "" : subCs.toString();
-        boolean hasSub = subStr.length() > 0;
-        float subNeeded = 0;
-        if (hasSub) {
-            LinearLayout.LayoutParams slp = (LinearLayout.LayoutParams) tvSub.getLayoutParams();
-            int leftMargin = slp != null ? slp.leftMargin : 0;
-            float subW = Math.min(tvSub.getPaint().measureText(subStr), tvSub.getMaxWidth());
-            subNeeded = subW + leftMargin;
-        }
-
-        float remain = wPx - used;
-        boolean showSub = hasSub && (remain - subNeeded >= minTitle);
-        tvSub.setVisibility(showSub ? View.VISIBLE : View.GONE);
     }
 
     private void removeOverlay() {
@@ -679,12 +820,19 @@ public class IslandService extends Service {
         pill = null;
         pillWrap = null;
         capsule = null;
-        dotView = null;
         handle = null;
         doneChip = null;
         tvTime = null;
         tvTitle = null;
         tvSub = null;
+        tvTimeLabel = null;
+        btnSnooze = null;
+        headerRow = null;
+        bodyRow = null;
+        timeRow = null;
+        badgeView = null;
+        dividerView = null;
+        grabberView = null;
         overlayShown = false;
         lastOverlaySig = "";
     }
@@ -746,7 +894,8 @@ public class IslandService extends Service {
     private void startTest() {
         if (adjusting) finishAdjust(false);
         long now = System.currentTimeMillis();
-        activeItem = new Item("15:00", "测试提醒", "还有 58 分钟");
+        String hm = new SimpleDateFormat("HH:mm", Locale.CHINA).format(new Date(now));
+        activeItem = new Item(hm, "测试灵动岛", "还有 58 分钟");
         activeKey = "__test__";
         activeUntil = now + showMs();
         lastOverlaySig = "";
@@ -791,8 +940,8 @@ public class IslandService extends Service {
             }
             if (pill == null) return;
             tvTime.setText("15:00");
-            tvTitle.setText("组会");
-            tvSub.setText("还有 12 分钟");
+            tvTitle.setText("测试灵动岛");
+            tvSub.setText("还有 58 分钟");
             applyGeometry(curWdp, curHdp);
             setAdjustUiVisible(true);
             if (pillWrap != null) pillWrap.setVisibility(View.VISIBLE);
@@ -816,6 +965,27 @@ public class IslandService extends Service {
             activeKey = "";
             activeUntil = 0;
             hideOverlayAndNotification();
+        }
+
+        // 稍后提醒到点：按保存的内容再弹一次（期间事项被删/改时间则不再提醒）
+        JSONObject snz = readSnooze();
+        if (snz != null && activeItem == null && now >= snz.optLong("until", 0)) {
+            String skey = snz.optString("key", "");
+            boolean stillValid = "__test__".equals(skey);
+            if (!stillValid) {
+                for (int i = 0; i < cands.size(); i++) {
+                    if (cands.get(i).key.equals(skey)) { stillValid = true; break; }
+                }
+            }
+            clearSnooze();
+            if (stillValid) {
+                activeItem = new Item(snz.optString("time", ""), snz.optString("title", ""), snz.optString("sub", ""));
+                activeKey = "__snooze__";
+                activeUntil = now + showMs();
+                lastOverlaySig = "";
+                lastNotifSig = "";
+                vibrateOnce();
+            }
         }
 
         // 选出一批该弹的事项：到点提醒优先于提前提醒
@@ -869,6 +1039,11 @@ public class IslandService extends Service {
             // 没有需要立刻显示的事项：把下一次提醒交给闹钟，服务停掉，前台常驻通知也随之消失。
             // 30 秒内就有提醒的，留着 ticker 继续跑，避免反复起停。
             long next = nextDueTime(cands);
+            JSONObject pendingSnz = readSnooze();
+            if (pendingSnz != null) {
+                long st = pendingSnz.optLong("until", 0);
+                if (st > now && (next == 0 || st < next)) next = st;
+            }
             if (next > now + 30000L) {
                 scheduleWake(this, next);
                 handler.removeCallbacks(ticker);
@@ -889,7 +1064,6 @@ public class IslandService extends Service {
                 tvTime.setText(activeItem.time);
                 tvTitle.setText(activeItem.title);
                 tvSub.setText(activeItem.sub);
-                fitContent();
                 pill.setVisibility(View.VISIBLE);
                 overlayShown = true;
                 lastOverlaySig = sig;
