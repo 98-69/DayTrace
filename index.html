@@ -821,7 +821,14 @@
   .audio-play { flex: none; width: 31px; height: 31px; border-radius: 50%; background: var(--accent); color: #FFF8EF; display: flex; align-items: center; justify-content: center; }
   .audio-play svg { width: 14px; height: 14px; display: block; }
   .audio-play:active { background: var(--accent-deep); }
-  .audio-name { flex: 1; min-width: 0; font-size: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .audio-name {
+    flex: 1; min-width: 0; display: flex; align-items: center; gap: 4px; margin: 0; padding: 4px 2px;
+    border: 0; background: transparent; font: inherit; font-size: 13px; line-height: 1.3; color: var(--ink); text-align: left;
+  }
+  .audio-name-txt { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .audio-name .audio-edit { flex: none; width: 12px; height: 12px; color: var(--ink3); opacity: 0.7; }
+  .audio-name:active { color: var(--accent-deep); }
+  .audio-name:active .audio-edit { color: var(--accent); opacity: 1; }
   .audio-dur { flex: none; font-size: 11.5px; color: var(--ink3); font-variant-numeric: tabular-nums; }
   .audio-x { flex: none; width: 28px; height: 28px; border-radius: 50%; display: flex; align-items: center; justify-content: center; color: var(--ink3); }
   .audio-x svg { width: 13px; height: 13px; }
@@ -863,11 +870,18 @@
   .img-viewer-close svg { width: 18px; height: 18px; }
 
   /* ---------- 日记背景壁纸 ---------- */
-  .diary-card { position: relative; }
+  .diary-card { position: relative; transition: background-color 0.35s ease; }
+  /* 壁纸层高度 = 空白日记页的高度（--wall-h，由 JS 按卡片去掉附件后的高度算），
+     不随录音/图片变多而变高，所以背景图不会跟着放大（仍是 cover，只是参照的框固定了） */
   .wall-layer {
-    position: absolute; inset: 0; z-index: 0; pointer-events: none; opacity: 0;
-    background-position: center; background-size: cover; background-repeat: no-repeat;
+    position: absolute; left: 0; right: 0; top: 0; height: var(--wall-h, 100%); z-index: 0; pointer-events: none; opacity: 0;
+    background-position: center top; background-size: cover; background-repeat: no-repeat;
     transition: opacity 0.9s ease;
+  }
+  /* 内容超过一页时，壁纸底部柔和淡出到同色系延续色（卡片背景色），不会硬切 */
+  .diary-card.wall-fade .wall-layer {
+    -webkit-mask-image: linear-gradient(to bottom, #000 calc(100% - 60px), rgba(0, 0, 0, 0) 100%);
+    mask-image: linear-gradient(to bottom, #000 calc(100% - 60px), rgba(0, 0, 0, 0) 100%);
   }
   .wall-layer.on { opacity: 1; }
   .wall-layer::after { content: ""; position: absolute; inset: 0; background: rgba(251, 247, 240, var(--wall-veil, 0.1)); }
@@ -1337,7 +1351,7 @@
             </div>
             <p class="mine-pane-note">数据只存本机，没有账号和服务器；只有「检查更新」和天气「自动获取」会联网。</p>
             <p class="mine-pane-note">换设备前先导出 txt；图片、音频、壁纸不随 txt 导出。</p>
-            <p class="ver">日迹 · v0.1.30 · 本机版</p>
+            <p class="ver">日迹 · v0.1.31 · 本机版</p>
           </div>
         </div>
       </div>
@@ -3255,6 +3269,7 @@
     if (!imgs.length && !audios.length) {
       box.innerHTML = '';
       box.classList.add('hidden');
+      if (typeof updateWallFit === 'function') updateWallFit();
       return;
     }
     var html = '';
@@ -3271,7 +3286,13 @@
         var on = !!(curAudioId === m.id && curAudio && !curAudio.paused && !curAudio.ended);
         return '<div class="audio-pill">' +
           '<button class="audio-play" type="button" data-play="' + esc(m.id) + '" aria-label="' + (on ? '暂停' : '播放') + '">' + (on ? IC_PAUSE : IC_PLAY) + '</button>' +
-          '<span class="audio-name">' + esc(m.name || '音频') + '</span>' +
+          (function () {
+            var nm = m.name || '音频';
+            return '<button class="audio-name" type="button" data-rename="' + esc(m.id) + '" title="点名字重命名" aria-label="重命名音频：' + esc(nm) + '">' +
+              '<span class="audio-name-txt">' + esc(nm) + '</span>' +
+              '<svg class="audio-edit" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4.2L19 9.2 14.8 5 4 15.8V20zM12.6 7.2l4.2 4.2" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>' +
+            '</button>';
+          })() +
           (m.dur ? '<span class="audio-dur">' + fmtDur(m.dur) + '</span>' : '') +
           '<button class="audio-x" type="button" data-del="' + esc(m.id) + '" aria-label="删除音频">' + IC_X + '</button>' +
         '</div>';
@@ -3279,6 +3300,54 @@
     }
     box.innerHTML = html;
     box.classList.remove('hidden');
+    if (typeof updateWallFit === 'function') updateWallFit();
+  }
+  function renameDiaryMedia(id, isNew) {
+    var rec = diary[sel];
+    if (!rec || !rec.media) return;
+    var item = null;
+    for (var i = 0; i < rec.media.length; i++) {
+      if (rec.media[i] && rec.media[i].id === id) { item = rec.media[i]; break; }
+    }
+    if (!item) return;
+    var cur = item.name || (item.type === 'audio' ? '录音' : '音频');
+    openDialog({
+      title: isNew ? '给这段录音起个名字' : '重命名',
+      body: '<input class="one-line-input" id="mediaNameInput" type="text" maxlength="24" placeholder="比如：英语听力第 3 段" autocomplete="off" spellcheck="false" value="' + esc(cur) + '">',
+      okText: '保存',
+      onOk: function () {
+        flushDiary();
+        var inp = document.getElementById('mediaNameInput');
+        var val = inp ? inp.value.replace(/\s+/g, ' ').trim() : '';
+        if (val.length > 24) val = val.slice(0, 24);
+        if (!val) val = '录音';
+        var r2 = diary[sel];
+        if (!r2 || !r2.media) return;
+        var hit = null;
+        for (var k = 0; k < r2.media.length; k++) {
+          if (r2.media[k] && r2.media[k].id === id) { hit = r2.media[k]; break; }
+        }
+        if (!hit) return;
+        var changed = val !== (hit.name || '');
+        hit.name = val;
+        r2.updatedAt = Date.now();
+        persistDiary();
+        renderDiaryMedia();
+        if (isNew) toast('已保存录音：' + val);
+        else if (changed) toast('已重命名');
+      }
+    });
+    var nameInp = document.getElementById('mediaNameInput');
+    if (nameInp) {
+      nameInp.addEventListener('keydown', function (e) {
+        if (e.key === 'Enter') {
+          e.preventDefault();
+          var ok = el.dlg.querySelector('[data-act="ok"]');
+          if (ok) ok.click();
+        }
+      });
+      setTimeout(function () { try { nameInp.focus(); nameInp.select(); } catch (e) {} }, 60);
+    }
   }
   function addDiaryMedia(meta) {
     flushDiary();
@@ -3364,12 +3433,13 @@
       a.src = dataUrl;
     } catch (e) { cb(0); }
   }
-  function saveAudioAttachment(meta, dataUrl) {
+  function saveAudioAttachment(meta, dataUrl, askName) {
     AttachStore.put(meta.id, dataUrl).then(function (ok) {
       if (!ok) { toast('音频保存失败：本机空间不足'); return; }
       mediaData[meta.id] = dataUrl;
       addDiaryMedia(meta);
-      toast(meta.dur ? '已加上音频（' + fmtDur(meta.dur) + '）' : '已加上音频');
+      if (askName) renameDiaryMedia(meta.id, true);
+      else toast(meta.dur ? '已加上音频（' + fmtDur(meta.dur) + '）' : '已加上音频');
     });
   }
   function isRecording() { return !!recState.mr || !!recState.native; }
@@ -3450,7 +3520,7 @@
         r.onload = function () {
           var dataUrl = String(r.result || '');
           var meta = { id: 'm_' + uid(), type: 'audio', mime: mm, name: '录音', size: blob.size, dur: dur || 1, createdAt: Date.now() };
-          saveAudioAttachment(meta, dataUrl);
+          saveAudioAttachment(meta, dataUrl, true);
         };
         r.onerror = function () { toast('录音保存失败'); };
         r.readAsDataURL(blob);
@@ -3502,7 +3572,7 @@
     var dur = Math.max(1, Math.round((+elapsedMs || (Date.now() - t0)) / 1000));
     var dataUrl = 'data:audio/mp4;base64,' + b64;
     var meta = { id: 'm_' + uid(), type: 'audio', mime: 'audio/mp4', name: '录音', size: +size || 0, dur: dur, createdAt: Date.now() };
-    saveAudioAttachment(meta, dataUrl);
+    saveAudioAttachment(meta, dataUrl, true);
   };
   window.__onNativeRecCancel = function () {
     if (recState.native) cleanupRec();
@@ -3598,6 +3668,8 @@
     if (box) box.addEventListener('click', function (e) {
       var delEl = e.target.closest ? e.target.closest('[data-del]') : null;
       if (delEl) { e.stopPropagation(); deleteDiaryMedia(delEl.getAttribute('data-del')); return; }
+      var renameEl = e.target.closest ? e.target.closest('[data-rename]') : null;
+      if (renameEl) { e.stopPropagation(); renameDiaryMedia(renameEl.getAttribute('data-rename')); return; }
       var playEl = e.target.closest ? e.target.closest('[data-play]') : null;
       if (playEl) { toggleAudio(playEl.getAttribute('data-play')); return; }
       var imgEl = e.target.closest ? e.target.closest('[data-img]') : null;
@@ -3665,11 +3737,62 @@
     else { node.classList.remove('on'); return false; }
     node.style.background = bg;
     node.style.backgroundSize = 'cover';
-    node.style.backgroundPosition = 'center';
+    node.style.backgroundPosition = 'center top';
     node.style.backgroundRepeat = 'no-repeat';
     node.style.setProperty('--wall-veil', veil);
     node.setAttribute('data-wall-id', id);
     return true;
+  }
+  /* 壁纸不随内容变高而放大：壁纸层高度锁定为「空白日记页」的高度 */
+  var wallTints = {}, wallTintPending = {};
+  function wallPresetTint(p) {
+    var cols = (p && p.css ? p.css : '').match(/#[0-9A-Fa-f]{6}/g) || [];
+    return cols.length ? cols[cols.length - 1] : '#F3E9DC';
+  }
+  /** 取自定义壁纸底部一条的平均色，作为内容超出一页时的延续底色 */
+  function computeWallTint(id, src) {
+    if (wallTints[id]) return wallTints[id];
+    if (wallTintPending[id]) return null;
+    wallTintPending[id] = true;
+    try {
+      var img = new Image();
+      img.onload = function () {
+        try {
+          var w = img.naturalWidth || img.width || 1, h = img.naturalHeight || img.height || 1;
+          var cv = document.createElement('canvas');
+          cv.width = 1; cv.height = 1;
+          var cx = cv.getContext('2d');
+          cx.drawImage(img, 0, Math.floor(h * 0.84), w, Math.max(1, Math.floor(h * 0.16)), 0, 0, 1, 1);
+          var d = cx.getImageData(0, 0, 1, 1).data;
+          wallTints[id] = 'rgb(' + d[0] + ',' + d[1] + ',' + d[2] + ')';
+        } catch (e) { wallTints[id] = '#EFE4D6'; }
+        wallTintPending[id] = false;
+        var card = document.getElementById('diaryCard');
+        if (card && wallShownId === id) card.style.backgroundColor = wallTints[id];
+      };
+      img.onerror = function () { wallTints[id] = '#EFE4D6'; wallTintPending[id] = false; };
+      img.src = src;
+    } catch (e) { wallTints[id] = '#EFE4D6'; wallTintPending[id] = false; }
+    return wallTints[id] || null;
+  }
+  /** 空白日记页高度 = 卡片高度 - 图片/音频附件 - 一句话引用条 */
+  function wallBaseHeight() {
+    var card = document.getElementById('diaryCard');
+    if (!card) return 0;
+    var h = card.offsetHeight;
+    var media = document.getElementById('diaryMedia');
+    if (media && !media.classList.contains('hidden')) h -= media.offsetHeight;
+    var ol = document.getElementById('diaryOneLineShow');
+    if (ol && !ol.classList.contains('hidden')) h -= (ol.offsetHeight + 10);
+    return Math.max(200, Math.round(h));
+  }
+  function updateWallFit() {
+    var card = document.getElementById('diaryCard');
+    if (!card) return;
+    if (!card.classList.contains('has-wall')) { card.classList.remove('wall-fade'); return; }
+    var h = wallBaseHeight();
+    card.style.setProperty('--wall-h', h + 'px');
+    card.classList.toggle('wall-fade', card.offsetHeight > h + 6);
   }
   function applyWall(id) {
     if (!wallReady) return;
@@ -3680,21 +3803,33 @@
     if (!card || !a || !b) return;
     if (!id || id === 'paper') {
       a.classList.remove('on'); b.classList.remove('on');
-      card.classList.remove('has-wall', 'wall-photo');
+      card.classList.remove('has-wall', 'wall-photo', 'wall-fade');
+      card.style.backgroundColor = '';
       return;
     }
     var nextLayer = wallFront === 'A' ? b : a;
     var prevLayer = wallFront === 'A' ? a : b;
     if (!paintWallLayer(nextLayer, id)) {
       prevLayer.classList.remove('on'); nextLayer.classList.remove('on');
-      card.classList.remove('has-wall', 'wall-photo');
+      card.classList.remove('has-wall', 'wall-photo', 'wall-fade');
+      card.style.backgroundColor = '';
       return;
     }
     nextLayer.classList.add('on');
     prevLayer.classList.remove('on');
     wallFront = wallFront === 'A' ? 'B' : 'A';
     card.classList.add('has-wall');
-    card.classList.toggle('wall-photo', !getWallPreset(id) && !!wallData[id]);
+    var preset = getWallPreset(id);
+    card.classList.toggle('wall-photo', !preset && !!wallData[id]);
+    // 锁定壁纸层高度，让它不跟随后面新增的录音/图片变高而放大
+    updateWallFit();
+    // 内容超出一页的地方用壁纸同色系延续，不硬切回白纸
+    if (preset) {
+      card.style.backgroundColor = wallPresetTint(preset);
+    } else if (wallData[id]) {
+      var tint = computeWallTint(id, wallData[id]);
+      card.style.backgroundColor = tint || wallTints[id] || '#EFE4D6';
+    }
   }
   function syncWallDisplay(forceFirst) {
     var ids = activeWallIds();
@@ -5626,6 +5761,7 @@
       btn.removeAttribute('title');
       if (show) { show.textContent = ''; show.classList.add('hidden'); }
     }
+    if (typeof updateWallFit === 'function') updateWallFit();
   }
   function openOneLineDialog() {
     var rec = diary[sel];
@@ -6280,7 +6416,10 @@
     warn.classList.toggle('hidden', !desktopLike);
   }
   checkViewport();
-  window.addEventListener('resize', checkViewport);
+  window.addEventListener('resize', function () {
+    checkViewport();
+    if (typeof updateWallFit === 'function') updateWallFit();
+  });
   bindIslandUI();
   syncIsland();
   renderCalendar();
