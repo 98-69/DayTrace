@@ -354,6 +354,100 @@
     55% { transform: scale(1.06) rotate(2deg); }
     100% { transform: scale(1) rotate(0); }
   }
+  /* ---------- 心情小狗（原创白色垂耳小狗，内联 SVG 动画） ---------- */
+  .dog-art { transform-box: fill-box; transform-origin: 50% 88%; }
+  .dog-ear { transform-box: fill-box; transform-origin: 50% 8%; animation: dogEar 2.5s ease-in-out infinite; }
+  @keyframes dogEar { 0%, 100% { transform: rotate(0deg); } 50% { transform: rotate(-5deg); } }
+  .dog-a-bob { animation: dogBob 1.9s ease-in-out infinite; }
+  @keyframes dogBob { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-2.8px); } }
+  .dog-a-jump { animation: dogJump 1.05s cubic-bezier(0.32, 0.72, 0.38, 1) infinite; }
+  @keyframes dogJump {
+    0%, 100% { transform: translateY(0) scaleY(1); }
+    14% { transform: translateY(1.6px) scaleY(0.94); }
+    42% { transform: translateY(-6.5px) scaleY(1.03); }
+    58% { transform: translateY(-6.5px) scaleY(1.03); }
+    82% { transform: translateY(1.2px) scaleY(0.96); }
+  }
+  .dog-a-sway { animation: dogSway 2.7s ease-in-out infinite; }
+  @keyframes dogSway { 0%, 100% { transform: rotate(-2.6deg); } 50% { transform: rotate(2.6deg); } }
+  .dog-a-breathe { animation: dogBreathe 3.4s ease-in-out infinite; }
+  @keyframes dogBreathe { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.025, 1.03); } }
+  .dog-a-sag { animation: dogSag 3.2s ease-in-out infinite; }
+  @keyframes dogSag { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(1.8px) scaleY(0.985); } }
+  .dog-a-tilt { animation: dogTilt 2.6s ease-in-out infinite; }
+  @keyframes dogTilt { 0%, 100% { transform: rotate(-3.2deg); } 50% { transform: rotate(1.6deg); } }
+  .dog-a-quiver { animation: dogQuiver 2.6s ease-in-out infinite; }
+  @keyframes dogQuiver {
+    0%, 100% { transform: translateY(0) rotate(0); }
+    30% { transform: translateY(0.8px) rotate(-1deg); }
+    55% { transform: translateY(1.6px) rotate(0); }
+    80% { transform: translateY(1.2px) rotate(1deg); }
+  }
+  .dog-a-shake { animation: dogShakeX 0.52s ease-in-out infinite; }
+  @keyframes dogShakeX { 0%, 100% { transform: translateX(0); } 25% { transform: translateX(-1.2px); } 75% { transform: translateX(1.2px); } }
+  .dog-a-shakefast { animation: dogShakeX 0.24s ease-in-out infinite; }
+  .dog-a-tremble { animation: dogTremble 0.14s linear infinite; }
+  @keyframes dogTremble { 0%, 100% { transform: translate(0, 0); } 25% { transform: translate(-0.9px, 0.5px); } 50% { transform: translate(0.8px, -0.4px); } 75% { transform: translate(-0.5px, -0.5px); } }
+  .dog-p { transform-box: fill-box; transform-origin: 50% 50%; }
+  .dog-twinkle { animation: dogTwinkle 1.7s ease-in-out infinite; }
+  @keyframes dogTwinkle {
+    0%, 100% { opacity: 0.25; transform: scale(0.65) rotate(0deg); }
+    50% { opacity: 1; transform: scale(1.05) rotate(18deg); }
+  }
+  .dog-heart { animation: dogFloat 2.2s ease-out infinite; }
+  @keyframes dogFloat {
+    0% { opacity: 0; transform: translateY(3px) scale(0.6); }
+    25% { opacity: 1; transform: translateY(0) scale(1); }
+    100% { opacity: 0; transform: translateY(-11px) scale(1.08); }
+  }
+  .dog-beat { animation: dogBeat 1.2s ease-in-out infinite; }
+  @keyframes dogBeat { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.14); } }
+  .dog-tear { animation: dogTear 1.9s ease-in infinite; }
+  @keyframes dogTear {
+    0% { opacity: 0; transform: translateY(-1.5px) scale(0.7); }
+    18% { opacity: 1; transform: translateY(0) scale(1); }
+    78% { opacity: 1; transform: translateY(10px) scale(0.95); }
+    100% { opacity: 0; transform: translateY(13px) scale(0.8); }
+  }
+  .dog-wobble { animation: dogWobble 1.5s ease-in-out infinite; }
+  @keyframes dogWobble { 0%, 100% { opacity: 0.7; transform: scale(0.85); } 50% { opacity: 1; transform: scale(1.12); } }
+  .dog-sweat { animation: dogSweat 2.1s ease-in infinite; }
+  @keyframes dogSweat {
+    0% { opacity: 0; transform: translateY(-3px); }
+    20% { opacity: 0.95; transform: translateY(0); }
+    75% { opacity: 0.9; transform: translateY(7px); }
+    100% { opacity: 0; transform: translateY(10px); }
+  }
+  .dog-zzz { animation: dogZzz 2.6s ease-in-out infinite; }
+  @keyframes dogZzz {
+    0% { opacity: 0; transform: translate(0, 2px) scale(0.7); }
+    25% { opacity: 0.9; }
+    100% { opacity: 0; transform: translate(7px, -9px) scale(1.15); }
+  }
+  .dog-dot { animation: dogDot 1.8s ease-in-out infinite; }
+  @keyframes dogDot { 0%, 100% { opacity: 0.45; transform: scale(0.86); } 40% { opacity: 1; transform: scale(1.08); } }
+  .dog-anger { animation: dogAnger 0.9s ease-in-out infinite; }
+  @keyframes dogAnger { 0%, 100% { transform: scale(0.86); opacity: 0.85; } 50% { transform: scale(1.1); opacity: 1; } }
+  @media (prefers-reduced-motion: reduce) {
+    .dog-art, .dog-ear, .dog-p { animation: none !important; }
+  }
+  /* ---------- 自定义心情图（本机相册选图/GIF，仅存本机） ---------- */
+  .mood-face img.mood-custom { width: 100%; height: 100%; display: block; object-fit: contain; filter: drop-shadow(0 10px 16px rgba(70, 45, 20, 0.16)); }
+  .mood-btn-face img.mood-custom { width: 100%; height: 100%; display: block; object-fit: contain; border-radius: 50%; }
+  .mood-pic-btn, .mood-pic-reset {
+    position: absolute; bottom: 2px; z-index: 2; padding: 5px 10px; border-radius: 999px;
+    background: #FFFDF9; border: 1px solid var(--line); color: var(--ink2);
+    font-size: 11.5px; line-height: 1.2; letter-spacing: 0.3px; white-space: nowrap;
+    box-shadow: 0 3px 8px rgba(70, 45, 20, 0.10); transition: transform 0.12s ease, background 0.15s;
+  }
+  .mood-pic-btn { right: -70px; }
+  .mood-pic-reset { left: -76px; color: var(--ink3); }
+  .mood-pic-btn:active, .mood-pic-reset:active { transform: scale(0.95); background: #FBF4E9; }
+  .mood-pic-btn:focus-visible, .mood-pic-reset:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  @media (max-width: 350px) {
+    .mood-pic-btn { right: -56px; padding: 4px 8px; }
+    .mood-pic-reset { left: -64px; padding: 4px 7px; font-size: 11px; }
+  }
   .mood-name {
     margin-top: 12px; min-height: 30px; font-family: var(--serif); font-size: 20px; font-weight: 600;
     letter-spacing: 2px; color: var(--ink); text-indent: 2px;
@@ -818,8 +912,9 @@
         </button>
       </div>
       <input type="file" id="fileInput" class="hidden" multiple accept=".txt,.json,text/plain,application/json">
+      <input type="file" id="moodPicInput" class="hidden" accept="image/png,image/jpeg,image/webp,image/gif">
       <button class="danger-link" id="btnClear" type="button">清空所有数据</button>
-      <p class="ver">日迹 · v0.1.21 · 本机版</p>
+      <p class="ver">日迹 · v0.1.22 · 本机版</p>
     </section>
   </main>
 
@@ -880,6 +975,8 @@
         <div class="mood-face-wrap" id="moodFaceWrap">
           <span class="mood-aura" aria-hidden="true"></span>
           <div class="mood-face" id="moodFace"></div>
+          <button class="mood-pic-btn" id="moodPicBtn" type="button" aria-label="给这个心情换一张自己的图">换图</button>
+          <button class="mood-pic-reset hidden" id="moodPicReset" type="button" aria-label="这个心情恢复默认图">恢复默认</button>
         </div>
         <div class="mood-name" id="moodName">平静</div>
         <div class="mood-dial" id="moodDial" aria-label="左右拖动选择心情">
@@ -3019,10 +3116,13 @@
 
   $('#btnClear').addEventListener('click', function () {
     var c = dataCounts();
-    if (!c.notes && !c.diary) { toast('现在本来就是空的'); return; }
+    var picN = 0;
+    for (var pk in moodCustom) if (Object.prototype.hasOwnProperty.call(moodCustom, pk) && moodCustom[pk]) picN++;
+    if (!c.notes && !c.diary && !picN) { toast('现在本来就是空的'); return; }
     openDialog({
       title: '清空所有数据',
-      body: '会删掉本机上的 <b>' + c.notes + '</b> 条待办与日程、<b>' + c.diary + '</b> 篇日记，删了就找不回来。<br>建议先把导出的 txt 留一份。',
+      body: '会删掉本机上的 <b>' + c.notes + '</b> 条待办与日程、<b>' + c.diary + '</b> 篇日记' +
+        (picN ? '、<b>' + picN + '</b> 张自定义心情图' : '') + '，删了就找不回来。<br>建议先把导出的 txt 留一份。',
       okText: '确认清空',
       danger: true,
       onOk: function () {
@@ -3030,6 +3130,8 @@
         diary = {};
         persistNotes();
         persistDiary();
+        moodCustom = {};
+        MoodImg.clear();
         editingId = null;
         diaryDirty = false;
         if (diaryTimer) { clearTimeout(diaryTimer); diaryTimer = null; }
@@ -3037,6 +3139,7 @@
         renderDayPanel();
         openDiaryFor(sel);
         renderData();
+        updateDiaryMoodUI();
         toast('已清空');
       }
     });
@@ -3161,41 +3264,303 @@
     return -1;
   }
 
-  function moodFaceSVG(m) {
-    var stroke = '#463A31';
-    var eyes = '';
-    if (m.eyes === 'happy') {
-      eyes = '<path d="M36.5 53.5q7.5-9 15 0M68.5 53.5q7.5-9 15 0" fill="none" stroke="' + stroke + '" stroke-width="4.6" stroke-linecap="round"/>';
-    } else if (m.eyes === 'squint') {
-      eyes = '<path d="M36 47l10 6-10 6M84 47l-10 6 10 6" fill="none" stroke="' + stroke + '" stroke-width="4.6" stroke-linecap="round" stroke-linejoin="round"/>';
-    } else if (m.eyes === 'droop') {
-      eyes = '<path d="M36 52q7.5 4.5 15 0M69 52q7.5 4.5 15 0" fill="none" stroke="' + stroke + '" stroke-width="4.4" stroke-linecap="round"/>';
-    } else if (m.eyes === 'hearts') {
-      eyes = '<path d="M44 58c-5.6-4.2-7.6-7.4-5.4-10.4 1.7-2.3 4.7-1.2 5.4 1 .7-2.2 3.7-3.3 5.4-1 2.2 3 .2 6.2-5.4 10.4zM76 58c-5.6-4.2-7.6-7.4-5.4-10.4 1.7-2.3 4.7-1.2 5.4 1 .7-2.2 3.7-3.3 5.4-1 2.2 3 .2 6.2-5.4 10.4z" fill="#D9685C"/>';
+  /* 原创心情小狗：白色垂耳小狗，表情和小动作跟着心情变（纯内联 SVG，无外部素材） */
+  var DOG = {
+    ink: '#4A3A2E', fur: '#FFFDF8', ear: '#F4E2CE', earIn: '#E7CBB1',
+    nose: '#5C4335', mouth: '#D96B63', tongue: '#F4A29B', blush: '#F29B8E', tear: '#7FBEEA'
+  };
+  var DOG_CFG = {
+    happy:    { eyes: 'happy',  mouth: 'open',   ears: 'up',   anim: 'bob',       props: ['sparkle'] },
+    excited:  { eyes: 'squint', mouth: 'grin',   ears: 'up',   anim: 'jump',      props: ['sparkle'] },
+    content:  { eyes: 'happy',  mouth: 'w',      ears: 'soft', anim: 'sway',      blush: true, props: [] },
+    calm:     { eyes: 'dots',   mouth: 'w',      ears: 'soft', anim: 'breathe',   props: [] },
+    relaxed:  { eyes: 'closed', mouth: 'w',      ears: 'down', anim: 'sway',      props: [] },
+    helpless: { eyes: 'dots',   mouth: 'flat',   ears: 'down', anim: 'tilt',      brows: 'worried', props: ['sweat'] },
+    tired:    { eyes: 'droop',  mouth: 'flat',   ears: 'down', anim: 'sag',       props: ['zzz'] },
+    down:     { eyes: 'lower',  mouth: 'frown',  ears: 'down', anim: 'sag',       brows: 'worried', props: [] },
+    sad:      { eyes: 'lower',  mouth: 'frown',  ears: 'down', anim: 'quiver',    brows: 'worried', props: ['tear'] },
+    wronged:  { eyes: 'big',    mouth: 'pout',   ears: 'down', anim: 'quiver',    brows: 'worried', props: ['well'] },
+    lonely:   { eyes: 'side',   mouth: 'flat',   ears: 'down', anim: 'sway',      props: ['dots'] },
+    anxious:  { eyes: 'dots',   mouth: 'wavy',   ears: 'soft', anim: 'shake',     brows: 'worried', props: ['sweat'] },
+    nervous:  { eyes: 'dots',   mouth: 'wavy',   ears: 'soft', anim: 'shakefast', brows: 'worried', props: ['sweat'] },
+    afraid:   { eyes: 'big',    mouth: 'smallO', ears: 'back', anim: 'tremble',   brows: 'worried', props: ['sweat'] },
+    angry:    { eyes: 'dots',   mouth: 'frown',  ears: 'back', anim: 'shake',     brows: 'angry',   props: ['anger'] },
+    irritable:{ eyes: 'squint', mouth: 'grit',   ears: 'back', anim: 'shake',     brows: 'angry',   props: ['anger'] },
+    flutter:  { eyes: 'hearts', mouth: 'w',      ears: 'soft', anim: 'sway',      blush: true, props: ['hearts'] },
+    touched:  { eyes: 'happy',  mouth: 'open',   ears: 'soft', anim: 'bob',       blush: true, props: ['tear', 'sparkle'] }
+  };
+  function dogStar(x, y, s, delay, color) {
+    return '<g transform="translate(' + x + ' ' + y + ') scale(' + s + ')"><path class="dog-p dog-twinkle" style="animation-delay:' + delay + 's" d="M0 -5 Q1 -1 5 0 Q1 1 0 5 Q-1 1 -5 0 Q-1 -1 0 -5Z" fill="' + color + '"/></g>';
+  }
+  function dogHeartAt(x, y, s, delay, cls) {
+    return '<g transform="translate(' + x + ' ' + y + ') scale(' + s + ')"><path class="dog-p ' + cls + '" style="animation-delay:' + delay + 's" d="M0 4.6 C-6 0.4 -6.6 -4 -3.4 -5 C-1.5 -5.6 -0.3 -4.2 0 -3 C0.3 -4.2 1.5 -5.6 3.4 -5 C6.6 -4 6 0.4 0 4.6Z" fill="#EE7F86"/></g>';
+  }
+  function dogDrop(x, y, s, delay, cls) {
+    return '<g transform="translate(' + x + ' ' + y + ') scale(' + s + ')"><path class="dog-p ' + cls + '" style="animation-delay:' + delay + 's" d="M0 -4.5 C2.6 -1 4 1.2 4 3 A4 4 0 0 1 -4 3 C-4 1.2 -2.6 -1 0 -4.5Z" fill="' + DOG.tear + '"/></g>';
+  }
+  function dogZ(x, y, s, delay) {
+    return '<g transform="translate(' + x + ' ' + y + ') scale(' + s + ')"><path class="dog-p dog-zzz" style="animation-delay:' + delay + 's" d="M0 0 H6.5 L0 6.5 H6.5" fill="none" stroke="' + DOG.ink + '" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></g>';
+  }
+  function dogBrows(kind) {
+    if (!kind) return '';
+    var ink = DOG.ink;
+    if (kind === 'worried') return '<path d="M38.5 46.2 Q44 43.4 50.5 42.4 M81.5 46.2 Q76 43.4 69.5 42.4" fill="none" stroke="' + ink + '" stroke-width="2.8" stroke-linecap="round" opacity="0.8"/>';
+    if (kind === 'angry') return '<path d="M38 42.6 L50.5 47.6 M82 42.6 L69.5 47.6" fill="none" stroke="' + ink + '" stroke-width="3" stroke-linecap="round"/>';
+    return '';
+  }
+  function dogEyes(kind) {
+    var ink = DOG.ink, s = '';
+    if (kind === 'happy') {
+      s = '<path d="M39.5 59.5 Q46 52 52.5 59.5 M67.5 59.5 Q74 52 80.5 59.5" fill="none" stroke="' + ink + '" stroke-width="3.6" stroke-linecap="round"/>';
+    } else if (kind === 'closed') {
+      s = '<path d="M39.5 57.5 Q46 62.5 52.5 57.5 M67.5 57.5 Q74 62.5 80.5 57.5" fill="none" stroke="' + ink + '" stroke-width="3.4" stroke-linecap="round"/>';
+    } else if (kind === 'droop') {
+      s = '<path d="M39.5 56.5 Q46 62 52.5 56.5 M67.5 56.5 Q74 62 80.5 56.5" fill="none" stroke="' + ink + '" stroke-width="3.4" stroke-linecap="round"/>' +
+          '<path d="M41 63.5 Q46 66.5 51 63.5 M69 63.5 Q74 66.5 79 63.5" fill="none" stroke="' + ink + '" stroke-width="2" stroke-linecap="round" opacity="0.28"/>';
+    } else if (kind === 'squint') {
+      s = '<path d="M40 52 L50.5 57 L40 62 M80 52 L69.5 57 L80 62" fill="none" stroke="' + ink + '" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/>';
+    } else if (kind === 'hearts') {
+      s = dogHeartAt(46, 57, 1.05, 0, 'dog-beat') + dogHeartAt(74, 57, 1.05, 0.3, 'dog-beat');
+    } else if (kind === 'big') {
+      var xs = [46, 74];
+      for (var i = 0; i < 2; i++) {
+        s += '<circle cx="' + xs[i] + '" cy="57" r="6.4" fill="#FFFFFF" stroke="' + ink + '" stroke-width="2.4"/>' +
+             '<circle cx="' + (xs[i] + 0.6) + '" cy="57.6" r="3.5" fill="' + ink + '"/>' +
+             '<circle cx="' + (xs[i] + 2) + '" cy="55.8" r="1.5" fill="#FFFFFF"/>' +
+             '<circle cx="' + (xs[i] - 0.9) + '" cy="59.4" r="0.8" fill="#FFFFFF"/>';
+      }
+    } else if (kind === 'lower') {
+      s = '<circle cx="46" cy="59" r="3.7" fill="' + ink + '"/><circle cx="74" cy="59" r="3.7" fill="' + ink + '"/>' +
+          '<circle cx="47.3" cy="57.7" r="1.1" fill="#FFFFFF"/><circle cx="75.3" cy="57.7" r="1.1" fill="#FFFFFF"/>';
+    } else if (kind === 'side') {
+      s = '<circle cx="48.2" cy="57" r="3.8" fill="' + ink + '"/><circle cx="76.2" cy="57" r="3.8" fill="' + ink + '"/>' +
+          '<circle cx="49.5" cy="55.7" r="1.15" fill="#FFFFFF"/><circle cx="77.5" cy="55.7" r="1.15" fill="#FFFFFF"/>';
     } else {
-      eyes = '<circle cx="44" cy="52" r="4.2" fill="' + stroke + '"/><circle cx="76" cy="52" r="4.2" fill="' + stroke + '"/>';
+      s = '<circle cx="46" cy="57" r="3.9" fill="' + ink + '"/><circle cx="74" cy="57" r="3.9" fill="' + ink + '"/>' +
+          '<circle cx="47.3" cy="55.7" r="1.2" fill="#FFFFFF"/><circle cx="75.3" cy="55.7" r="1.2" fill="#FFFFFF"/>';
     }
-    var brows = '';
-    if (m.brows === 'angry') brows = '<path d="M33.5 40.5l15.5 7M86.5 40.5l-15.5 7" fill="none" stroke="' + stroke + '" stroke-width="4.2" stroke-linecap="round"/>';
-    else if (m.brows === 'worried') brows = '<path d="M35.5 47l12-5M84.5 47l-12-5" fill="none" stroke="' + stroke + '" stroke-width="4" stroke-linecap="round"/>';
-    var mouth = '';
-    if (m.mouth === 'smile') mouth = '<path d="M44 73q16 13 32 0" fill="none" stroke="' + stroke + '" stroke-width="4.6" stroke-linecap="round"/>';
-    else if (m.mouth === 'soft') mouth = '<path d="M49 75q11 8 22 0" fill="none" stroke="' + stroke + '" stroke-width="4.6" stroke-linecap="round"/>';
-    else if (m.mouth === 'grin') mouth = '<path d="M40 68q20 28 40 0z" fill="#D96B5A" stroke="' + stroke + '" stroke-width="4.2" stroke-linejoin="round"/>';
-    else if (m.mouth === 'frown') mouth = '<path d="M45 81q15-12 30 0" fill="none" stroke="' + stroke + '" stroke-width="4.6" stroke-linecap="round"/>';
-    else if (m.mouth === 'pout') mouth = '<path d="M51 79q9-5 18 0" fill="none" stroke="' + stroke + '" stroke-width="4.4" stroke-linecap="round"/>';
-    else if (m.mouth === 'wavy') mouth = '<path d="M44 77q5-6 10 0t10 0 10 0" fill="none" stroke="' + stroke + '" stroke-width="4.4" stroke-linecap="round" stroke-linejoin="round"/>';
-    else if (m.mouth === 'smallO') mouth = '<ellipse cx="60" cy="77" rx="5.6" ry="7.6" fill="' + stroke + '"/>';
-    else if (m.mouth === 'grit') mouth = '<path d="M44 77l5.5-4.5 5.5 4.5 5.5-4.5 5 4.5 5-4.5 4.5 4" fill="none" stroke="' + stroke + '" stroke-width="4.2" stroke-linecap="round" stroke-linejoin="round"/>';
-    else mouth = '<path d="M47 77h26" fill="none" stroke="' + stroke + '" stroke-width="4.6" stroke-linecap="round"/>';
-    var extra = '';
-    if (m.blush) extra += '<ellipse cx="31" cy="65" rx="8.5" ry="4.6" fill="#E56B5D" opacity="0.28"/><ellipse cx="89" cy="65" rx="8.5" ry="4.6" fill="#E56B5D" opacity="0.28"/>';
-    if (m.tear) extra += '<path d="M39 59c2.2 2.8 3.4 4.6 3.4 6.2a3.4 3.4 0 0 1-6.8 0c0-1.6 1.2-3.4 3.4-6.2z" fill="#8CC5EA"/>';
+    return s;
+  }
+  function dogMouth(kind) {
+    var ink = DOG.ink, s = '';
+    var st = ' fill="none" stroke="' + ink + '" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"';
+    if (kind === 'open' || kind === 'grin') {
+      var w = kind === 'grin' ? 14.5 : 10.5;
+      s = '<path d="M' + (60 - w) + ' 71.2 Q60 73 ' + (60 + w) + ' 71.2 Q' + (60 + w * 0.8) + ' 82.5 60 83 Q' + (60 - w * 0.8) + ' 82.5 ' + (60 - w) + ' 71.2Z" fill="' + DOG.mouth + '" stroke="' + ink + '" stroke-width="2.6" stroke-linejoin="round"/>' +
+          '<ellipse cx="60" cy="79.4" rx="' + (w * 0.45) + '" ry="2" fill="' + DOG.tongue + '"/>';
+    } else if (kind === 'w') {
+      s = '<path d="M60 68.6 V71.2 M60 71.2 Q54.5 77 49.8 72.6 M60 71.2 Q65.5 77 70.2 72.6"' + st + '/>';
+    } else if (kind === 'flat') {
+      s = '<path d="M52.5 75.6 H67.5"' + st + '/>';
+    } else if (kind === 'frown') {
+      s = '<path d="M51.5 79.2 Q60 71.4 68.5 79.2"' + st + '/>';
+    } else if (kind === 'pout') {
+      s = '<path d="M55.6 77.6 Q60 73.4 64.4 77.6"' + st + '/>';
+    } else if (kind === 'wavy') {
+      s = '<path d="M49 76 q3.75 -4.6 7.5 0 t7.5 0 t7.5 0"' + st + '/>';
+    } else if (kind === 'smallO') {
+      s = '<ellipse cx="60" cy="77" rx="4.2" ry="5.4" fill="' + ink + '"/>';
+    } else if (kind === 'grit') {
+      s = '<path d="M48.5 76.2 l4 -3.4 4 3.4 4 -3.4 4 3.4 4 -3.4 4 3.4"' + st + '/>';
+    } else {
+      s = '<path d="M60 71.2 Q54.5 77 49.8 72.6 M60 71.2 Q65.5 77 70.2 72.6"' + st + '/>';
+    }
+    return s;
+  }
+  function moodFaceSVG(m) {
+    var cfg = DOG_CFG[m.id] || {};
+    var ink = DOG.ink, fur = DOG.fur;
+    var props = cfg.props || [];
+    var earRot = { up: 14, soft: 4, down: -12, back: 24, flat: -8 }[cfg.ears] || 0;
+    var earPath = '<path d="M36 36 C22 30 9 43 10 62 C11 77 25 84 32 73 C37 64 39 48 36 36Z" fill="' + DOG.ear + '" stroke="' + ink + '" stroke-width="3" stroke-linejoin="round"/>' +
+                  '<path d="M30.5 45 C22.5 43.5 16.5 51.5 16.5 62" fill="none" stroke="' + DOG.earIn + '" stroke-width="2.4" stroke-linecap="round"/>';
+    var ears = '<g transform="rotate(' + earRot + ' 36 36)"><g class="dog-ear">' + earPath + '</g></g>' +
+               '<g transform="translate(120 0) scale(-1 1) rotate(' + earRot + ' 36 36)"><g class="dog-ear">' + earPath + '</g></g>';
+    var blush = cfg.blush ? '<ellipse cx="36.5" cy="68" rx="6.2" ry="3.5" fill="' + DOG.blush + '" opacity="0.42"/><ellipse cx="83.5" cy="68" rx="6.2" ry="3.5" fill="' + DOG.blush + '" opacity="0.42"/>' : '';
+    var extras = '';
+    for (var i = 0; i < props.length; i++) {
+      var p = props[i];
+      if (p === 'sparkle') extras += dogStar(21, 29, 0.95, 0, '#FFFBE8') + dogStar(100, 27, 0.85, 0.35, '#FFFBE8') + dogStar(104, 70, 0.6, 0.7, '#FFFBE8');
+      else if (p === 'hearts') extras += dogHeartAt(95, 36, 1, 0, 'dog-heart') + dogHeartAt(27, 40, 0.78, 0.55, 'dog-heart') + dogHeartAt(101, 62, 0.62, 1.05, 'dog-heart');
+      else if (p === 'tear') extras += dogDrop(41.2, 63.2, 1, 0, 'dog-tear');
+      else if (p === 'well') extras += dogDrop(40.5, 63.6, 0.92, 0, 'dog-wobble') + dogDrop(79.5, 63.6, 0.92, 0.35, 'dog-wobble');
+      else if (p === 'sweat') extras += dogDrop(92.5, 41.5, 0.95, 0, 'dog-sweat') + dogDrop(86.5, 36.5, 0.62, 0.9, 'dog-sweat');
+      else if (p === 'zzz') extras += dogZ(86, 40, 0.85, 0) + dogZ(94, 29, 1, 0.45) + dogZ(102, 17, 1.2, 0.9);
+      else if (p === 'dots') extras += '<circle class="dog-p dog-dot" cx="91" cy="32" r="2.6" fill="#6B5B4B"/><circle class="dog-p dog-dot" style="animation-delay:0.22s" cx="100" cy="27" r="3.1" fill="#6B5B4B"/><circle class="dog-p dog-dot" style="animation-delay:0.44s" cx="110" cy="21" r="3.6" fill="#6B5B4B"/>';
+      else if (p === 'anger') extras += '<g transform="translate(96 27)"><g class="dog-p dog-anger">' +
+        '<path d="M-2.4 -2.4 Q-7.4 -2.4 -7.4 -7.4 M2.4 -2.4 Q7.4 -2.4 7.4 -7.4 M2.4 2.4 Q7.4 2.4 7.4 7.4 M-2.4 2.4 Q-7.4 2.4 -7.4 7.4" fill="none" stroke="#E4573F" stroke-width="2.8" stroke-linecap="round"/></g></g>';
+    }
+    var dog = '<g class="dog-art dog-a-' + (cfg.anim || 'bob') + '">' +
+      '<path d="M39.5 109 C36.5 93 46 84.5 60 84.5 C74 84.5 83.5 93 80.5 109 Z" fill="' + fur + '" stroke="' + ink + '" stroke-width="3" stroke-linejoin="round"/>' +
+      '<ellipse cx="47.5" cy="109.5" rx="6.4" ry="4.4" fill="' + fur + '" stroke="' + ink + '" stroke-width="3"/>' +
+      '<ellipse cx="72.5" cy="109.5" rx="6.4" ry="4.4" fill="' + fur + '" stroke="' + ink + '" stroke-width="3"/>' +
+      ears +
+      '<circle cx="60" cy="60" r="33" fill="' + fur + '" stroke="' + ink + '" stroke-width="3.2"/>' +
+      '<path d="M50.5 32.5 Q52 20.5 58.2 26 Q60 18.6 64.2 23.6 Q68.4 20.2 69 32.5 Z" fill="' + fur + '"/>' +
+      '<path d="M50.5 31.5 Q52 20.5 58.2 26 Q60 18.6 64.2 23.6 Q68.4 20.4 69 31.5" fill="none" stroke="' + ink + '" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>' +
+      blush + dogBrows(cfg.brows) + dogEyes(cfg.eyes || 'dots') +
+      '<path d="M56.4 65 Q60 62.6 63.6 65 Q63.1 68.4 60 69.4 Q56.9 68.4 56.4 65Z" fill="' + DOG.nose + '"/>' +
+      '<ellipse cx="58.3" cy="64.9" rx="1.2" ry="0.65" fill="#FFFFFF" opacity="0.4"/>' +
+      dogMouth(cfg.mouth) +
+      '</g>';
     return '<svg viewBox="0 0 120 120" aria-hidden="true">' +
       '<circle cx="60" cy="60" r="54" fill="' + m.color + '"/>' +
       '<ellipse cx="43" cy="35" rx="25" ry="14" fill="#FFFFFF" opacity="0.20" transform="rotate(-22 43 35)"/>' +
       '<circle cx="60" cy="60" r="53.2" fill="none" stroke="#3C2A1E" stroke-opacity="0.10" stroke-width="1.6"/>' +
-      extra + brows + eyes + mouth + '</svg>';
+      dog + extras + '</svg>';
+  }
+
+  /* ---------- 自定义心情图：本机选图（PNG/JPG/GIF/WebP），只存本机 ---------- */
+  var moodCustom = {};   // { 心情id: dataURL }
+  var MoodImg = (function () {
+    var DB = 'riji.moodimg.v1', STORE = 'imgs', LS_PREFIX = 'riji.moodimg.';
+    var dbp = null, fallback = false, db = null;
+    function open() {
+      if (dbp) return dbp;
+      dbp = new Promise(function (resolve) {
+        var settled = false;
+        function useLs() { if (settled) return; settled = true; fallback = true; resolve(); }
+        try {
+          if (!window.indexedDB) { useLs(); return; }
+          var req = window.indexedDB.open(DB, 1);
+          req.onupgradeneeded = function () {
+            try { var d = req.result; if (!d.objectStoreNames.contains(STORE)) d.createObjectStore(STORE); } catch (e) {}
+          };
+          req.onsuccess = function () {
+            if (settled) { try { req.result.close(); } catch (e) {} return; }
+            settled = true; db = req.result; resolve();
+          };
+          req.onerror = function () { useLs(); };
+          req.onblocked = function () { useLs(); };
+          setTimeout(function () { if (!settled) useLs(); }, 1500);
+        } catch (e) { useLs(); }
+      });
+      return dbp;
+    }
+    function lsKeys() {
+      var out = [];
+      try {
+        for (var i = 0; i < localStorage.length; i++) {
+          var k = localStorage.key(i);
+          if (k && k.indexOf(LS_PREFIX) === 0) out.push(k);
+        }
+      } catch (e) {}
+      return out;
+    }
+    function all() {
+      return open().then(function () {
+        if (fallback) {
+          var out = {};
+          lsKeys().forEach(function (k) { out[k.slice(LS_PREFIX.length)] = localStorage.getItem(k) || ''; });
+          return out;
+        }
+        return new Promise(function (resolve) {
+          var res = {};
+          try {
+            var req = db.transaction(STORE, 'readonly').objectStore(STORE).openCursor();
+            req.onsuccess = function () {
+              var c = req.result;
+              if (c) { res[String(c.key)] = c.value; c.continue(); } else resolve(res);
+            };
+            req.onerror = function () { resolve(res); };
+          } catch (e) { resolve(res); }
+        });
+      });
+    }
+    function put(id, data) {
+      return open().then(function () {
+        if (fallback) {
+          try { localStorage.setItem(LS_PREFIX + id, data); return true; } catch (e) { return false; }
+        }
+        return new Promise(function (resolve) {
+          try {
+            var tx = db.transaction(STORE, 'readwrite');
+            tx.objectStore(STORE).put(data, id);
+            tx.oncomplete = function () { resolve(true); };
+            tx.onerror = function () { resolve(false); };
+            tx.onabort = function () { resolve(false); };
+          } catch (e) { resolve(false); }
+        });
+      });
+    }
+    function del(id) {
+      return open().then(function () {
+        if (fallback) { try { localStorage.removeItem(LS_PREFIX + id); } catch (e) {} return true; }
+        return new Promise(function (resolve) {
+          try {
+            var tx = db.transaction(STORE, 'readwrite');
+            tx.objectStore(STORE).delete(id);
+            tx.oncomplete = function () { resolve(true); };
+            tx.onerror = function () { resolve(false); };
+          } catch (e) { resolve(false); }
+        });
+      });
+    }
+    function clear() {
+      return open().then(function () {
+        if (fallback) { lsKeys().forEach(function (k) { try { localStorage.removeItem(k); } catch (e) {} }); return true; }
+        return new Promise(function (resolve) {
+          try {
+            var tx = db.transaction(STORE, 'readwrite');
+            tx.objectStore(STORE).clear();
+            tx.oncomplete = function () { resolve(true); };
+            tx.onerror = function () { resolve(false); };
+          } catch (e) { resolve(false); }
+        });
+      });
+    }
+    return { all: all, put: put, del: del, clear: clear };
+  })();
+
+  var MOOD_PIC_TYPES = ['image/png', 'image/jpeg', 'image/webp', 'image/gif'];
+  function moodPicType(file) {
+    var t = ((file && file.type) || '').toLowerCase();
+    if (MOOD_PIC_TYPES.indexOf(t) >= 0) return t;
+    var n = ((file && file.name) || '').toLowerCase();
+    if (/\.gif$/.test(n)) return 'image/gif';
+    if (/\.jpe?g$/.test(n)) return 'image/jpeg';
+    if (/\.png$/.test(n)) return 'image/png';
+    if (/\.webp$/.test(n)) return 'image/webp';
+    return '';
+  }
+  function moodFaceHTML(m) {
+    var c = m && moodCustom[m.id];
+    if (c && /^data:image\//.test(c)) return '<img class="mood-custom" src="' + c + '" alt="">';
+    return moodFaceSVG(m);
+  }
+  function updateMoodPicUI(idx) {
+    var reset = document.getElementById('moodPicReset');
+    if (!reset) return;
+    var m = MOODS[idx];
+    reset.classList.toggle('hidden', !(m && moodCustom[m.id]));
+  }
+  // GIF/WebP 保留原图（保持动画）；PNG/JPG 压到最长边 480 再存，省空间
+  function readMoodPic(file, type, cb) {
+    var r = new FileReader();
+    r.onerror = function () { cb('读取图片失败'); };
+    r.onload = function () {
+      var raw = String(r.result || '');
+      if (!/^data:image\//.test(raw)) { cb('这张图读不出来'); return; }
+      if (type === 'image/gif' || type === 'image/webp') { cb(null, raw); return; }
+      var img = new Image();
+      img.onload = function () {
+        try {
+          var w = img.naturalWidth || img.width, h = img.naturalHeight || img.height;
+          if (!w || !h) { cb('这张图读不出来'); return; }
+          var sc = Math.min(1, 480 / Math.max(w, h));
+          var cw = Math.max(1, Math.round(w * sc)), ch = Math.max(1, Math.round(h * sc));
+          var cv = document.createElement('canvas');
+          cv.width = cw; cv.height = ch;
+          var ctx = cv.getContext('2d');
+          if (type === 'image/jpeg') { ctx.fillStyle = '#ffffff'; ctx.fillRect(0, 0, cw, ch); }
+          ctx.drawImage(img, 0, 0, cw, ch);
+          cb(null, cv.toDataURL(type === 'image/jpeg' ? 'image/jpeg' : 'image/png', 0.88));
+        } catch (e) { cb(null, raw); }
+      };
+      img.onerror = function () { cb('这张图读不出来'); };
+      img.src = raw;
+    };
+    r.readAsDataURL(file);
   }
 
   var IC_MOOD_SMILE = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="1.7"/><circle cx="8.8" cy="10.2" r="1.1" fill="currentColor"/><circle cx="15.2" cy="10.2" r="1.1" fill="currentColor"/><path d="M8.4 14.2q3.6 3 7.2 0" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>';
@@ -3226,7 +3591,7 @@
     var rec = diary[sel];
     var m = rec && getMood(rec.mood);
     if (m) {
-      faceEl.innerHTML = moodFaceSVG(m);
+      faceEl.innerHTML = moodFaceHTML(m);
       faceEl.classList.remove('no-mood');
       lab.textContent = '心情 · ' + m.name;
       btn.style.background = m.color + '30';
@@ -3268,13 +3633,14 @@
     var ok = document.getElementById('moodOk');
     var layer = document.getElementById('moodLayer');
     if (face) {
-      face.innerHTML = moodFaceSVG(m);
+      face.innerHTML = moodFaceHTML(m);
       if (animate) {
         face.classList.remove('pop');
         void face.offsetWidth;
         face.classList.add('pop');
       }
     }
+    updateMoodPicUI(idx);
     if (name) {
       name.textContent = m.name;
       if (animate) {
@@ -3511,7 +3877,68 @@
     updateDiaryMoodUI();
   })();
 
+  (function bindMoodPic() {
+    var btn = document.getElementById('moodPicBtn');
+    var reset = document.getElementById('moodPicReset');
+    var input = document.getElementById('moodPicInput');
+    if (!btn || !input) return;
+    var picIdx = -1;
+    function curIdx() { return ((Math.round(moodPick.pos) % MOOD_COUNT) + MOOD_COUNT) % MOOD_COUNT; }
+    btn.addEventListener('click', function () {
+      if (!moodPick.open) return;
+      picIdx = curIdx();
+      input.value = '';
+      input.click();
+    });
+    if (reset) reset.addEventListener('click', function () {
+      if (!moodPick.open) return;
+      var idx = curIdx();
+      var id = MOODS[idx].id;
+      if (!moodCustom[id]) return;
+      delete moodCustom[id];
+      MoodImg.del(id);
+      setMoodPreview(idx, true);
+      updateDiaryMoodUI();
+      toast('已恢复默认图');
+    });
+    input.addEventListener('change', function () {
+      var file = this.files && this.files[0];
+      this.value = '';
+      if (!file || picIdx < 0) return;
+      var idx = picIdx;
+      picIdx = -1;
+      var type = moodPicType(file);
+      if (!type) { toast('只支持 PNG / JPG / GIF / WebP 图片'); return; }
+      if (file.size > 6 * 1024 * 1024) { toast('图片有点大，选不超过 6MB 的吧'); return; }
+      var id = MOODS[idx].id;
+      readMoodPic(file, type, function (err, dataUrl) {
+        if (err || !dataUrl) { toast(err || '这张图读不出来'); return; }
+        MoodImg.put(id, dataUrl).then(function (ok) {
+          if (!ok) { toast('保存失败：换张小一点的图试试（本机存储可能不够）'); return; }
+          moodCustom[id] = dataUrl;
+          if (moodPick.open && MOODS[curIdx()].id === id) setMoodPreview(curIdx(), true);
+          updateDiaryMoodUI();
+          toast('已换成你的图');
+        });
+      });
+    });
+  })();
+
   /* ================= 启动 ================= */
+  MoodImg.all().then(function (map) {
+    var clean = {};
+    if (map) {
+      for (var k in map) {
+        if (Object.prototype.hasOwnProperty.call(map, k) && getMood(k) && typeof map[k] === 'string' && /^data:image\//.test(map[k])) clean[k] = map[k];
+      }
+    }
+    moodCustom = clean;
+    if (moodPick.open) {
+      var idx = ((Math.round(moodPick.pos) % MOOD_COUNT) + MOOD_COUNT) % MOOD_COUNT;
+      setMoodPreview(idx, false);
+    }
+    updateDiaryMoodUI();
+  });
   if (!storageOK) document.getElementById('storageWarn').classList.remove('hidden');
   if (!window.AndroidBridge && (/(^|\.)workbuddy\.host$/i.test(location.hostname) || location.hostname === '98-69.github.io')) {
     var apkRow = document.getElementById('rowApk');

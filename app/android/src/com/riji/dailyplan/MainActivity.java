@@ -82,7 +82,7 @@ public class MainActivity extends Activity {
                 intent.addCategory(Intent.CATEGORY_OPENABLE);
                 intent.setType("*/*");
                 try {
-                    startActivityForResult(Intent.createChooser(intent, "选择备份文件"), REQ_FILE);
+                    startActivityForResult(Intent.createChooser(intent, "选择文件"), REQ_FILE);
                     return true;
                 } catch (Exception e) {
                     filePathCallback = null;
