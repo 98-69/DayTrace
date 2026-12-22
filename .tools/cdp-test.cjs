@@ -948,6 +948,27 @@ async function main() {
     vh4.cancelUi.cancelCls && vh4.cancelUi.main === '松开 取消' && vh4.cancelUi.sub === '下滑 继续' &&
     !vh4.resumed.cancelCls && vh4.resumed.main === '松开 结束' &&
     vh4.cancelCalls === 1 && vh4.hudHidden && !vh4.dlgOpen && vh4.label === '一句话' && !vh4.created, vh4);
+  await evalJS(`(function(){ window.__voiceState.startRes = 'need_permission'; return true; })()`);
+  const vh5 = await evalJS(`(async function(){
+    var btn = document.querySelector('#quickOpen');
+    function pe(type, x, y, id) {
+      btn.dispatchEvent(new PointerEvent(type, { bubbles: true, cancelable: true, pointerId: id, pointerType: 'touch', isPrimary: true, clientX: x, clientY: y }));
+    }
+    var r = btn.getBoundingClientRect();
+    var x = r.left + r.width / 2, y = r.top + r.height / 2;
+    pe('pointerdown', x, y, 90);
+    await new Promise(function(res){ setTimeout(res, 280); });
+    var res = { toast: document.querySelector('#toast').textContent,
+                hudHidden: document.querySelector('#voiceHud').classList.contains('hidden'),
+                label: document.querySelector('#quickOpenLabel').textContent,
+                listening: btn.classList.contains('listening'), dlgOpen: document.querySelector('#dlg').open };
+    pe('pointerup', x, y, 90);
+    await new Promise(function(res){ setTimeout(res, 30); });
+    return res;
+  })()`);
+  check('原生返回 need_permission：收起按住面板并提示先允许麦克风权限',
+    vh5.toast.indexOf('请允许麦克风权限') >= 0 && vh5.hudHidden && vh5.label === '一句话' && !vh5.listening && !vh5.dlgOpen, vh5);
+
   await evalJS(`(function(){ try { delete window.AndroidBridge; } catch (e) { window.AndroidBridge = undefined; } return true; })()`);
   await sleep(80);
 
@@ -1181,6 +1202,97 @@ async function main() {
   await sleep(60);
   const isTest3 = await evalJS(`document.querySelector('#toast').textContent`);
   check('测试时若缺悬浮窗权限：提示去授权', isTest3.indexOf('显示在其他应用上层') >= 0, isTest3);
+
+  // 切回设置页并滚到滑块处（前面快照测试切去了日历页，隐藏状态下量不到尺寸）
+  await evalJS(`(function(){ document.querySelector('.tab[data-tab="data"]').click(); return true; })()`);
+  await sleep(180);
+  await evalJS(`(function(){ var el = document.getElementById('islandWidth'); if (el && el.scrollIntoView) el.scrollIntoView({ block: 'center' }); return true; })()`);
+  await sleep(80);
+
+  // 14h2. 滑块防误触：要先按住约 0.4 秒激活，再左右拖动才改数值
+  const sliderCss = await evalJS(`(function(){
+    var el = document.getElementById('islandWidth');
+    var w = el.closest('.opt-slider');
+    return { pe: getComputedStyle(el).pointerEvents, wrap: !!w, before: el.value,
+             touchAction: w ? getComputedStyle(w).touchAction : '' };
+  })()`);
+  check('滑块本身不直接接收触摸/点击（pointer-events:none），外层是按住激活区', sliderCss.pe === 'none' && sliderCss.wrap, sliderCss);
+
+  const sliderTap = await evalJS(`(async function(){
+    var el = document.getElementById('islandWidth');
+    var w = el.closest('.opt-slider');
+    var r = el.getBoundingClientRect();
+    var y = r.top + r.height / 2;
+    var before = el.value;
+    var calls0 = window.__setCalls.length;
+    w.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, cancelable: true, pointerId: 71, pointerType: 'touch', clientX: r.left + r.width * 0.15, clientY: y }));
+    var arming = w.classList.contains('arming') && !w.classList.contains('armed');
+    await new Promise(function(res){ setTimeout(res, 90); });
+    window.dispatchEvent(new PointerEvent('pointerup', { bubbles: true, cancelable: true, pointerId: 71, pointerType: 'touch', clientX: r.left + r.width * 0.15, clientY: y }));
+    await new Promise(function(res){ setTimeout(res, 30); });
+    return { arming: arming, before: before, after: el.value, calls: window.__setCalls.length - calls0,
+             cls: w.className, rowCls: el.closest('.opt-row').className };
+  })()`);
+  check('轻点滑块（不到 0.4 秒就松手）：只短暂变暗提示按压，数值不变也不保存',
+    sliderTap.arming && sliderTap.after === sliderTap.before && sliderTap.calls === 0 &&
+    sliderTap.cls.indexOf('armed') < 0 && sliderTap.rowCls.indexOf('armed') < 0, sliderTap);
+
+  const sliderHold = await evalJS(`(async function(){
+    var el = document.getElementById('islandWidth');
+    var w = el.closest('.opt-slider');
+    var r = el.getBoundingClientRect();
+    var y = r.top + r.height / 2;
+    var calls0 = window.__setCalls.length;
+    w.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, cancelable: true, pointerId: 72, pointerType: 'touch', clientX: r.left + 8, clientY: y }));
+    await new Promise(function(res){ setTimeout(res, 460); });
+    var armed = { wrap: w.classList.contains('armed'), arming: w.classList.contains('arming'),
+                  row: el.closest('.opt-row').classList.contains('armed'), val: el.value };
+    var valAfterArm = el.value;
+    window.dispatchEvent(new PointerEvent('pointermove', { bubbles: true, cancelable: true, pointerId: 72, pointerType: 'touch', clientX: r.left + r.width - 8, clientY: y }));
+    var moved = { val: el.value, label: document.querySelector('#islandWidthVal').textContent, calls: window.__setCalls.length - calls0 };
+    window.dispatchEvent(new PointerEvent('pointerup', { bubbles: true, cancelable: true, pointerId: 72, pointerType: 'touch', clientX: r.left + r.width - 8, clientY: y }));
+    await new Promise(function(res){ setTimeout(res, 60); });
+    var c = window.__setCalls;
+    return { armed: armed, valAfterArm: valAfterArm, moved: moved,
+             after: { val: el.value, label: document.querySelector('#islandWidthVal').textContent, call: c[c.length - 1],
+                      st: window.__island.state.widthDp, wrapCls: w.className, rowCls: el.closest('.opt-row').className } };
+  })()`);
+  check('按住滑块约 0.45 秒激活（行高亮）再拖到最右：变 480dp 并保存，松手后状态复原',
+    sliderHold.armed.wrap && !sliderHold.armed.arming && sliderHold.armed.row &&
+    sliderHold.moved.calls === 0 && Number(sliderHold.moved.val) >= 470 &&
+    Number(sliderHold.after.val) >= 475 && sliderHold.after.label === sliderHold.after.val + ' dp' &&
+    sliderHold.after.call === 'widthDp=' + sliderHold.after.val && String(sliderHold.after.st) === sliderHold.after.val &&
+    sliderHold.after.wrapCls.indexOf('armed') < 0 && sliderHold.after.rowCls.indexOf('armed') < 0, sliderHold);
+
+  const sliderScroll = await evalJS(`(async function(){
+    var el = document.getElementById('islandWidth');
+    var w = el.closest('.opt-slider');
+    var r = el.getBoundingClientRect();
+    var y = r.top + r.height / 2;
+    var before = el.value;
+    var calls0 = window.__setCalls.length;
+    w.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, cancelable: true, pointerId: 73, pointerType: 'touch', clientX: r.left + r.width * 0.5, clientY: y }));
+    await new Promise(function(res){ setTimeout(res, 120); });
+    window.dispatchEvent(new PointerEvent('pointermove', { bubbles: true, cancelable: true, pointerId: 73, pointerType: 'touch', clientX: r.left + r.width * 0.5 + 4, clientY: y - 28 }));
+    await new Promise(function(res){ setTimeout(res, 420); });
+    var mid = { arming: w.classList.contains('arming'), armed: w.classList.contains('armed'), val: el.value };
+    window.dispatchEvent(new PointerEvent('pointerup', { bubbles: true, cancelable: true, pointerId: 73, pointerType: 'touch', clientX: r.left + r.width * 0.5 + 4, clientY: y - 28 }));
+    await new Promise(function(res){ setTimeout(res, 30); });
+    return { before: before, mid: mid, after: el.value, calls: window.__setCalls.length - calls0 };
+  })()`);
+  check('按住后先上下滑（滑页面）会取消激活：再等也不会变值、不会保存',
+    sliderScroll.mid.val === sliderScroll.before && !sliderScroll.mid.armed && !sliderScroll.mid.arming &&
+    sliderScroll.after === sliderScroll.before && sliderScroll.calls === 0, sliderScroll);
+
+  // 复位到 380dp，供后面拖动缩放测试使用
+  await evalJS(`(function(){
+    var el = document.getElementById('islandWidth');
+    el.value = '380';
+    el.dispatchEvent(new Event('input', { bubbles: true }));
+    el.dispatchEvent(new Event('change', { bubbles: true }));
+    return true;
+  })()`);
+  await sleep(80);
 
   // 14i. 自由缩放：在屏幕上拖动（JS 侧启动、轮询状态、显示调整中、完成后提示保存）
   await evalJS(`(function(){ window.__resizeRes = 'need_on'; document.querySelector('#btnIslandResize').click(); return true; })()`);

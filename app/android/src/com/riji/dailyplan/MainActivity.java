@@ -241,9 +241,10 @@ public class MainActivity extends Activity {
             }
         }
 
-        /** 按住说话（微信式）：直接在当前界面收音，不弹系统语音界面；返回 false 表示缺权限/无识别服务 */
+        /** 按住说话（微信式）：直接在当前界面收音，不弹系统语音界面。
+         *  返回 "ok" / "need_permission"（正在申请麦克风权限）/ "no_service"（没有可用的识别服务） */
         @JavascriptInterface
-        public boolean startVoiceHold() {
+        public String startVoiceHold() {
             if (Build.VERSION.SDK_INT >= 23
                     && checkSelfPermission(Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
                 runOnUiThread(new Runnable() {
@@ -255,16 +256,16 @@ public class MainActivity extends Activity {
                         }
                     }
                 });
-                return false;
+                return "need_permission";
             }
-            if (!SpeechRecognizer.isRecognitionAvailable(MainActivity.this)) return false;
+            if (!SpeechRecognizer.isRecognitionAvailable(MainActivity.this)) return "no_service";
             runOnUiThread(new Runnable() {
                 @Override
                 public void run() {
                     startSpeechListening();
                 }
             });
-            return true;
+            return "ok";
         }
 
         /** 松开手指：结束收音，等待识别结果 */
