@@ -32,10 +32,28 @@
     --teal: #3C7A72;
     --teal-soft: #DCEBE7;
     --safe-b: env(safe-area-inset-bottom, 0px);
+    --sans: -apple-system, BlinkMacSystemFont, "PingFang SC", "HarmonyOS Sans SC", "MiSans", "Noto Sans SC", "Microsoft YaHei", system-ui, sans-serif;
     --serif: "Noto Serif SC", "Songti SC", "STSong", "SimSun", serif;
   }
+  /* ---------- 字体：默认（标题宋体 + 正文黑体）；可切换 ---------- */
+  html[data-font="system"] {
+    --sans: system-ui, -apple-system, "PingFang SC", "HarmonyOS Sans SC", "MiSans", "Noto Sans SC", "Microsoft YaHei", sans-serif;
+    --serif: system-ui, -apple-system, "PingFang SC", "HarmonyOS Sans SC", "MiSans", "Noto Sans SC", "Microsoft YaHei", sans-serif;
+  }
+  html[data-font="hei"] {
+    --sans: "PingFang SC", "HarmonyOS Sans SC", "MiSans", "Noto Sans SC", "Microsoft YaHei", "Heiti SC", "SimHei", sans-serif;
+    --serif: "PingFang SC", "HarmonyOS Sans SC", "MiSans", "Noto Sans SC", "Microsoft YaHei", "Heiti SC", "SimHei", sans-serif;
+  }
+  html[data-font="song"] {
+    --sans: "Noto Serif SC", "Songti SC", "STSong", "SimSun", "宋体", serif;
+    --serif: "Noto Serif SC", "Songti SC", "STSong", "SimSun", "宋体", serif;
+  }
+  html[data-font="kai"] {
+    --sans: "Kaiti SC", "STKaiti", "KaiTi", "楷体", "Noto Serif SC", "Songti SC", "SimSun", serif;
+    --serif: "Kaiti SC", "STKaiti", "KaiTi", "楷体", "Noto Serif SC", "Songti SC", "SimSun", serif;
+  }
   body {
-    font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "HarmonyOS Sans SC", "MiSans", "Noto Sans SC", "Microsoft YaHei", system-ui, sans-serif;
+    font-family: var(--sans);
     background: var(--bg);
     color: var(--ink);
     font-size: 15px;
@@ -850,10 +868,27 @@
     transition: opacity 0.9s ease;
   }
   .wall-layer.on { opacity: 1; }
-  .wall-layer::after { content: ""; position: absolute; inset: 0; background: rgba(251, 247, 240, var(--wall-veil, 0.76)); }
+  .wall-layer::after { content: ""; position: absolute; inset: 0; background: rgba(251, 247, 240, var(--wall-veil, 0.1)); }
   .diary-card > *:not(.wall-layer) { position: relative; z-index: 1; }
   .diary-card.has-wall { border-color: rgba(255, 255, 255, 0.6); }
   .diary-card.has-wall .diary-foot { border-top-color: rgba(233, 224, 211, 0.6); }
+  /* 自定义照片壁纸：不给整张图盖白纱（保留原图颜色、不模糊背景），只在文字区垫一层轻薄纸色 */
+  .diary-card.wall-photo .wall-layer::after { content: none; }
+  .diary-card.wall-photo #diaryText {
+    width: auto; margin: 8px 12px 0; padding: 15px 14px 10px;
+    background: rgba(253, 250, 245, 0.5);
+    border-radius: 16px;
+    box-shadow: 0 2px 12px rgba(60, 40, 20, 0.05);
+    text-shadow: 0 1px 0 rgba(255, 252, 247, 0.75), 0 0 12px rgba(255, 250, 243, 0.55);
+  }
+  .diary-card.wall-photo #diaryText::placeholder { color: #96897C; }
+  .diary-card.wall-photo .diary-foot {
+    margin: 10px 12px 11px; padding: 9px 13px; border-top-color: transparent;
+    background: rgba(253, 250, 245, 0.58); border-radius: 12px;
+    text-shadow: 0 1px 0 rgba(255, 252, 247, 0.7);
+  }
+  .diary-card.wall-photo .media-add { background: rgba(253, 250, 245, 0.86); }
+  .diary-card.wall-photo .wall-btn { background: rgba(253, 250, 245, 0.88); }
   .wall-sub {
     display: flex; align-items: center; justify-content: space-between; gap: 10px;
     margin-top: 12px; padding: 11px 14px; background: #FFFDF9; border: 1px solid var(--line2); border-radius: 14px;
@@ -948,6 +983,26 @@
   .mine-about-head { display: flex; align-items: center; gap: 12px; padding: 12px 16px 4px; }
   .mine-about .mine-pane-note { padding: 0 16px; margin-top: 10px; }
   .mine-about .ver { margin-top: 14px; }
+  /* ---------- 日历翻页：长按切换年份 ---------- */
+  .icon-btn.holding { color: var(--accent); background: var(--accent-soft); transform: scale(0.94); }
+  @keyframes yearJump { 0% { transform: scale(0.84); } 60% { transform: scale(1.08); } 100% { transform: scale(1); } }
+  .icon-btn.year-jump { animation: yearJump 0.28s ease; }
+
+  /* ---------- 字体设置 ---------- */
+  .font-list { display: flex; flex-direction: column; gap: 8px; margin-top: 12px; }
+  .font-opt {
+    display: flex; align-items: center; gap: 10px; width: 100%; text-align: left;
+    padding: 11px 13px; border-radius: 14px; border: 1px solid var(--line2); background: #FFFDF9;
+    transition: border-color 0.15s, background 0.15s, transform 0.12s;
+  }
+  .font-opt:active { background: #F8F1E7; transform: scale(0.99); }
+  .font-opt.on { border-color: var(--accent); background: #FFF6EE; }
+  .font-opt-l { flex: none; width: 104px; }
+  .font-opt-l b { display: block; font-family: var(--serif); font-size: 13.5px; color: var(--ink); letter-spacing: 0.3px; }
+  .font-opt-l small { display: block; margin-top: 1px; font-size: 10.5px; color: var(--ink3); white-space: nowrap; }
+  .font-opt-sample { flex: 1; min-width: 0; font-size: 15px; color: var(--ink2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .font-check { flex: none; width: 20px; height: 20px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 12px; color: #fff; background: transparent; }
+  .font-opt.on .font-check { background: var(--accent); }
 </style>
 </head>
 <body>
@@ -969,11 +1024,11 @@
         </div>
       </div>
       <div class="month-row">
-        <button class="icon-btn" id="prevMonth" type="button" aria-label="上个月">
+        <button class="icon-btn" id="prevMonth" type="button" aria-label="上个月（长按切换年份）" title="点按切换上个月，长按切换上一年">
           <svg class="ic" viewBox="0 0 24 24"><path d="m14.5 6-6 6 6 6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
         </button>
         <h1 class="month-title" id="monthTitle"></h1>
-        <button class="icon-btn" id="nextMonth" type="button" aria-label="下个月">
+        <button class="icon-btn" id="nextMonth" type="button" aria-label="下个月（长按切换年份）" title="点按切换下个月，长按切换下一年">
           <svg class="ic" viewBox="0 0 24 24"><path d="m9.5 6 6 6-6 6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
         </button>
       </div>
@@ -1150,16 +1205,6 @@
                   <button class="seg-btn" type="button" data-min="30">30 分</button>
                 </div>
               </div>
-              <div class="opt-row">
-                <span class="opt-label">胶囊宽度</span>
-                <span class="opt-slider"><input type="range" class="opt-range" id="islandWidth" min="240" max="480" step="5" value="330" aria-label="灵动岛卡片宽度（dp）"></span>
-                <b class="opt-val" id="islandWidthVal">330 dp</b>
-              </div>
-              <div class="opt-row">
-                <span class="opt-label">胶囊高度</span>
-                <span class="opt-slider"><input type="range" class="opt-range" id="islandHeight" min="76" max="150" step="2" value="100" aria-label="灵动岛卡片高度（dp）"></span>
-                <b class="opt-val" id="islandHeightVal">100 dp</b>
-              </div>
               <button class="island-free" id="btnIslandResize" type="button">在屏幕上拖动缩放</button>
               <div class="opt-row">
                 <span class="opt-label">距状态栏</span>
@@ -1179,13 +1224,24 @@
                 <span class="switch sm on" id="swMerge" aria-hidden="true"></span>
               </button>
               <button class="island-test" id="btnIslandTest" type="button">测试灵动岛（示例，弹 15 秒）</button>
-              <p class="opt-tip">滑块先按住约半秒（会轻轻震一下）再左右拖动，避免上下滑动页面时误改。「在屏幕上拖动缩放」会在屏幕顶部显示卡片预览，拖右下角圆点随意改宽高，点「完成」保存。测试会按当前设置弹一条示例提醒，到点自动收起；弹出时点「稍后提醒」会按上面选的时长再弹一次。</p>
+              <p class="opt-tip">滑块先按住约半秒（会轻轻震一下）再左右拖动，避免上下滑动页面时误改。灵动岛的宽度和高度统一在「在屏幕上拖动缩放」里调：点开后在屏幕顶部显示卡片预览，拖右下角圆点随意改宽高，点「完成」保存。测试会按当前设置弹一条示例提醒，到点自动收起；弹出时点「稍后提醒」会按上面选的时长再弹一次。</p>
             </div>
           </div>
         </div>
 
         <!-- 设置：导出日记 / 导入日记 / 检查更新 -->
         <div class="mine-pane hidden" id="pane-settings">
+          <div class="card">
+            <button class="row-btn" id="btnFont" type="button">
+              <span class="row-ic plum">
+                <svg class="ic" viewBox="0 0 24 24"><path d="M5 18.5 10.6 5.5h2.8L19 18.5M7.6 14.2h8.8" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+              </span>
+              <span class="row-main"><b>字体</b><small id="fontSub">日迹默认</small></span>
+              <span class="row-arrow">
+                <svg class="ic" viewBox="0 0 24 24"><path d="m9.5 6 6 6-6 6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+              </span>
+            </button>
+          </div>
           <div class="card">
             <button class="row-btn" id="btnExport" type="button">
               <span class="row-ic acc">
@@ -1244,7 +1300,7 @@
             <p class="mine-pane-note">所有日程、日记、心情、天气、图片音频和背景壁纸都只存在这台设备里：没有账号、没有服务器，也不会上传。</p>
             <p class="mine-pane-note">只有两处会联网：点「检查更新」时的版本查询，以及天气面板里点「自动获取」；其余时间完全不联网。</p>
             <p class="mine-pane-note">换手机或清数据前，记得先在「导出日记」里留一份 txt；图片、音频和壁纸不随 txt 导出。</p>
-            <p class="ver">日迹 · v0.1.26 · 本机版</p>
+            <p class="ver">日迹 · v0.1.27 · 本机版</p>
           </div>
         </div>
       </div>
@@ -1360,6 +1416,22 @@
       <div class="wall-grid" id="wallGrid"></div>
       <p class="wall-tip">勾选的壁纸会作为日记页背景，可以多选；勾多张并打开轮播就会自动切换。壁纸只存在这台设备里，不上传、不随 txt 导出。</p>
       <button class="sheet-cancel" id="wallDone" type="button">完成</button>
+    </div>
+  </section>
+
+  <!-- 字体 -->
+  <section class="sheet-layer" id="fontLayer" aria-hidden="true">
+    <div class="sheet-panel" role="dialog" aria-modal="true" aria-labelledby="fontTitle">
+      <div class="sheet-head">
+        <span class="sheet-side left"></span>
+        <h2 class="sheet-title" id="fontTitle">字体</h2>
+        <button class="sheet-close" id="fontClose" type="button" aria-label="关闭字体设置">
+          <svg viewBox="0 0 24 24"><path d="M6.5 6.5l11 11M17.5 6.5l-11 11" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+        </button>
+      </div>
+      <div class="font-list" id="fontList"></div>
+      <p class="wall-tip">「跟随系统」会直接使用手机 / 电脑当前的系统字体（标题和正文都跟着变）；其余字体如果设备上没有安装，会自动退回相近字体。字体设置只存在这台设备里。</p>
+      <button class="sheet-cancel" id="fontDone" type="button">完成</button>
     </div>
   </section>
 
@@ -1488,8 +1560,6 @@
     var aheadMin = st.aheadMin == null ? 60 : (Number(st.aheadMin) || 60);
     var snoozeMin = st.snoozeMin == null ? 10 : (Number(st.snoozeMin) || 10);
     if (snoozeMin !== 5 && snoozeMin !== 10 && snoozeMin !== 15 && snoozeMin !== 30) snoozeMin = 10;
-    var widthDp = st.widthDp == null ? 330 : Math.max(240, Math.min(480, Number(st.widthDp) || 330));
-    var heightDp = st.heightDp == null ? 100 : Math.max(76, Math.min(150, Number(st.heightDp) || 100));
     var adjusting = !!st.adjusting;
     var offsetDp = st.offsetDp == null ? 4 : Math.max(0, Math.min(60, Number(st.offsetDp) || 0));
     var atStart = st.atStart !== false;
@@ -1525,16 +1595,6 @@
     for (var si = 0; si < snzBtns.length; si++) {
       snzBtns[si].classList.toggle('active', Number(snzBtns[si].dataset.min) === snoozeMin);
     }
-
-    var elWidth = document.getElementById('islandWidth');
-    if (elWidth && document.activeElement !== elWidth) elWidth.value = String(widthDp);
-    var labWidth = document.getElementById('islandWidthVal');
-    if (labWidth) labWidth.textContent = widthDp + ' dp';
-
-    var elHeight = document.getElementById('islandHeight');
-    if (elHeight && document.activeElement !== elHeight) elHeight.value = String(heightDp);
-    var labHeight = document.getElementById('islandHeightVal');
-    if (labHeight) labHeight.textContent = heightDp + ' dp';
 
     var rbtn = document.getElementById('btnIslandResize');
     if (rbtn) rbtn.textContent = adjusting ? '调整中… 在屏幕上点「完成」' : '在屏幕上拖动缩放';
@@ -1677,8 +1737,6 @@
       }
     }
     bindRange('islandShowSec', 'islandShowSecVal', 'showSec', ' 秒');
-    bindRange('islandWidth', 'islandWidthVal', 'widthDp', ' dp');
-    bindRange('islandHeight', 'islandHeightVal', 'heightDp', ' dp');
     bindRange('islandOffset', 'islandOffsetVal', 'offsetDp', ' dp');
 
     var aheadSeg = document.getElementById('islandAheadSeg');
@@ -2066,8 +2124,60 @@
     var btn = e.target.closest('.day');
     if (btn) selectDate(btn.dataset.key);
   });
-  $('#prevMonth').addEventListener('click', function () { shiftMonth(-1); });
-  $('#nextMonth').addEventListener('click', function () { shiftMonth(1); });
+  (function bindMonthNav() {
+    function bindMonthBtn(id, dir) {
+      var btn = document.getElementById(id);
+      if (!btn) return;
+      var timer = null, fired = false, pid = null, sx = 0, sy = 0;
+      function clearHold() {
+        if (timer) { clearTimeout(timer); timer = null; }
+        btn.classList.remove('holding');
+      }
+      function doLong() {
+        timer = null;
+        fired = true;
+        btn.classList.remove('holding');
+        btn.classList.add('year-jump');
+        setTimeout(function () { btn.classList.remove('year-jump'); }, 280);
+        try { if (navigator.vibrate) navigator.vibrate(10); } catch (e) {}
+        shiftMonth(dir * 12);
+      }
+      btn.addEventListener('pointerdown', function (e) {
+        if (e.pointerType === 'mouse' && e.button !== 0) return;
+        fired = false; pid = e.pointerId; sx = e.clientX; sy = e.clientY;
+        clearHold();
+        btn.classList.add('holding');
+        timer = setTimeout(doLong, 420);
+      });
+      btn.addEventListener('pointermove', function (e) {
+        if (timer === null || e.pointerId !== pid) return;
+        if (Math.abs(e.clientX - sx) > 12 || Math.abs(e.clientY - sy) > 12) {
+          clearHold();
+          fired = true;
+        }
+      });
+      btn.addEventListener('pointerup', function (e) {
+        if (pid !== null && e.pointerId !== pid) return;
+        pid = null;
+        var wasLong = fired;
+        clearHold();
+        if (wasLong) setTimeout(function () { fired = false; }, 500);
+      });
+      btn.addEventListener('pointercancel', function (e) {
+        if (pid !== null && e.pointerId !== pid) return;
+        pid = null; fired = false; clearHold();
+      });
+      btn.addEventListener('pointerleave', function () {
+        if (timer) { clearHold(); fired = true; setTimeout(function () { fired = false; }, 500); }
+      });
+      btn.addEventListener('click', function (e) {
+        if (fired) { fired = false; e.preventDefault(); e.stopPropagation(); return; }
+        shiftMonth(dir);
+      });
+    }
+    bindMonthBtn('prevMonth', -1);
+    bindMonthBtn('nextMonth', 1);
+  })();
   $('#calToday').addEventListener('click', function () { selectDate(todayKey); });
 
   el.noteList.addEventListener('click', function (e) {
@@ -2984,7 +3094,7 @@
   var IC_PLAY = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8.5 6v12l10-6z" fill="currentColor"/></svg>';
   var IC_PAUSE = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="7.2" y="6" width="3.5" height="12" rx="1.1" fill="currentColor"/><rect x="13.3" y="6" width="3.5" height="12" rx="1.1" fill="currentColor"/></svg>';
   var curAudio = null, curAudioId = '';
-  var recState = { mr: null, stream: null, chunks: [], t0: 0, timer: null, cancelled: false, mime: 'audio/webm' };
+  var recState = { mr: null, stream: null, chunks: [], t0: 0, timer: null, cancelled: false, mime: 'audio/webm', native: false };
 
   function fmtDur(sec) {
     sec = Math.max(0, Math.round(+sec || 0));
@@ -3162,17 +3272,37 @@
       toast(meta.dur ? '已加上音频（' + fmtDur(meta.dur) + '）' : '已加上音频');
     });
   }
-  function isRecording() { return !!recState.mr; }
+  function isRecording() { return !!recState.mr || !!recState.native; }
+  function showRecUi() {
+    var tools = document.getElementById('diaryTools');
+    var bar = document.getElementById('recBar');
+    var tm = document.getElementById('recTime');
+    if (tools) tools.classList.add('recording');
+    if (bar) bar.classList.remove('hidden');
+    if (tm) tm.textContent = '0:00';
+    if (recState.timer) { clearInterval(recState.timer); recState.timer = null; }
+    recState.timer = setInterval(function () {
+      var tEl = document.getElementById('recTime');
+      if (tEl) tEl.textContent = fmtDur((Date.now() - recState.t0) / 1000);
+    }, 250);
+  }
   function cleanupRec() {
     if (recState.timer) { clearInterval(recState.timer); recState.timer = null; }
     if (recState.stream) { try { recState.stream.getTracks().forEach(function (t) { try { t.stop(); } catch (e) {} }); } catch (e) {} }
-    recState.mr = null; recState.stream = null; recState.chunks = [];
+    recState.mr = null; recState.stream = null; recState.chunks = []; recState.native = false;
     var tools = document.getElementById('diaryTools');
     var bar = document.getElementById('recBar');
     if (tools) tools.classList.remove('recording');
     if (bar) bar.classList.add('hidden');
   }
   function cancelRec() {
+    if (recState.native) {
+      recState.native = false;
+      cleanupRec();
+      var br = window.AndroidBridge;
+      if (br && typeof br.cancelNativeRecord === 'function') { try { br.cancelNativeRecord(); } catch (e) {} }
+      return;
+    }
     if (!recState.mr) { cleanupRec(); return; }
     recState.cancelled = true;
     try { if (recState.mr.state !== 'inactive') recState.mr.stop(); else cleanupRec(); } catch (e) { cleanupRec(); }
@@ -3202,6 +3332,7 @@
       recState.mr = mr;
       recState.chunks = [];
       recState.cancelled = false;
+      recState.native = false;
       recState.mime = mr.mimeType || mime || 'audio/webm';
       recState.t0 = Date.now();
       mr.ondataavailable = function (e) { if (e.data && e.data.size) recState.chunks.push(e.data); };
@@ -3225,32 +3356,61 @@
         r.readAsDataURL(blob);
       };
       mr.start();
-      var tools = document.getElementById('diaryTools');
-      var bar = document.getElementById('recBar');
-      var tm = document.getElementById('recTime');
-      if (tools) tools.classList.add('recording');
-      if (bar) bar.classList.remove('hidden');
-      if (tm) tm.textContent = '0:00';
-      recState.timer = setInterval(function () {
-        var tEl = document.getElementById('recTime');
-        if (tEl) tEl.textContent = fmtDur((Date.now() - recState.t0) / 1000);
-      }, 250);
+      showRecUi();
     }, function (err) {
       var nm = (err && err.name) || '';
       toast((nm === 'NotAllowedError' || nm === 'SecurityError') ? '没有麦克风权限，可以点「音频」选文件' : '麦克风打不开，可以点「音频」选文件');
     });
   }
   function startRecFlow() {
-    if (recState.mr) return;
-    if (window.AndroidBridge && typeof window.AndroidBridge.requestMic === 'function') {
+    if (isRecording()) return;
+    var br = window.AndroidBridge;
+    // 安卓壳优先用原生 MediaRecorder（WebView 里 file:// 页面的 getUserMedia 经常拿不到麦克风）
+    if (br && typeof br.startNativeRecord === 'function') {
+      window.__onMicPerm = function (ok) {
+        window.__onMicPerm = null;
+        if (!ok) { toast('没有麦克风权限，没法录音'); return; }
+        var res = '';
+        try { res = String(br.startNativeRecord() || ''); } catch (e) { res = 'error'; }
+        if (res === 'started') {
+          recState.native = true;
+          recState.t0 = Date.now();
+          showRecUi();
+        } else if (res === 'need_permission') {
+          toast('没有麦克风权限，没法录音');
+        } else {
+          toast('这台设备没法录音，可以点「音频」选文件');
+        }
+      };
+      try { br.requestMic(); return; } catch (e) { window.__onMicPerm = null; startRecNow(); return; }
+    }
+    if (br && typeof br.requestMic === 'function') {
       window.__onMicPerm = function (ok) {
         window.__onMicPerm = null;
         if (ok) startRecNow(); else toast('没有麦克风权限，没法录音');
       };
-      try { window.AndroidBridge.requestMic(); return; } catch (e) { startRecNow(); return; }
+      try { br.requestMic(); return; } catch (e) { window.__onMicPerm = null; startRecNow(); return; }
     }
     startRecNow();
   }
+  window.__onNativeRecDone = function (b64, elapsedMs, size) {
+    var wasNative = recState.native;
+    var t0 = recState.t0;
+    cleanupRec();
+    if (!wasNative) return;
+    if (!b64) { toast('没录到声音'); return; }
+    var dur = Math.max(1, Math.round((+elapsedMs || (Date.now() - t0)) / 1000));
+    var dataUrl = 'data:audio/mp4;base64,' + b64;
+    var meta = { id: 'm_' + uid(), type: 'audio', mime: 'audio/mp4', name: '录音', size: +size || 0, dur: dur, createdAt: Date.now() };
+    saveAudioAttachment(meta, dataUrl);
+  };
+  window.__onNativeRecCancel = function () {
+    if (recState.native) cleanupRec();
+  };
+  window.__onNativeRecFail = function (msg) {
+    if (recState.native) cleanupRec();
+    toast(msg || '录音保存失败');
+  };
   function openImageViewer(src) {
     var v = document.getElementById('imgViewer');
     var pic = document.getElementById('imgViewerPic');
@@ -3322,6 +3482,13 @@
     if (recBtn) recBtn.addEventListener('click', startRecFlow);
     var recStop = document.getElementById('recStop');
     if (recStop) recStop.addEventListener('click', function () {
+      if (recState.native) {
+        var br = window.AndroidBridge;
+        if (br && typeof br.stopNativeRecord === 'function') {
+          try { br.stopNativeRecord(); return; } catch (e) {}
+        }
+        recState.native = false; cleanupRec(); return;
+      }
       if (recState.mr && recState.mr.state !== 'inactive') { try { recState.mr.stop(); } catch (e) { cleanupRec(); } }
       else cleanupRec();
     });
@@ -3387,9 +3554,9 @@
   function paintWallLayer(node, id) {
     if (!node) return false;
     if (!id || id === 'paper') { node.classList.remove('on'); return false; }
-    var p = getWallPreset(id), bg = '', veil = 0.14;
+    var p = getWallPreset(id), bg = '', veil = 0.08;
     if (p) bg = p.css;
-    else if (wallData[id]) { bg = 'url("' + wallData[id] + '")'; veil = 0.78; }
+    else if (wallData[id]) { bg = 'url("' + wallData[id] + '")'; veil = 0.0; }
     else { node.classList.remove('on'); return false; }
     node.style.background = bg;
     node.style.backgroundSize = 'cover';
@@ -3408,20 +3575,21 @@
     if (!card || !a || !b) return;
     if (!id || id === 'paper') {
       a.classList.remove('on'); b.classList.remove('on');
-      card.classList.remove('has-wall');
+      card.classList.remove('has-wall', 'wall-photo');
       return;
     }
     var nextLayer = wallFront === 'A' ? b : a;
     var prevLayer = wallFront === 'A' ? a : b;
     if (!paintWallLayer(nextLayer, id)) {
       prevLayer.classList.remove('on'); nextLayer.classList.remove('on');
-      card.classList.remove('has-wall');
+      card.classList.remove('has-wall', 'wall-photo');
       return;
     }
     nextLayer.classList.add('on');
     prevLayer.classList.remove('on');
     wallFront = wallFront === 'A' ? 'B' : 'A';
     card.classList.add('has-wall');
+    card.classList.toggle('wall-photo', !getWallPreset(id) && !!wallData[id]);
   }
   function syncWallDisplay(forceFirst) {
     var ids = activeWallIds();
@@ -3644,6 +3812,90 @@
     });
   })();
 
+  /* ================= 字体设置 ================= */
+  var LS_FONT = 'riji.font.v1';
+  var FONTS = [
+    { id: 'default', name: '日迹默认', note: '标题宋体正文黑体' },
+    { id: 'system', name: '跟随系统', note: '用设备系统字体' },
+    { id: 'hei', name: '黑体', note: '干净利落' },
+    { id: 'song', name: '宋体', note: '书卷气' },
+    { id: 'kai', name: '楷体', note: '手写感' }
+  ];
+  var FONT_SAMPLE_CSS = {
+    default: '"Noto Serif SC", "Songti SC", "STSong", "SimSun", serif',
+    system: 'system-ui, -apple-system, "PingFang SC", "HarmonyOS Sans SC", "MiSans", "Noto Sans SC", "Microsoft YaHei", sans-serif',
+    hei: '"PingFang SC", "HarmonyOS Sans SC", "MiSans", "Noto Sans SC", "Microsoft YaHei", "SimHei", sans-serif',
+    song: '"Noto Serif SC", "Songti SC", "STSong", "SimSun", "宋体", serif',
+    kai: '"Kaiti SC", "STKaiti", "KaiTi", "楷体", "Noto Serif SC", "Songti SC", serif'
+  };
+  function getFont(id) {
+    for (var i = 0; i < FONTS.length; i++) if (FONTS[i].id === id) return FONTS[i];
+    return FONTS[0];
+  }
+  var fontId = 'default';
+  function applyFont(id) {
+    var f = getFont(id);
+    fontId = f.id;
+    document.documentElement.setAttribute('data-font', f.id);
+    var sub = document.getElementById('fontSub');
+    if (sub) sub.textContent = f.name;
+    var list = document.getElementById('fontList');
+    if (list) {
+      var html = '';
+      for (var i = 0; i < FONTS.length; i++) {
+        var it = FONTS[i], on = it.id === f.id;
+        var sample = FONT_SAMPLE_CSS[it.id] || '';
+        html += '<button class="font-opt' + (on ? ' on' : '') + '" type="button" data-font-opt="' + it.id + '" aria-pressed="' + (on ? 'true' : 'false') + '">' +
+          '<span class="font-opt-l"><b>' + it.name + '</b><small>' + it.note + '</small></span>' +
+          '<span class="font-opt-sample" style="font-family:' + sample.replace(/"/g, '&quot;') + '">今天有什么好事呢</span>' +
+          '<span class="font-check" aria-hidden="true">' + (on ? '✓' : '') + '</span>' +
+        '</button>';
+      }
+      list.innerHTML = html;
+    }
+  }
+  function setFont(id) {
+    var f = getFont(id);
+    applyFont(f.id);
+    try { localStorage.setItem(LS_FONT, f.id); } catch (e) {}
+  }
+  (function loadFont() {
+    var saved = '';
+    try { saved = localStorage.getItem(LS_FONT) || ''; } catch (e) {}
+    applyFont(getFont(saved).id);
+  })();
+  function openFontSheet() {
+    applyFont(fontId);
+    var layer = document.getElementById('fontLayer');
+    if (!layer) return;
+    layer.classList.remove('open');
+    void layer.offsetWidth;
+    layer.setAttribute('aria-hidden', 'false');
+    layer.classList.add('open');
+  }
+  function closeFontSheet() {
+    var layer = document.getElementById('fontLayer');
+    if (!layer || !layer.classList.contains('open')) return;
+    layer.classList.remove('open');
+    layer.setAttribute('aria-hidden', 'true');
+  }
+  (function bindFontUI() {
+    var btn = document.getElementById('btnFont');
+    if (btn) btn.addEventListener('click', openFontSheet);
+    var layer = document.getElementById('fontLayer');
+    if (layer) layer.addEventListener('click', function (e) { if (e.target === layer) closeFontSheet(); });
+    var closeBtn = document.getElementById('fontClose');
+    if (closeBtn) closeBtn.addEventListener('click', closeFontSheet);
+    var done = document.getElementById('fontDone');
+    if (done) done.addEventListener('click', closeFontSheet);
+    var list = document.getElementById('fontList');
+    if (list) list.addEventListener('click', function (e) {
+      var b = e.target.closest ? e.target.closest('[data-font-opt]') : null;
+      if (!b) return;
+      setFont(b.getAttribute('data-font-opt'));
+    });
+  })();
+
   /* ================= 标签页切换 ================= */
   function switchTab(name) {
     if (name === tab) return;
@@ -3704,6 +3956,8 @@
       if (wl && wl.classList.contains('open')) { closeWeatherSheet(); return true; }
       var wallL = document.getElementById('wallLayer');
       if (wallL && wallL.classList.contains('open')) { closeWallSheet(); return true; }
+      var fontL = document.getElementById('fontLayer');
+      if (fontL && fontL.classList.contains('open')) { closeFontSheet(); return true; }
       if (isRecording()) { cancelRec(); return true; }
       if (tab === 'data' && isMineDetailOpen()) { mineGoHome(); return true; }
     } catch (e) {}
@@ -5387,6 +5641,8 @@
     if (wl && wl.classList.contains('open')) { e.preventDefault(); closeWeatherSheet(); return; }
     var wallL = document.getElementById('wallLayer');
     if (wallL && wallL.classList.contains('open')) { e.preventDefault(); closeWallSheet(); return; }
+    var fontL = document.getElementById('fontLayer');
+    if (fontL && fontL.classList.contains('open')) { e.preventDefault(); closeFontSheet(); return; }
     if (tab === 'data' && isMineDetailOpen()) { e.preventDefault(); mineGoHome(); return; }
   });
   if (!storageOK) document.getElementById('storageWarn').classList.remove('hidden');
