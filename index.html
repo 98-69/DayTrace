@@ -137,7 +137,7 @@
     transition: background 0.15s, color 0.15s;
   }
   .pill-btn .ic { font-size: 14px; }
-  .pill-btn.quick-open { color: var(--accent-deep); border-color: #EBD3C8; background: #FFFBF7; -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; }
+  .pill-btn.quick-open { color: var(--accent-deep); border-color: #EBD3C8; background: #FFFBF7; -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; touch-action: none; }
   .pill-btn.quick-open.holding { background: var(--accent-soft); border-color: var(--accent); color: var(--accent-deep); }
   .pill-btn.quick-open.listening { background: var(--accent); border-color: var(--accent); color: #FFF9F4; animation: micPulse 1.1s ease-in-out infinite; }
   .pill-btn:active { background: var(--accent-soft); color: var(--accent-deep); }
@@ -446,6 +446,47 @@
   .qp-hint { color: var(--ink3); font-size: 12.5px; line-height: 1.65; }
   .qp-hint.qp-err { color: #B0553F; }
   .btn[disabled] { opacity: 0.45; }
+
+  /* ---------- 按住说话：微信式底部语音面板 ---------- */
+  .voice-hud {
+    position: fixed; left: 50%; bottom: calc(var(--safe-b) + 92px); transform: translateX(-50%);
+    z-index: 70; width: min(248px, calc(100vw - 56px));
+    padding: 17px 18px 13px; border-radius: 22px; text-align: center;
+    background: rgba(26, 26, 28, 0.93); color: #fff;
+    box-shadow: 0 14px 36px rgba(0, 0, 0, 0.28);
+    -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px);
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    pointer-events: none;
+    animation: voiceHudIn 0.16s ease;
+  }
+  @keyframes voiceHudIn {
+    from { opacity: 0; transform: translate(-50%, 10px) scale(0.96); }
+    to { opacity: 1; transform: translate(-50%, 0) scale(1); }
+  }
+  .voice-hud .vh-waves { display: flex; align-items: center; justify-content: center; gap: 4px; height: 34px; }
+  .voice-hud .vh-waves i {
+    display: block; width: 3px; height: 9px; border-radius: 2px; background: #fff;
+    animation: vhWave 0.9s ease-in-out infinite;
+  }
+  .voice-hud .vh-waves i:nth-child(1), .voice-hud .vh-waves i:nth-child(5) { animation-delay: -0.65s; }
+  .voice-hud .vh-waves i:nth-child(2), .voice-hud .vh-waves i:nth-child(4) { animation-delay: -0.35s; }
+  .voice-hud .vh-waves i:nth-child(3) { animation-delay: -0.1s; }
+  @keyframes vhWave {
+    0%, 100% { height: 9px; opacity: 0.55; }
+    50% { height: 30px; opacity: 1; }
+  }
+  .voice-hud .vh-main { margin-top: 9px; font-size: 15px; font-weight: 600; letter-spacing: 0.5px; }
+  .voice-hud .vh-sub { margin-top: 3px; font-size: 12px; color: rgba(255, 255, 255, 0.62); }
+  .voice-hud .vh-text {
+    margin-top: 9px; padding-top: 8px; border-top: 1px solid rgba(255, 255, 255, 0.12);
+    font-size: 12.5px; line-height: 1.45; color: rgba(255, 255, 255, 0.92);
+    max-height: 38px; overflow: hidden;
+  }
+  .voice-hud.cancel { background: rgba(125, 35, 27, 0.94); }
+  .voice-hud.cancel .vh-waves i { background: #FFD3CB; }
+  .voice-hud.cancel .vh-sub { color: rgba(255, 255, 255, 0.78); }
+  .voice-hud.processing .vh-waves i { animation-play-state: paused; height: 9px; opacity: 0.5; }
+  .voice-hud.processing .vh-main { color: #FFE6D9; }
 </style>
 </head>
 <body>
@@ -554,14 +595,23 @@
             </div>
           </div>
           <div class="opt-row">
+            <span class="opt-label">稍后提醒</span>
+            <div class="seg opt-seg" id="islandSnoozeSeg">
+              <button class="seg-btn" type="button" data-min="5">5 分</button>
+              <button class="seg-btn active" type="button" data-min="10">10 分</button>
+              <button class="seg-btn" type="button" data-min="15">15 分</button>
+              <button class="seg-btn" type="button" data-min="30">30 分</button>
+            </div>
+          </div>
+          <div class="opt-row">
             <span class="opt-label">胶囊宽度</span>
-            <input type="range" class="opt-range" id="islandWidth" min="96" max="560" step="4" value="260" aria-label="灵动岛胶囊宽度（dp）">
-            <b class="opt-val" id="islandWidthVal">260 dp</b>
+            <input type="range" class="opt-range" id="islandWidth" min="240" max="480" step="5" value="330" aria-label="灵动岛卡片宽度（dp）">
+            <b class="opt-val" id="islandWidthVal">330 dp</b>
           </div>
           <div class="opt-row">
             <span class="opt-label">胶囊高度</span>
-            <input type="range" class="opt-range" id="islandHeight" min="24" max="120" step="2" value="44" aria-label="灵动岛胶囊高度（dp）">
-            <b class="opt-val" id="islandHeightVal">44 dp</b>
+            <input type="range" class="opt-range" id="islandHeight" min="76" max="150" step="2" value="100" aria-label="灵动岛卡片高度（dp）">
+            <b class="opt-val" id="islandHeightVal">100 dp</b>
           </div>
           <button class="island-free" id="btnIslandResize" type="button">在屏幕上拖动缩放</button>
           <div class="opt-row">
@@ -582,7 +632,7 @@
             <span class="switch sm on" id="swMerge" aria-hidden="true"></span>
           </button>
           <button class="island-test" id="btnIslandTest" type="button">测试灵动岛（示例，弹 15 秒）</button>
-          <p class="opt-tip">「在屏幕上拖动缩放」会在屏幕顶部显示带圆点的预览，像窗口一样拖右下角随意改宽高，点「完成」保存。测试会按当前设置立刻弹一条示例提醒，到点自动收起。</p>
+          <p class="opt-tip">「在屏幕上拖动缩放」会在屏幕顶部显示卡片预览，拖右下角圆点随意改宽高，点「完成」保存。测试会按当前设置弹一条示例提醒，到点自动收起；弹出时点「稍后提醒」会按上面选的时长再弹一次。</p>
         </div>
       </div>
       <div class="card">
@@ -636,7 +686,7 @@
       </div>
       <input type="file" id="fileInput" class="hidden" multiple accept=".txt,.json,text/plain,application/json">
       <button class="danger-link" id="btnClear" type="button">清空所有数据</button>
-      <p class="ver">日迹 · v0.1.16 · 本机版</p>
+      <p class="ver">日迹 · v0.1.18 · 本机版</p>
     </section>
   </main>
 
@@ -687,6 +737,12 @@
 
 <dialog id="dlg"></dialog>
 <div class="toast" id="toast" role="status"></div>
+<div class="voice-hud hidden" id="voiceHud" role="status" aria-live="polite">
+  <div class="vh-waves"><i></i><i></i><i></i><i></i><i></i></div>
+  <div class="vh-main" id="voiceHudMain">松开 结束</div>
+  <div class="vh-sub" id="voiceHudSub">上滑 取消</div>
+  <div class="vh-text hidden" id="voiceHudText"></div>
+</div>
 
 <script>
 (function () {
@@ -788,8 +844,10 @@
     var on = !!st.enabled;
     var showSec = st.showSec == null ? 15 : Math.max(5, Math.min(120, Number(st.showSec) || 15));
     var aheadMin = st.aheadMin == null ? 60 : (Number(st.aheadMin) || 60);
-    var widthDp = st.widthDp == null ? 260 : Math.max(96, Math.min(560, Number(st.widthDp) || 260));
-    var heightDp = st.heightDp == null ? 44 : Math.max(24, Math.min(120, Number(st.heightDp) || 44));
+    var snoozeMin = st.snoozeMin == null ? 10 : (Number(st.snoozeMin) || 10);
+    if (snoozeMin !== 5 && snoozeMin !== 10 && snoozeMin !== 15 && snoozeMin !== 30) snoozeMin = 10;
+    var widthDp = st.widthDp == null ? 330 : Math.max(240, Math.min(480, Number(st.widthDp) || 330));
+    var heightDp = st.heightDp == null ? 100 : Math.max(76, Math.min(150, Number(st.heightDp) || 100));
     var adjusting = !!st.adjusting;
     var offsetDp = st.offsetDp == null ? 4 : Math.max(0, Math.min(60, Number(st.offsetDp) || 0));
     var atStart = st.atStart !== false;
@@ -820,6 +878,10 @@
     var segBtns = document.querySelectorAll('#islandAheadSeg .seg-btn');
     for (var i = 0; i < segBtns.length; i++) {
       segBtns[i].classList.toggle('active', Number(segBtns[i].dataset.min) === aheadMin);
+    }
+    var snzBtns = document.querySelectorAll('#islandSnoozeSeg .seg-btn');
+    for (var si = 0; si < snzBtns.length; si++) {
+      snzBtns[si].classList.toggle('active', Number(snzBtns[si].dataset.min) === snoozeMin);
     }
 
     var elWidth = document.getElementById('islandWidth');
@@ -898,6 +960,15 @@
         refreshIslandUI();
       });
     }
+    var snoozeSeg = document.getElementById('islandSnoozeSeg');
+    if (snoozeSeg) {
+      snoozeSeg.addEventListener('click', function (e) {
+        var b = e.target.closest('.seg-btn');
+        if (!b) return;
+        islandSet('snoozeMin', b.dataset.min);
+        refreshIslandUI();
+      });
+    }
 
     function bindToggle(rowId, key) {
       var row = document.getElementById(rowId);
@@ -924,8 +995,8 @@
       if (st.adjusting) { adjustSeen = true; return; }
       if (!adjustSeen) return;
       stopAdjustPoll();
-      var w = st.widthDp == null ? 260 : st.widthDp;
-      var h = st.heightDp == null ? 44 : st.heightDp;
+      var w = st.widthDp == null ? 330 : st.widthDp;
+      var h = st.heightDp == null ? 100 : st.heightDp;
       toast('已保存灵动岛大小：' + w + ' × ' + h + ' dp');
     }
     var rb = document.getElementById('btnIslandResize');
@@ -1626,9 +1697,10 @@
     box.innerHTML = html;
   }
 
-  /* ---- 语音输入：安卓壳走系统语音识别；浏览器走 Web Speech，不支持就提示用键盘上的语音输入 ---- */
+  /* ---- 语音：弹窗里的麦克风点击说话；顶部「一句话」长按 = 按住说话（微信式：按住说、松手结束、上滑取消） ---- */
   var quickType = 'todo'; // “一句话”里要创建的类型：todo 待办 / event 日程
   var quickVoice = { active: false, rec: null, target: 'dialog' };
+  var voiceHold = { started: false, processing: false, cancel: false, native: false, pid: null, startY: 0, lastText: '', finishTimer: null };
 
   function setQuickType(t) {
     quickType = t === 'event' ? 'event' : 'todo';
@@ -1643,11 +1715,6 @@
     quickVoice.active = !!on;
     var b = $('#quickMic');
     if (b) b.classList.toggle('on', quickVoice.active);
-    var qb = $('#quickOpen');
-    var listeningBtn = quickVoice.active && quickVoice.target === 'button';
-    if (qb) qb.classList.toggle('listening', listeningBtn);
-    var lab = $('#quickOpenLabel');
-    if (lab) lab.textContent = listeningBtn ? '在听…' : '一句话';
   }
 
   function stopQuickVoice() {
@@ -1682,46 +1749,221 @@
     try { inp.setSelectionRange(t.length, t.length); } catch (e) {}
   }
 
-  function handleVoiceText(text) {
-    var target = quickVoice.target || 'dialog';
+  /* ---- 微信式按住说话：底部面板 ---- */
+  function showVoiceHud() {
+    var hud = $('#voiceHud');
+    if (!hud) return;
+    hud.classList.remove('hidden', 'cancel', 'processing');
+    var main = $('#voiceHudMain'), sub = $('#voiceHudSub');
+    if (main) main.textContent = '松开 结束';
+    if (sub) sub.textContent = '上滑 取消';
+    setVoiceHudTranscript('');
+  }
+  function hideVoiceHud() {
+    var hud = $('#voiceHud');
+    if (hud) hud.classList.add('hidden');
+  }
+  function setVoiceHudCancel(on) {
+    var hud = $('#voiceHud');
+    if (!hud) return;
+    hud.classList.toggle('cancel', !!on);
+    hud.classList.remove('processing');
+    var main = $('#voiceHudMain'), sub = $('#voiceHudSub');
+    if (main) main.textContent = on ? '松开 取消' : '松开 结束';
+    if (sub) sub.textContent = on ? '下滑 继续' : '上滑 取消';
+  }
+  function setVoiceHudProcessing() {
+    var hud = $('#voiceHud');
+    if (!hud) return;
+    hud.classList.remove('cancel');
+    hud.classList.add('processing');
+    var main = $('#voiceHudMain'), sub = $('#voiceHudSub');
+    if (main) main.textContent = '识别中…';
+    if (sub) sub.textContent = '稍等';
+    var lab = $('#quickOpenLabel');
+    if (lab) lab.textContent = '识别中…';
+  }
+  function setVoiceHudTranscript(text) {
+    var box = $('#voiceHudText');
+    if (!box) return;
     var t = String(text || '').trim();
-    if (!t) { toast('没听清，再说一次'); return; }
-    if (target === 'button' && !el.dlg.open) {
-      // 长按按钮直接说话：说完弹出“一句话”窗口，内容已填好，确认即可
-      openQuickDialog({ prefill: t, fromVoice: true });
-    } else if ($('#quickInput')) {
-      applyVoiceText(t);
+    if (t) { box.textContent = t; box.classList.remove('hidden'); }
+    else { box.textContent = ''; box.classList.add('hidden'); }
+  }
+
+  function cleanupVoiceHold() {
+    if (voiceHold.finishTimer) { clearTimeout(voiceHold.finishTimer); voiceHold.finishTimer = null; }
+    var rec = quickVoice.rec;
+    if (rec) {
+      rec.onresult = null; rec.onend = null; rec.onerror = null;
+      try { rec.abort(); } catch (e) {}
+      quickVoice.rec = null;
+    }
+    voiceHold.started = false;
+    voiceHold.processing = false;
+    voiceHold.cancel = false;
+    voiceHold.native = false;
+    voiceHold.pid = null;
+    voiceHold.lastText = '';
+    var btn = $('#quickOpen');
+    if (btn) btn.classList.remove('holding', 'listening');
+    var lab = $('#quickOpenLabel');
+    if (lab) lab.textContent = '一句话';
+    hideVoiceHud();
+  }
+
+  function finishVoiceHold(text) {
+    if (!voiceHold.started) return;
+    var t = String(text || '').trim();
+    cleanupVoiceHold();
+    if (t) openQuickDialog({ prefill: t, fromVoice: true });
+    else toast('没听清，再说一次');
+  }
+
+  function cancelVoiceHold() {
+    if (!voiceHold.started) return;
+    if (voiceHold.native) {
+      try { if (window.AndroidBridge && typeof window.AndroidBridge.cancelVoiceHold === 'function') window.AndroidBridge.cancelVoiceHold(); } catch (e) {}
+    }
+    cleanupVoiceHold();
+  }
+
+  function startVoiceHold() {
+    if (voiceHold.started) return;
+    voiceHold.started = true;
+    voiceHold.processing = false;
+    voiceHold.cancel = false;
+    voiceHold.native = false;
+    voiceHold.lastText = '';
+    var btn = $('#quickOpen');
+    if (btn) btn.classList.add('holding', 'listening');
+    var lab = $('#quickOpenLabel');
+    if (lab) lab.textContent = '松手结束';
+    showVoiceHud();
+    try { if (navigator.vibrate) navigator.vibrate(12); } catch (e) {}
+
+    if (window.AndroidBridge && typeof window.AndroidBridge.startVoiceHold === 'function') {
+      voiceHold.native = true;
+      var ok = false;
+      try { ok = window.AndroidBridge.startVoiceHold() !== false; } catch (e) { ok = false; }
+      if (!ok) {
+        cleanupVoiceHold();
+        toast('需要允许麦克风，且手机有可用的语音识别；也可以点开输入框用键盘语音');
+      }
+      return;
+    }
+
+    var SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+    if (!SR) {
+      cleanupVoiceHold();
+      toast('当前浏览器不支持语音识别，可以用键盘上的语音输入');
+      return;
+    }
+    try {
+      var rec = new SR();
+      rec.lang = 'zh-CN';
+      rec.interimResults = true;
+      rec.continuous = true;
+      rec.maxAlternatives = 1;
+      quickVoice.rec = rec;
+      rec.onresult = function (ev) {
+        if (quickVoice.rec !== rec || !voiceHold.started) return;
+        var s = '';
+        for (var i = 0; i < ev.results.length; i++) s += ev.results[i][0].transcript;
+        voiceHold.lastText = s;
+        if (!voiceHold.processing) setVoiceHudTranscript(s);
+      };
+      rec.onerror = function (ev) {
+        if (quickVoice.rec !== rec) return;
+        quickVoice.rec = null;
+        var code = ev && ev.error;
+        var cancelled = voiceHold.cancel;
+        cleanupVoiceHold();
+        if (cancelled || code === 'aborted') return;
+        if (code === 'not-allowed' || code === 'service-not-allowed') toast('没有麦克风权限，请在浏览器里允许使用麦克风');
+        else if (code === 'no-speech') toast('没听到声音，再试一次');
+        else if (code === 'network') toast('语音识别连不上网络，可以用键盘上的语音输入');
+        else toast('语音识别失败，可以用键盘上的语音输入');
+      };
+      rec.onend = function () {
+        if (quickVoice.rec !== rec) return;
+        quickVoice.rec = null;
+        if (!voiceHold.started) return;
+        var t = voiceHold.lastText;
+        var cancelled = voiceHold.cancel;
+        var wasProcessing = voiceHold.processing;
+        cleanupVoiceHold();
+        if (!cancelled && t.trim()) openQuickDialog({ prefill: t.trim(), fromVoice: true });
+        else if (!cancelled && wasProcessing) toast('没听清，再说一次');
+      };
+      rec.start();
+    } catch (e) {
+      cleanupVoiceHold();
+      toast('语音识别启动失败，可以用键盘上的语音输入');
     }
   }
 
+  function releaseVoiceHold() {
+    if (!voiceHold.started || voiceHold.processing) return;
+    if (voiceHold.cancel) { cancelVoiceHold(); return; }
+    voiceHold.processing = true;
+    setVoiceHudProcessing();
+    if (voiceHold.native) {
+      try { if (window.AndroidBridge && typeof window.AndroidBridge.stopVoiceHold === 'function') window.AndroidBridge.stopVoiceHold(); } catch (e) {}
+      voiceHold.finishTimer = setTimeout(function () {
+        if (voiceHold.started && voiceHold.processing) {
+          var t = voiceHold.lastText;
+          if (t.trim()) finishVoiceHold(t);
+          else { cleanupVoiceHold(); toast('没听清，再说一次'); }
+        }
+      }, 6000);
+    } else {
+      var rec = quickVoice.rec;
+      if (rec) { try { rec.stop(); } catch (e) {} }
+      voiceHold.finishTimer = setTimeout(function () {
+        if (voiceHold.started && voiceHold.processing) {
+          var t = voiceHold.lastText;
+          if (t.trim()) finishVoiceHold(t);
+          else { cleanupVoiceHold(); toast('没听清，再说一次'); }
+        }
+      }, 4000);
+    }
+  }
+
+  /* ---- 弹窗内麦克风：点击开始/停止（原生走系统语音识别界面，浏览器走 Web Speech） ---- */
   window.__onVoiceResult = function (text) {
-    var target = quickVoice.target || 'dialog';
+    if (voiceHold.started && voiceHold.native) { finishVoiceHold(text); return; }
     setQuickMicState(false);
     var t = String(text || '').trim();
-    if (target === 'button') {
-      if (t) openQuickDialog({ prefill: t, fromVoice: true });
-      else toast('没听清，再说一次');
-      return;
-    }
     if (!el.dlg.open || !$('#quickInput')) return;
     if (t) applyVoiceText(t);
   };
   window.__onVoiceError = function (msg) {
-    var target = quickVoice.target || 'dialog';
+    if (voiceHold.started && voiceHold.native) {
+      var wasCancel = voiceHold.cancel;
+      cleanupVoiceHold();
+      if (!wasCancel) toast(msg || '语音没听清，再说一次');
+      return;
+    }
     setQuickMicState(false);
-    if (target === 'dialog' && (!el.dlg.open || !$('#quickInput'))) return;
+    if (!el.dlg.open || !$('#quickInput')) return;
     toast(msg || '语音没听清，再说一次');
   };
-  window.__onVoiceCancel = function () { setQuickMicState(false); };
+  window.__onVoiceCancel = function () {
+    if (voiceHold.started && voiceHold.native) { cleanupVoiceHold(); return; }
+    setQuickMicState(false);
+  };
+  window.__onVoicePartial = function (text) {
+    if (voiceHold.started && voiceHold.native) {
+      var t = String(text || '').trim();
+      if (t) { voiceHold.lastText = t; setVoiceHudTranscript(t); }
+    }
+  };
 
   function startQuickVoice(target) {
-    target = target === 'button' ? 'button' : 'dialog';
-    if (quickVoice.active) {
-      stopQuickVoice();
-      if (target === 'dialog') return;
-    }
-    if (target === 'dialog' && !$('#quickInput')) return;
-    quickVoice.target = target;
+    if (quickVoice.active) { stopQuickVoice(); return; }
+    if (!$('#quickInput')) return;
+    quickVoice.target = 'dialog';
 
     if (window.AndroidBridge && typeof window.AndroidBridge.startVoice === 'function') {
       setQuickMicState(true);
@@ -1742,17 +1984,16 @@
     try {
       var rec = new SR();
       rec.lang = 'zh-CN';
-      rec.interimResults = target === 'dialog'; // 从按钮直接说时等最终结果一次填入
+      rec.interimResults = true;
       rec.maxAlternatives = 1;
       rec.continuous = false;
       quickVoice.rec = rec;
       setQuickMicState(true);
       rec.onresult = function (ev) {
+        if (quickVoice.rec !== rec) return;
         var s = '';
         for (var i = 0; i < ev.results.length; i++) s += ev.results[i][0].transcript;
-        if (quickVoice.rec !== rec) return;
-        if (target === 'button') handleVoiceText(s);
-        else applyVoiceText(s);
+        applyVoiceText(s);
       };
       rec.onerror = function (ev) {
         var code = ev && ev.error;
@@ -1849,51 +2090,65 @@
     if (!opts.fromVoice) { try { inp.focus(); } catch (e) {} }
   }
 
-  /* ---- 顶部「一句话」按钮：点按打开窗口，长按约 0.45 秒松手就直接语音识别 ---- */
+  /* ---- 顶部「一句话」按钮：点按打开窗口；长按直接进入微信式按住说话 ---- */
   (function () {
     var btn = $('#quickOpen');
     if (!btn) return;
-    var down = false, pid = null, sx = 0, sy = 0, timer = null, armed = false;
-    var suppressQuickClick = false;
-    function reset() {
-      down = false; pid = null; armed = false;
-      if (timer) { clearTimeout(timer); timer = null; }
-      btn.classList.remove('holding');
-      var lab = $('#quickOpenLabel');
-      if (lab && !quickVoice.active) lab.textContent = '一句话';
+    var pressTimer = null, suppressQuickClick = false, pointerDown = false, holdUsed = false;
+
+    function clearPressTimer() {
+      if (pressTimer) { clearTimeout(pressTimer); pressTimer = null; }
     }
+
     btn.addEventListener('pointerdown', function (e) {
       if (e.pointerType === 'mouse' && e.button !== 0) return;
-      down = true; pid = e.pointerId; sx = e.clientX; sy = e.clientY; armed = false;
-      try { btn.setPointerCapture(pid); } catch (err) {}
-      if (timer) clearTimeout(timer);
-      timer = setTimeout(function () {
-        timer = null;
-        if (!down) return;
-        armed = true;
-        btn.classList.add('holding');
-        var lab = $('#quickOpenLabel');
-        if (lab) lab.textContent = '松手说话';
-        try { if (navigator.vibrate) navigator.vibrate(12); } catch (err) {}
-      }, 450);
+      if (voiceHold.started) return;
+      pointerDown = true;
+      holdUsed = false;
+      voiceHold.pid = e.pointerId;
+      voiceHold.startY = e.clientY;
+      voiceHold.cancel = false;
+      try { btn.setPointerCapture(e.pointerId); } catch (err) {}
+      clearPressTimer();
+      pressTimer = setTimeout(function () {
+        pressTimer = null;
+        if (!pointerDown) return;
+        holdUsed = true;
+        startVoiceHold();
+      }, 200);
     });
+
     btn.addEventListener('pointermove', function (e) {
-      if (!down || e.pointerId !== pid) return;
-      if (Math.abs(e.clientX - sx) > 14 || Math.abs(e.clientY - sy) > 14) reset();
-    });
-    btn.addEventListener('pointercancel', reset);
-    btn.addEventListener('pointerup', function (e) {
-      if (!down || e.pointerId !== pid) return;
-      var held = armed;
-      reset();
-      if (held) {
-        suppressQuickClick = true;
-        setTimeout(function () { suppressQuickClick = false; }, 500);
-        startQuickVoice('button');
+      if (!voiceHold.started || voiceHold.processing || e.pointerId !== voiceHold.pid) return;
+      var shouldCancel = (voiceHold.startY - e.clientY) > 64;
+      if (shouldCancel !== voiceHold.cancel) {
+        voiceHold.cancel = shouldCancel;
+        setVoiceHudCancel(shouldCancel);
       }
     });
+
+    btn.addEventListener('pointerup', function (e) {
+      pointerDown = false;
+      clearPressTimer();
+      if (!holdUsed) return; // 短按：交给 click 打开弹窗
+      holdUsed = false;
+      suppressQuickClick = true;
+      setTimeout(function () { suppressQuickClick = false; }, 500);
+      if (!voiceHold.started || voiceHold.processing) return;
+      if (voiceHold.cancel) cancelVoiceHold();
+      else releaseVoiceHold();
+    });
+
+    btn.addEventListener('pointercancel', function (e) {
+      pointerDown = false;
+      clearPressTimer();
+      holdUsed = false;
+      if (voiceHold.started) cancelVoiceHold();
+    });
+
     btn.addEventListener('click', function (e) {
       if (suppressQuickClick) { suppressQuickClick = false; e.preventDefault(); return; }
+      if (voiceHold.started) return;
       openQuickDialog();
     });
     btn.addEventListener('contextmenu', function (e) { e.preventDefault(); });
