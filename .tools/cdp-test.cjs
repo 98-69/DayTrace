@@ -986,6 +986,106 @@ async function main() {
     snapTexts.indexOf('无时间待办') < 0 && snapTexts.indexOf('已完成待办') < 0 && snapTexts.indexOf('无时间日程') < 0 &&
     snap.ev && snap.ev.key === '2026-12-21' && snap.ev.start === '15:00' && snap.ev.end === '16:00' &&
     snap.td && snap.td.key === '2026-12-21' && snap.td.time === '17:40', snap);
+  // 14h. 灵动岛设置项：显示时长/提前提醒/大小/位置/三个开关/测试
+  await evalJS(`(function(){
+    window.__setCalls = [];
+    window.__testCalls = 0;
+    window.__testRes = 'ok';
+    window.AndroidBridge.setIslandSetting = function(k, v){
+      window.__setCalls.push(k + '=' + v);
+      var st = window.__island.state;
+      if (k === 'showSec') st.showSec = Number(v);
+      else if (k === 'aheadMin') st.aheadMin = Number(v);
+      else if (k === 'sizePct') st.sizePct = Number(v);
+      else if (k === 'offsetDp') st.offsetDp = Number(v);
+      else if (k === 'atStart') st.atStart = (v === '1' || v === true);
+      else if (k === 'vibrate') st.vibrate = (v === '1' || v === true);
+      else if (k === 'merge') st.merge = (v === '1' || v === true);
+      return String(v);
+    };
+    window.AndroidBridge.testIsland = function(){ window.__testCalls++; return window.__testRes; };
+    window.__island.state = { enabled: true, overlay: true, notif: true, running: true, pending: false, showSec: 15, aheadMin: 60, sizePct: 100, offsetDp: 4, atStart: true, vibrate: true, merge: true };
+    if (window.__onIslandChange) window.__onIslandChange();
+    return true;
+  })()`);
+  await sleep(100);
+  const isCfg0 = await evalJS(`(function(){
+    var segs = [...document.querySelectorAll('#islandAheadSeg .seg-btn')].map(function(b){ return b.dataset.min + ':' + b.classList.contains('active'); }).join(',');
+    return { show: document.querySelector('#islandShowSec').value, showVal: document.querySelector('#islandShowSecVal').textContent,
+             ahead: segs, size: document.querySelector('#islandSize').value, sizeVal: document.querySelector('#islandSizeVal').textContent,
+             off: document.querySelector('#islandOffset').value, offVal: document.querySelector('#islandOffsetVal').textContent,
+             atStart: document.querySelector('#rowAtStart').getAttribute('aria-checked'), vib: document.querySelector('#rowVibrate').getAttribute('aria-checked'),
+             merge: document.querySelector('#rowMerge').getAttribute('aria-checked'), hideOpts: document.querySelector('#islandOpts').classList.contains('hidden'),
+             testBtn: document.querySelector('#btnIslandTest').textContent, sub: document.querySelector('#islandSub').textContent };
+  })()`);
+  check('灵动岛设置项回显：时长 15 秒 / 提前 1 小时 / 大小 100% / 间距 4dp / 三开关开 / 测试按钮',
+    isCfg0.show === '15' && isCfg0.showVal === '15 秒' && isCfg0.ahead === '15:false,30:false,60:true,120:false' &&
+    isCfg0.size === '100' && isCfg0.sizeVal === '100%' && isCfg0.off === '4' && isCfg0.offVal === '4 dp' &&
+    isCfg0.atStart === 'true' && isCfg0.vib === 'true' && isCfg0.merge === 'true' && !isCfg0.hideOpts &&
+    isCfg0.testBtn.indexOf('15 秒') >= 0 && isCfg0.sub.indexOf('1 小时') >= 0, isCfg0);
+
+  await evalJS(`(function(){
+    var el = document.querySelector('#islandShowSec');
+    el.value = '30'; el.dispatchEvent(new Event('input', { bubbles: true })); el.dispatchEvent(new Event('change', { bubbles: true }));
+    return true;
+  })()`);
+  await sleep(80);
+  const isCfg1 = await evalJS(`(function(){
+    var c = window.__setCalls;
+    return { showVal: document.querySelector('#islandShowSecVal').textContent, testBtn: document.querySelector('#btnIslandTest').textContent,
+             call: c[c.length - 1], st: window.__island.state.showSec, sub: document.querySelector('#islandSub').textContent };
+  })()`);
+  check('显示时长滑到 30 秒：标签/测试按钮/状态副标题即时更新并写入原生', isCfg1.showVal === '30 秒' && isCfg1.testBtn.indexOf('30 秒') >= 0 && isCfg1.call === 'showSec=30' && isCfg1.st === 30 && isCfg1.sub.indexOf('30 秒') >= 0, isCfg1);
+
+  await evalJS(`(function(){ document.querySelector('#islandAheadSeg .seg-btn[data-min="120"]').click(); return true; })()`);
+  await sleep(80);
+  const isCfg2 = await evalJS(`(function(){
+    var c = window.__setCalls;
+    var active = [...document.querySelectorAll('#islandAheadSeg .seg-btn.active')].map(function(b){ return b.dataset.min; });
+    return { active: active.join(','), call: c[c.length - 1], st: window.__island.state.aheadMin, sub: document.querySelector('#islandSub').textContent };
+  })()`);
+  check('提前提醒点“2 小时”：高亮、写入原生并更新副标题', isCfg2.active === '120' && isCfg2.call === 'aheadMin=120' && isCfg2.st === 120 && isCfg2.sub.indexOf('2 小时') >= 0, isCfg2);
+
+  await evalJS(`(function(){
+    var sz = document.querySelector('#islandSize'); sz.value = '120'; sz.dispatchEvent(new Event('input', { bubbles: true })); sz.dispatchEvent(new Event('change', { bubbles: true }));
+    var of = document.querySelector('#islandOffset'); of.value = '20'; of.dispatchEvent(new Event('input', { bubbles: true })); of.dispatchEvent(new Event('change', { bubbles: true }));
+    return true;
+  })()`);
+  await sleep(80);
+  const isCfg3 = await evalJS(`(function(){
+    var c = window.__setCalls;
+    return { sizeVal: document.querySelector('#islandSizeVal').textContent, offVal: document.querySelector('#islandOffsetVal').textContent,
+             c1: c[c.length - 2], c2: c[c.length - 1], st: window.__island.state };
+  })()`);
+  check('胶囊大小 120% / 距状态栏 20dp：标签更新并写入原生', isCfg3.sizeVal === '120%' && isCfg3.offVal === '20 dp' && isCfg3.c1 === 'sizePct=120' && isCfg3.c2 === 'offsetDp=20' && isCfg3.st.sizePct === 120 && isCfg3.st.offsetDp === 20, isCfg3);
+
+  await evalJS(`(function(){
+    document.querySelector('#rowAtStart').click();
+    document.querySelector('#rowVibrate').click();
+    document.querySelector('#rowMerge').click();
+    return true;
+  })()`);
+  await sleep(100);
+  const isCfg4 = await evalJS(`(function(){
+    var c = window.__setCalls.slice(-3);
+    return { calls: c, atStart: document.querySelector('#rowAtStart').getAttribute('aria-checked'), vib: document.querySelector('#rowVibrate').getAttribute('aria-checked'),
+             merge: document.querySelector('#rowMerge').getAttribute('aria-checked'), st: window.__island.state };
+  })()`);
+  check('三个开关点一下取反：到点再弹/震动/合并关闭并写入原生', isCfg4.calls.join('|') === 'atStart=0|vibrate=0|merge=0' && isCfg4.atStart === 'false' && isCfg4.vib === 'false' && isCfg4.merge === 'false' && isCfg4.st.atStart === false && isCfg4.st.vibrate === false && isCfg4.st.merge === false, isCfg4);
+
+  await evalJS(`(function(){ document.querySelector('#btnIslandTest').click(); return true; })()`);
+  await sleep(80);
+  const isTest1 = await evalJS(`(function(){ return { calls: window.__testCalls, toast: document.querySelector('#toast').textContent }; })()`);
+  check('点“测试灵动岛”调原生 testIsland 并提示已发送', isTest1.calls === 1 && isTest1.toast.indexOf('已发送测试提醒') >= 0, isTest1);
+  await evalJS(`(function(){ window.__testRes = 'need_on'; document.querySelector('#btnIslandTest').click(); return true; })()`);
+  await sleep(60);
+  const isTest2 = await evalJS(`document.querySelector('#toast').textContent`);
+  check('测试时若开关没开：提示先打开开关', isTest2.indexOf('先打开') >= 0, isTest2);
+  await evalJS(`(function(){ window.__testRes = 'need_overlay'; document.querySelector('#btnIslandTest').click(); return true; })()`);
+  await sleep(60);
+  const isTest3 = await evalJS(`document.querySelector('#toast').textContent`);
+  check('测试时若缺悬浮窗权限：提示去授权', isTest3.indexOf('显示在其他应用上层') >= 0, isTest3);
+
 
   await evalJS(`(function(){
     var seg = document.querySelector('#typeSeg .seg-btn[data-type="todo"]');

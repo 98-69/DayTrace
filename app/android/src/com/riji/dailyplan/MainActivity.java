@@ -334,6 +334,68 @@ public class MainActivity extends Activity {
             return "on";
         }
 
+        @JavascriptInterface
+        public String setIslandSetting(String key, String value) {
+            try {
+                SharedPreferences sp = getSharedPreferences("riji_island", MODE_PRIVATE);
+                SharedPreferences.Editor ed = sp.edit();
+                String k = key == null ? "" : key;
+                String raw = value == null ? "" : value.trim();
+                if ("showSec".equals(k)) {
+                    int v = Math.max(5, Math.min(120, Integer.parseInt(raw)));
+                    ed.putInt("show_sec", v);
+                    value = String.valueOf(v);
+                } else if ("aheadMin".equals(k)) {
+                    int v = Integer.parseInt(raw);
+                    if (v != 15 && v != 30 && v != 60 && v != 120) return "";
+                    ed.putInt("ahead_min", v);
+                    value = String.valueOf(v);
+                } else if ("sizePct".equals(k)) {
+                    int v = Math.max(80, Math.min(150, Integer.parseInt(raw)));
+                    ed.putInt("size_pct", v);
+                    value = String.valueOf(v);
+                } else if ("offsetDp".equals(k)) {
+                    int v = Math.max(0, Math.min(60, Integer.parseInt(raw)));
+                    ed.putInt("offset_dp", v);
+                    value = String.valueOf(v);
+                } else if ("atStart".equals(k) || "vibrate".equals(k) || "merge".equals(k)) {
+                    boolean b = "1".equals(raw) || "true".equalsIgnoreCase(raw);
+                    if ("atStart".equals(k)) ed.putBoolean("at_start", b);
+                    else if ("vibrate".equals(k)) ed.putBoolean("vibrate", b);
+                    else ed.putBoolean("merge", b);
+                    value = b ? "1" : "0";
+                } else {
+                    return "";
+                }
+                ed.apply();
+                if (IslandService.running) {
+                    Intent svc = new Intent(MainActivity.this, IslandService.class);
+                    svc.setAction(IslandService.ACTION_REFRESH);
+                    startService(svc);
+                }
+                return value;
+            } catch (Exception e) {
+                return "";
+            }
+        }
+
+        /** 测试灵动岛：用示例内容按当前显示时长弹一次；返回 ok / need_on / need_overlay / pending / error */
+        @JavascriptInterface
+        public String testIsland() {
+            SharedPreferences sp = getSharedPreferences("riji_island", MODE_PRIVATE);
+            if (!sp.getBoolean("island_on", false)) return "need_on";
+            if (pendingIsland) return "pending";
+            if (!Settings.canDrawOverlays(MainActivity.this)) return "need_overlay";
+            try {
+                Intent svc = new Intent(MainActivity.this, IslandService.class);
+                svc.setAction(IslandService.ACTION_TEST);
+                startForegroundService(svc);
+                return "ok";
+            } catch (Exception e) {
+                return "error";
+            }
+        }
+
         /** 在系统浏览器里打开链接（用于下载新版 APK） */
         @JavascriptInterface
         public void openExternal(final String url) {
@@ -393,14 +455,29 @@ public class MainActivity extends Activity {
         callJs("window.__onIslandChange && window.__onIslandChange()");
     }
 
+    private int islandInt(SharedPreferences sp, String key, int def, int min, int max) {
+        int v = sp.getInt(key, def);
+        return Math.max(min, Math.min(max, v));
+    }
+
     private String islandStateJson() {
         SharedPreferences sp = getSharedPreferences("riji_island", MODE_PRIVATE);
         boolean enabled = sp.getBoolean("island_on", false);
         boolean overlay = Settings.canDrawOverlays(this);
         boolean notif = notificationPermissionGranted();
         boolean running = IslandService.running;
+        int showSec = islandInt(sp, "show_sec", 15, 5, 120);
+        int aheadMin = islandInt(sp, "ahead_min", 60, 5, 240);
+        int sizePct = islandInt(sp, "size_pct", 100, 80, 150);
+        int offsetDp = islandInt(sp, "offset_dp", 4, 0, 60);
+        boolean atStart = sp.getBoolean("at_start", true);
+        boolean vibrate = sp.getBoolean("vibrate", true);
+        boolean merge = sp.getBoolean("merge", true);
         return "{\"enabled\":" + enabled + ",\"overlay\":" + overlay + ",\"notif\":" + notif
-                + ",\"running\":" + running + ",\"pending\":" + pendingIsland + "}";
+                + ",\"running\":" + running + ",\"pending\":" + pendingIsland
+                + ",\"showSec\":" + showSec + ",\"aheadMin\":" + aheadMin
+                + ",\"sizePct\":" + sizePct + ",\"offsetDp\":" + offsetDp
+                + ",\"atStart\":" + atStart + ",\"vibrate\":" + vibrate + ",\"merge\":" + merge + "}";
     }
 
     @Override
