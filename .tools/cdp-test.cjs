@@ -494,7 +494,7 @@ async function main() {
   await evalJS(`(function(){ document.querySelector('#diaryExport').click(); return true; })()`);
   await sleep(200);
   const noDiaryExp = await evalJS(`(function(){ return { toast: document.querySelector('#toast').textContent, name: window.__capName, value: document.querySelector('#diaryText').value }; })()`);
-  check('没有日记的那天点导出：只提示，不下载', noDiaryExp.toast === '这一天没有可写进 txt 的文字、心情或天气（图片/音频不导出）' && noDiaryExp.name === '' && noDiaryExp.value === '', noDiaryExp);
+  check('没有日记的那天点导出：只提示，不下载', noDiaryExp.toast === '这一天没有可导出的文字、心情、天气或一句话' && noDiaryExp.name === '' && noDiaryExp.value === '', noDiaryExp);
   await evalJS(`(function(){ document.querySelector('#prevDay').click(); return true; })()`);
   await sleep(200);
 

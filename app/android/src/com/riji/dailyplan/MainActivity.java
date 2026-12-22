@@ -3,6 +3,7 @@ package com.riji.dailyplan;
 import android.Manifest;
 import android.app.Activity;
 import android.app.NotificationManager;
+import android.content.ComponentName;
 import android.content.ContentValues;
 import android.content.Intent;
 import android.content.SharedPreferences;
@@ -55,6 +56,8 @@ public class MainActivity extends Activity {
     private ValueCallback<Uri[]> filePathCallback;
     private volatile boolean pendingIsland = false;
     private SpeechRecognizer speechRecognizer;
+    private SpeechRecognizer clickRecognizer;
+    private boolean pendingVoiceClick = false;
 
     // 日记录音：安卓原生 MediaRecorder（WebView 里 getUserMedia 在 file:// 页面经常拿不到麦克风）
     private MediaRecorder nativeRecorder;
@@ -218,7 +221,21 @@ public class MainActivity extends Activity {
         }
         if (requestCode == REQ_AUDIO) {
             boolean granted = grantResults.length > 0 && grantResults[0] == PackageManager.PERMISSION_GRANTED;
-            Toast.makeText(this, granted ? "麦克风权限已允许，再按住说话" : "没有麦克风权限，无法语音输入", Toast.LENGTH_SHORT).show();
+            boolean wasClick = pendingVoiceClick;
+            pendingVoiceClick = false;
+            if (granted) {
+                if (wasClick) {
+                    runOnUiThread(new Runnable() {
+                        @Override
+                        public void run() { startClickSpeech(); }
+                    });
+                } else {
+                    Toast.makeText(this, "麦克风权限已允许，再按住说话", Toast.LENGTH_SHORT).show();
+                }
+            } else {
+                Toast.makeText(this, "没有麦克风权限，无法语音输入", Toast.LENGTH_SHORT).show();
+                if (wasClick) callJs("window.__onVoiceError && window.__onVoiceError('没有麦克风权限，没法语音输入')");
+            }
             return;
         }
         if (requestCode == REQ_MIC) {
@@ -442,7 +459,8 @@ public class MainActivity extends Activity {
                 });
                 return "need_permission";
             }
-            if (!SpeechRecognizer.isRecognitionAvailable(MainActivity.this)) return "no_service";
+            // 不依赖 isRecognitionAvailable()：小米等国产 ROM 上它会误报 false，
+            // 实际可通过系统配置的语音识别服务组件识别
             runOnUiThread(new Runnable() {
                 @Override
                 public void run() {
@@ -477,24 +495,42 @@ public class MainActivity extends Activity {
             });
         }
 
-        /** 调起系统语音识别（“一句话”里的麦克风）。没有可用识别服务时回调页面提示，改用键盘语音输入 */
+        /** 弹窗里的麦克风：点击用系统配置的语音识别服务（不依赖 Google，也不依赖系统语音界面） */
         @JavascriptInterface
         public boolean startVoice() {
+            if (Build.VERSION.SDK_INT >= 23
+                    && checkSelfPermission(Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
+                pendingVoiceClick = true;
+                runOnUiThread(new Runnable() {
+                    @Override
+                    public void run() {
+                        try {
+                            requestPermissions(new String[] { Manifest.permission.RECORD_AUDIO }, REQ_AUDIO);
+                        } catch (Exception e) {
+                            pendingVoiceClick = false;
+                            callJs("window.__onVoiceError && window.__onVoiceError('没有麦克风权限，没法语音输入')");
+                        }
+                    }
+                });
+                return true;
+            }
+            runOnUiThread(new Runnable() {
+                @Override
+                public void run() { startClickSpeech(); }
+            });
+            return true;
+        }
+
+        /** 再点一次麦克风 / 关掉弹窗：取消这次点击说话 */
+        @JavascriptInterface
+        public void cancelVoiceClick() {
             runOnUiThread(new Runnable() {
                 @Override
                 public void run() {
-                    try {
-                        Intent i = new Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH);
-                        i.putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM);
-                        i.putExtra(RecognizerIntent.EXTRA_LANGUAGE, "zh-CN");
-                        i.putExtra(RecognizerIntent.EXTRA_PROMPT, "说出你要记的事");
-                        startActivityForResult(i, REQ_VOICE);
-                    } catch (Exception e) {
-                        callJs("window.__onVoiceError && window.__onVoiceError('这台手机没有可用的语音识别，可以用键盘上的语音输入')");
-                    }
+                    pendingVoiceClick = false;
+                    cancelClickSpeech();
                 }
             });
-            return true;
         }
 
         /** 页面同步近期带时间的日程/待办快照，供灵动岛显示；快照从无到有会重新拉起已停止的服务 */
@@ -710,7 +746,46 @@ public class MainActivity extends Activity {
         }
     }
 
-    /* ---------------- 按住说话：SpeechRecognizer ---------------- */
+    /* ---------------- 语音识别：优先系统配置的语音服务（国产 ROM 的引擎不一定是 Google） ---------------- */
+
+    /** 读取系统设置的语音识别服务组件（如小米 com.xiaomi.mibrain.speech/.asr.AsrService） */
+    private ComponentName configuredVoiceService() {
+        try {
+            String flat = Settings.Secure.getString(getContentResolver(), "voice_recognition_service");
+            if (flat != null && flat.length() > 0) {
+                ComponentName cn = ComponentName.unflattenFromString(flat);
+                if (cn != null) return cn;
+            }
+        } catch (Exception e) {}
+        return null;
+    }
+
+    /** 创建识别器：指定系统配置的服务组件；没有配置时退回默认。不调用 isRecognitionAvailable()（小米等会误报 false） */
+    private SpeechRecognizer createVoiceRecognizer() {
+        ComponentName cn = configuredVoiceService();
+        if (cn != null) {
+            try { return SpeechRecognizer.createSpeechRecognizer(this, cn); } catch (Exception e) {}
+        }
+        return SpeechRecognizer.createSpeechRecognizer(this);
+    }
+
+    private Intent speechIntent() {
+        Intent intent = new Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH);
+        intent.putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM);
+        intent.putExtra(RecognizerIntent.EXTRA_LANGUAGE, "zh-CN");
+        intent.putExtra(RecognizerIntent.EXTRA_PARTIAL_RESULTS, true);
+        intent.putExtra(RecognizerIntent.EXTRA_MAX_RESULTS, 1);
+        return intent;
+    }
+
+    private String speechErrorMsg(int error) {
+        if (error == SpeechRecognizer.ERROR_NO_MATCH || error == SpeechRecognizer.ERROR_SPEECH_TIMEOUT) return "没听清，再说一次";
+        if (error == SpeechRecognizer.ERROR_AUDIO) return "没有录到声音，检查一下麦克风权限";
+        if (error == SpeechRecognizer.ERROR_NETWORK || error == SpeechRecognizer.ERROR_NETWORK_TIMEOUT) return "语音识别连不上网络，可以用键盘上的语音输入";
+        if (error == SpeechRecognizer.ERROR_INSUFFICIENT_PERMISSIONS) return "需要允许麦克风权限才能说话";
+        if (error == SpeechRecognizer.ERROR_RECOGNIZER_BUSY) return "语音识别正忙，稍后再试";
+        return "语音识别不可用，可以用键盘上的语音输入";
+    }
 
     private void cancelSpeechListening() {
         SpeechRecognizer sr = speechRecognizer;
@@ -722,10 +797,12 @@ public class MainActivity extends Activity {
         }
     }
 
+    /** 长按说话（按住期间识别，松手拿结果） */
     private void startSpeechListening() {
         cancelSpeechListening();
+        cancelClickSpeech();
         try {
-            final SpeechRecognizer sr = SpeechRecognizer.createSpeechRecognizer(this);
+            final SpeechRecognizer sr = createVoiceRecognizer();
             speechRecognizer = sr;
             sr.setRecognitionListener(new RecognitionListener() {
                 @Override public void onReadyForSpeech(Bundle params) {}
@@ -740,21 +817,7 @@ public class MainActivity extends Activity {
                         speechRecognizer = null;
                         try { sr.destroy(); } catch (Exception e) {}
                     }
-                    String msg;
-                    if (error == SpeechRecognizer.ERROR_NO_MATCH || error == SpeechRecognizer.ERROR_SPEECH_TIMEOUT) {
-                        msg = "没听清，再说一次";
-                    } else if (error == SpeechRecognizer.ERROR_AUDIO) {
-                        msg = "没有录到声音，检查一下麦克风权限";
-                    } else if (error == SpeechRecognizer.ERROR_NETWORK || error == SpeechRecognizer.ERROR_NETWORK_TIMEOUT) {
-                        msg = "语音识别连不上网络，可以用键盘上的语音输入";
-                    } else if (error == SpeechRecognizer.ERROR_INSUFFICIENT_PERMISSIONS) {
-                        msg = "需要允许麦克风权限才能说话";
-                    } else if (error == SpeechRecognizer.ERROR_RECOGNIZER_BUSY) {
-                        msg = "语音识别正忙，稍后再试";
-                    } else {
-                        msg = "语音识别失败，可以用键盘上的语音输入";
-                    }
-                    callJs("window.__onVoiceError && window.__onVoiceError(" + JSONObject.quote(msg) + ")");
+                    callJs("window.__onVoiceError && window.__onVoiceError(" + JSONObject.quote(speechErrorMsg(error)) + ")");
                 }
 
                 @Override
@@ -782,15 +845,91 @@ public class MainActivity extends Activity {
 
                 @Override public void onEvent(int eventType, Bundle params) {}
             });
-            Intent intent = new Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH);
-            intent.putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM);
-            intent.putExtra(RecognizerIntent.EXTRA_LANGUAGE, "zh-CN");
-            intent.putExtra(RecognizerIntent.EXTRA_PARTIAL_RESULTS, true);
-            intent.putExtra(RecognizerIntent.EXTRA_MAX_RESULTS, 1);
-            sr.startListening(intent);
+            sr.startListening(speechIntent());
         } catch (Exception e) {
             speechRecognizer = null;
             callJs("window.__onVoiceError && window.__onVoiceError('这台手机没有可用的语音识别，可以用键盘上的语音输入')");
+        }
+    }
+
+    private void cancelClickSpeech() {
+        SpeechRecognizer sr = clickRecognizer;
+        clickRecognizer = null;
+        if (sr != null) {
+            try { sr.setRecognitionListener(null); } catch (Exception e) {}
+            try { sr.cancel(); } catch (Exception e) {}
+            try { sr.destroy(); } catch (Exception e) {}
+        }
+    }
+
+    /** 弹窗麦克风点击说话：说完自动出结果；识别服务不可用时退回系统语音界面（如果有） */
+    private void startClickSpeech() {
+        cancelClickSpeech();
+        cancelSpeechListening();
+        try {
+            final SpeechRecognizer sr = createVoiceRecognizer();
+            clickRecognizer = sr;
+            sr.setRecognitionListener(new RecognitionListener() {
+                @Override public void onReadyForSpeech(Bundle params) {}
+                @Override public void onBeginningOfSpeech() {}
+                @Override public void onRmsChanged(float rmsdB) {}
+                @Override public void onBufferReceived(byte[] buffer) {}
+                @Override public void onEndOfSpeech() {}
+
+                @Override
+                public void onError(int error) {
+                    boolean current = clickRecognizer == sr;
+                    if (current) {
+                        clickRecognizer = null;
+                        try { sr.destroy(); } catch (Exception e) {}
+                    }
+                    if (!current) return;
+                    if ((error == SpeechRecognizer.ERROR_CLIENT || error == SpeechRecognizer.ERROR_RECOGNIZER_BUSY) && launchSystemSpeechActivity()) return;
+                    callJs("window.__onVoiceError && window.__onVoiceError(" + JSONObject.quote(speechErrorMsg(error)) + ")");
+                }
+
+                @Override
+                public void onResults(Bundle results) {
+                    if (clickRecognizer != sr) return;
+                    clickRecognizer = null;
+                    try { sr.destroy(); } catch (Exception e) {}
+                    ArrayList<String> list = results != null ? results.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION) : null;
+                    String said = (list != null && !list.isEmpty() && list.get(0) != null) ? list.get(0) : "";
+                    if (said.length() > 0) callJs("window.__onVoiceResult && window.__onVoiceResult(" + JSONObject.quote(said) + ")");
+                    else callJs("window.__onVoiceError && window.__onVoiceError('没听清，再说一次')");
+                }
+
+                @Override
+                public void onPartialResults(Bundle partialResults) {
+                    if (clickRecognizer != sr) return;
+                    ArrayList<String> list = partialResults != null ? partialResults.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION) : null;
+                    if (list != null && !list.isEmpty() && list.get(0) != null && list.get(0).length() > 0) {
+                        callJs("window.__onVoicePartial && window.__onVoicePartial(" + JSONObject.quote(list.get(0)) + ")");
+                    }
+                }
+
+                @Override public void onEvent(int eventType, Bundle params) {}
+            });
+            sr.startListening(speechIntent());
+        } catch (Exception e) {
+            clickRecognizer = null;
+            if (launchSystemSpeechActivity()) return;
+            callJs("window.__onVoiceError && window.__onVoiceError('这台手机没有可用的语音识别，可以用键盘上的语音输入')");
+        }
+    }
+
+    /** 退路：系统里若有 ACTION_RECOGNIZE_SPEECH 界面就打开它 */
+    private boolean launchSystemSpeechActivity() {
+        try {
+            Intent i = new Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH);
+            i.putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM);
+            i.putExtra(RecognizerIntent.EXTRA_LANGUAGE, "zh-CN");
+            i.putExtra(RecognizerIntent.EXTRA_PROMPT, "说出你要记的事");
+            if (i.resolveActivity(getPackageManager()) == null) return false;
+            startActivityForResult(i, REQ_VOICE);
+            return true;
+        } catch (Exception e) {
+            return false;
         }
     }
 
@@ -868,6 +1007,8 @@ public class MainActivity extends Activity {
     @Override
     protected void onDestroy() {
         cancelSpeechListening();
+        cancelClickSpeech();
+        pendingVoiceClick = false;
         releaseNativeRec(true, true);
         if (web != null) {
             web.removeJavascriptInterface("AndroidBridge");
