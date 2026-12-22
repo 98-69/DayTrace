@@ -350,9 +350,13 @@ public class MainActivity extends Activity {
                     if (v != 15 && v != 30 && v != 60 && v != 120) return "";
                     ed.putInt("ahead_min", v);
                     value = String.valueOf(v);
-                } else if ("sizePct".equals(k)) {
-                    int v = Math.max(80, Math.min(150, Integer.parseInt(raw)));
-                    ed.putInt("size_pct", v);
+                } else if ("widthDp".equals(k)) {
+                    int v = IslandService.clampWidthDp(Integer.parseInt(raw));
+                    ed.putInt("pill_w", v);
+                    value = String.valueOf(v);
+                } else if ("heightDp".equals(k)) {
+                    int v = IslandService.clampHeightDp(Integer.parseInt(raw));
+                    ed.putInt("pill_h", v);
                     value = String.valueOf(v);
                 } else if ("offsetDp".equals(k)) {
                     int v = Math.max(0, Math.min(60, Integer.parseInt(raw)));
@@ -376,6 +380,23 @@ public class MainActivity extends Activity {
                 return value;
             } catch (Exception e) {
                 return "";
+            }
+        }
+
+        /** 进入屏幕上自由拖动缩放模式：展示预览胶囊 + 右下角圆点 + 「完成」按钮；返回 ok / need_on / need_overlay / pending / error */
+        @JavascriptInterface
+        public String startIslandResize() {
+            SharedPreferences sp = getSharedPreferences("riji_island", MODE_PRIVATE);
+            if (!sp.getBoolean("island_on", false)) return "need_on";
+            if (pendingIsland) return "pending";
+            if (!Settings.canDrawOverlays(MainActivity.this)) return "need_overlay";
+            try {
+                Intent svc = new Intent(MainActivity.this, IslandService.class);
+                svc.setAction(IslandService.ACTION_RESIZE);
+                startForegroundService(svc);
+                return "ok";
+            } catch (Exception e) {
+                return "error";
             }
         }
 
@@ -468,7 +489,8 @@ public class MainActivity extends Activity {
         boolean running = IslandService.running;
         int showSec = islandInt(sp, "show_sec", 15, 5, 120);
         int aheadMin = islandInt(sp, "ahead_min", 60, 5, 240);
-        int sizePct = islandInt(sp, "size_pct", 100, 80, 150);
+        int widthDp = IslandService.pillWidthDp(sp);
+        int heightDp = IslandService.pillHeightDp(sp);
         int offsetDp = islandInt(sp, "offset_dp", 4, 0, 60);
         boolean atStart = sp.getBoolean("at_start", true);
         boolean vibrate = sp.getBoolean("vibrate", true);
@@ -476,8 +498,9 @@ public class MainActivity extends Activity {
         return "{\"enabled\":" + enabled + ",\"overlay\":" + overlay + ",\"notif\":" + notif
                 + ",\"running\":" + running + ",\"pending\":" + pendingIsland
                 + ",\"showSec\":" + showSec + ",\"aheadMin\":" + aheadMin
-                + ",\"sizePct\":" + sizePct + ",\"offsetDp\":" + offsetDp
-                + ",\"atStart\":" + atStart + ",\"vibrate\":" + vibrate + ",\"merge\":" + merge + "}";
+                + ",\"widthDp\":" + widthDp + ",\"heightDp\":" + heightDp + ",\"offsetDp\":" + offsetDp
+                + ",\"atStart\":" + atStart + ",\"vibrate\":" + vibrate + ",\"merge\":" + merge
+                + ",\"adjusting\":" + IslandService.adjusting + "}";
     }
 
     @Override

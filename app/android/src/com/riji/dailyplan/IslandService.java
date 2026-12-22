@@ -8,7 +8,9 @@ import android.app.Service;
 import android.content.Intent;
 import android.content.SharedPreferences;
 import android.content.pm.ServiceInfo;
+import android.graphics.Canvas;
 import android.graphics.Color;
+import android.graphics.Paint;
 import android.graphics.PixelFormat;
 import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
@@ -24,10 +26,13 @@ import android.provider.Settings;
 import android.text.TextUtils;
 import android.util.TypedValue;
 import android.view.Gravity;
+import android.view.MotionEvent;
 import android.view.View;
 import android.view.WindowManager;
+import android.widget.FrameLayout;
 import android.widget.LinearLayout;
 import android.widget.TextView;
+import android.widget.Toast;
 
 import org.json.JSONArray;
 import org.json.JSONObject;
@@ -52,7 +57,8 @@ import java.util.Set;
  *  - 每次只显示「显示时长」（5–120 秒，默认 15）然后自动收起；
  *  - 可选“到点再弹一次”（开始时刻 5 分钟内补弹一次，内容为“开始了/到点了”）；
  *  - 可选“多个事项合并一条”（同一批要弹的事项合成“组会 等 2 项”）；
- *  - 可选震动、胶囊大小（80–150%）、距状态栏间距（0–60dp）；
+ *  - 可选震动、距状态栏间距（0–60dp）；
+ *  - 胶囊大小完全自由：宽 96–560dp、高 24–120dp，可用设置页滑块，也可在屏幕上拖动右下角圆点像窗口一样缩放；
  *  - 没有待触发事项时服务自动停止，前台通知一起消失；页面新增事项时再拉起。
  * 数据来自页面通过 AndroidBridge.setIslandData() 写进 SharedPreferences 的快照。
  */
@@ -61,7 +67,16 @@ public class IslandService extends Service {
     public static final String ACTION_REFRESH = "com.riji.dailyplan.ISLAND_REFRESH";
     public static final String ACTION_STOP = "com.riji.dailyplan.ISLAND_STOP";
     public static final String ACTION_TEST = "com.riji.dailyplan.ISLAND_TEST";
+    public static final String ACTION_RESIZE = "com.riji.dailyplan.ISLAND_RESIZE";
     public static volatile boolean running = false;
+    public static volatile boolean adjusting = false;
+
+    public static final int MIN_W_DP = 96;
+    public static final int MAX_W_DP = 560;
+    public static final int DEFAULT_W_DP = 260;
+    public static final int MIN_H_DP = 24;
+    public static final int MAX_H_DP = 120;
+    public static final int DEFAULT_H_DP = 44;
 
     private static final String PREFS = "riji_island";
     private static final String CH_SERVICE = "riji_island_service_v2";
@@ -71,16 +86,27 @@ public class IslandService extends Service {
     private static final int ID_ISLAND = 1001;
 
     private static final long START_GRACE = 5 * 60 * 1000L; // “到点再弹一次”的 5 分钟宽限窗口
+    private static final long ADJUST_IDLE_MS = 90 * 1000L;  // 拖动缩放模式：90 秒没碰自动结束
 
     private final Handler handler = new Handler(Looper.getMainLooper());
     private SharedPreferences prefs;
     private WindowManager wm;
-    private LinearLayout pill;
+    private LinearLayout pill;     // 悬浮窗根容器（竖向：胶囊 + 调整模式的「完成」按钮）
+    private FrameLayout pillWrap;  // 固定宽高的胶囊外框
+    private LinearLayout capsule;  // 胶囊本体
+    private View dotView;
+    private View handle;           // 右下角拖动缩放的圆点（仅调整模式显示）
+    private TextView doneChip;     // 「完成」按钮（仅调整模式显示）
     private TextView tvTime, tvTitle, tvSub;
     private boolean overlayShown = false;
     private String lastOverlaySig = "";
     private String lastNotifSig = "";
     private String lastCfg = "";
+
+    private int curWdp = DEFAULT_W_DP;
+    private int curHdp = DEFAULT_H_DP;
+    private long adjustUntil = 0;
+    private boolean dragging = false;
 
     private String activeKey = "";
     private Item activeItem = null;
@@ -127,11 +153,37 @@ public class IslandService extends Service {
         }
     }
 
+    /* ---------------- 胶囊宽高（自由缩放） ---------------- */
+
+    public static int clampWidthDp(int v) {
+        return Math.max(MIN_W_DP, Math.min(MAX_W_DP, v));
+    }
+
+    public static int clampHeightDp(int v) {
+        return Math.max(MIN_H_DP, Math.min(MAX_H_DP, v));
+    }
+
+    /** 当前宽度（dp）。没单独设过就按 v0.1.14 的 size_pct 折算默认值 */
+    public static int pillWidthDp(SharedPreferences sp) {
+        if (sp.contains("pill_w")) return clampWidthDp(sp.getInt("pill_w", DEFAULT_W_DP));
+        int pct = Math.max(80, Math.min(150, sp.getInt("size_pct", 100)));
+        return clampWidthDp(Math.round(DEFAULT_W_DP * pct / 100f));
+    }
+
+    /** 当前高度（dp）。没单独设过就按 v0.1.14 的 size_pct 折算默认值 */
+    public static int pillHeightDp(SharedPreferences sp) {
+        if (sp.contains("pill_h")) return clampHeightDp(sp.getInt("pill_h", DEFAULT_H_DP));
+        int pct = Math.max(80, Math.min(150, sp.getInt("size_pct", 100)));
+        return clampHeightDp(Math.round(DEFAULT_H_DP * pct / 100f));
+    }
+
     @Override
     public void onCreate() {
         super.onCreate();
         prefs = getSharedPreferences(PREFS, MODE_PRIVATE);
         wm = (WindowManager) getSystemService(WINDOW_SERVICE);
+        adjusting = false;
+        prefs.edit().putBoolean("island_adjusting", false).apply();
         ensureChannels();
         Set<String> saved = prefs.getStringSet("island_fired", null);
         if (saved != null) fired.addAll(saved);
@@ -160,7 +212,11 @@ public class IslandService extends Service {
         }
         running = true;
         handler.removeCallbacks(ticker);
-        if (ACTION_TEST.equals(action)) startTest();
+        if (ACTION_TEST.equals(action)) {
+            startTest();
+        } else if (ACTION_RESIZE.equals(action)) {
+            startAdjust();
+        }
         refreshNow();
         handler.postDelayed(ticker, 1000);
         return START_STICKY;
@@ -169,6 +225,10 @@ public class IslandService extends Service {
     @Override
     public void onDestroy() {
         running = false;
+        if (adjusting) {
+            adjusting = false;
+            prefs.edit().putBoolean("island_adjusting", false).apply();
+        }
         handler.removeCallbacks(ticker);
         removeOverlay();
         cancelIslandNotification();
@@ -245,7 +305,7 @@ public class IslandService extends Service {
 
     /* ---------------- 悬浮岛 ---------------- */
 
-    private int dp(int v) {
+    private int dp(float v) {
         return Math.round(v * getResources().getDisplayMetrics().density);
     }
 
@@ -268,69 +328,154 @@ public class IslandService extends Service {
         }
     }
 
-    private float cfgScale() {
-        return cfgInt("size_pct", 100, 80, 150) / 100f;
-    }
-
     private void ensureOverlay() {
         if (pill != null) return;
         if (!Settings.canDrawOverlays(this)) return;
         try {
-            float sc = cfgScale();
-            LinearLayout row = new LinearLayout(this);
-            row.setOrientation(LinearLayout.HORIZONTAL);
-            row.setGravity(Gravity.CENTER_VERTICAL);
-            GradientDrawable bg = new GradientDrawable();
-            bg.setShape(GradientDrawable.RECTANGLE);
-            bg.setCornerRadius(dp(Math.round(22 * sc)));
-            bg.setColor(Color.parseColor("#F20C0C10"));
-            bg.setStroke(dp(1), Color.parseColor("#40FFFFFF"));
-            row.setBackground(bg);
-            row.setPadding(dp(Math.round(16 * sc)), dp(Math.round(2 * sc)), dp(Math.round(16 * sc)), dp(Math.round(2 * sc)));
-            row.setMinimumHeight(dp(Math.round(44 * sc)));
+            LinearLayout root = new LinearLayout(this);
+            root.setOrientation(LinearLayout.VERTICAL);
+            root.setGravity(Gravity.CENTER_HORIZONTAL);
 
-            View dot = new View(this);
-            LinearLayout.LayoutParams dlp = new LinearLayout.LayoutParams(dp(Math.round(8 * sc)), dp(Math.round(8 * sc)));
-            dlp.rightMargin = dp(Math.round(8 * sc));
-            dot.setLayoutParams(dlp);
+            FrameLayout wrap = new FrameLayout(this);
+
+            final LinearLayout cap = new LinearLayout(this);
+            cap.setOrientation(LinearLayout.HORIZONTAL);
+            cap.setGravity(Gravity.CENTER_VERTICAL);
+            cap.setClickable(true);
+            cap.setOnClickListener(new View.OnClickListener() {
+                @Override
+                public void onClick(View v) {
+                    if (adjusting) finishAdjust(true);
+                    else openMain();
+                }
+            });
+
+            dotView = new View(this);
             GradientDrawable dotBg = new GradientDrawable();
             dotBg.setShape(GradientDrawable.OVAL);
             dotBg.setColor(Color.parseColor("#FF8A6B"));
-            dot.setBackground(dotBg);
-            row.addView(dot);
+            dotView.setBackground(dotBg);
+            cap.addView(dotView);
 
             tvTime = new TextView(this);
             tvTime.setTextColor(Color.WHITE);
-            tvTime.setTextSize(TypedValue.COMPLEX_UNIT_SP, 15f * sc);
             tvTime.setTypeface(Typeface.DEFAULT_BOLD);
             tvTime.setSingleLine(true);
-            tvTime.setPadding(0, 0, dp(Math.round(8 * sc)), 0);
-            row.addView(tvTime);
+            cap.addView(tvTime);
 
             tvTitle = new TextView(this);
             tvTitle.setTextColor(Color.WHITE);
-            tvTitle.setTextSize(TypedValue.COMPLEX_UNIT_SP, 15f * sc);
             tvTitle.setSingleLine(true);
             tvTitle.setEllipsize(TextUtils.TruncateAt.END);
-            tvTitle.setMaxWidth(dp(Math.round(140 * sc)));
-            row.addView(tvTitle);
+            tvTitle.setLayoutParams(new LinearLayout.LayoutParams(
+                    0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
+            cap.addView(tvTitle);
 
             tvSub = new TextView(this);
             tvSub.setTextColor(Color.parseColor("#FFD7CC"));
-            tvSub.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12.5f * sc);
             tvSub.setSingleLine(true);
-            LinearLayout.LayoutParams slp = new LinearLayout.LayoutParams(
-                    LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT);
-            slp.leftMargin = dp(Math.round(10 * sc));
-            tvSub.setLayoutParams(slp);
-            row.addView(tvSub);
+            tvSub.setEllipsize(TextUtils.TruncateAt.END);
+            tvSub.setLayoutParams(new LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT));
+            cap.addView(tvSub);
 
-            row.setOnClickListener(new View.OnClickListener() {
+            wrap.addView(cap, new FrameLayout.LayoutParams(
+                    FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT));
+
+            // 右下角的缩放圆点：像窗口右下角一样按住拖动，宽高一起变
+            View grip = new View(this) {
                 @Override
-                public void onClick(View v) {
-                    openMain();
+                protected void onDraw(Canvas canvas) {
+                    super.onDraw(canvas);
+                    Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
+                    p.setColor(Color.WHITE);
+                    p.setStyle(Paint.Style.STROKE);
+                    p.setStrokeWidth(dp(1.6f));
+                    p.setStrokeCap(Paint.Cap.ROUND);
+                    float w = getWidth(), h = getHeight();
+                    float x1 = w * 0.30f, y1 = h * 0.70f, x2 = w * 0.70f, y2 = h * 0.30f;
+                    canvas.drawLine(x1, y1, x2, y2, p);
+                    float a = dp(4.5f);
+                    canvas.drawLine(x2, y2, x2 - a, y2, p);
+                    canvas.drawLine(x2, y2, x2, y2 + a, p);
+                    canvas.drawLine(x1, y1, x1 + a, y1, p);
+                    canvas.drawLine(x1, y1, x1, y1 - a, p);
+                }
+            };
+            GradientDrawable hb = new GradientDrawable();
+            hb.setShape(GradientDrawable.OVAL);
+            hb.setColor(Color.parseColor("#E6C0533A"));
+            hb.setStroke(dp(1), Color.parseColor("#CCFFFFFF"));
+            grip.setBackground(hb);
+            FrameLayout.LayoutParams glp = new FrameLayout.LayoutParams(dp(26), dp(26), Gravity.BOTTOM | Gravity.END);
+            glp.setMargins(0, 0, dp(1), dp(1));
+            grip.setLayoutParams(glp);
+            grip.setVisibility(View.GONE);
+            grip.setOnTouchListener(new View.OnTouchListener() {
+                float downRawX, downRawY;
+                int startW, startH;
+
+                @Override
+                public boolean onTouch(View v, MotionEvent e) {
+                    switch (e.getActionMasked()) {
+                        case MotionEvent.ACTION_DOWN:
+                            dragging = true;
+                            adjustUntil = System.currentTimeMillis() + ADJUST_IDLE_MS;
+                            downRawX = e.getRawX();
+                            downRawY = e.getRawY();
+                            startW = curWdp;
+                            startH = curHdp;
+                            return true;
+                        case MotionEvent.ACTION_MOVE: {
+                            float density = getResources().getDisplayMetrics().density;
+                            int nw = clampWidthDp(Math.round(startW + (e.getRawX() - downRawX) / density));
+                            int nh = clampHeightDp(Math.round(startH + (e.getRawY() - downRawY) / density));
+                            if (nw != curWdp || nh != curHdp) {
+                                applyGeometry(nw, nh);
+                                adjustUntil = System.currentTimeMillis() + ADJUST_IDLE_MS;
+                            }
+                            return true;
+                        }
+                        case MotionEvent.ACTION_UP:
+                        case MotionEvent.ACTION_CANCEL:
+                            dragging = false;
+                            prefs.edit().putInt("pill_w", curWdp).putInt("pill_h", curHdp).apply();
+                            adjustUntil = System.currentTimeMillis() + ADJUST_IDLE_MS;
+                            Toast.makeText(IslandService.this,
+                                    "灵动岛大小：" + curWdp + " × " + curHdp + " dp", Toast.LENGTH_SHORT).show();
+                            return true;
+                    }
+                    return false;
                 }
             });
+            wrap.addView(grip);
+            handle = grip;
+
+            TextView done = new TextView(this);
+            done.setText("完成");
+            done.setTextColor(Color.WHITE);
+            done.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12.5f);
+            done.setPadding(dp(16), dp(5), dp(16), dp(5));
+            GradientDrawable db = new GradientDrawable();
+            db.setShape(GradientDrawable.RECTANGLE);
+            db.setCornerRadius(dp(14));
+            db.setColor(Color.parseColor("#C0533A"));
+            done.setBackground(db);
+            LinearLayout.LayoutParams dlp = new LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+            dlp.topMargin = dp(8);
+            done.setLayoutParams(dlp);
+            done.setVisibility(View.GONE);
+            done.setOnClickListener(new View.OnClickListener() {
+                @Override
+                public void onClick(View v) {
+                    finishAdjust(true);
+                }
+            });
+            doneChip = done;
+
+            root.addView(wrap);
+            root.addView(done);
 
             WindowManager.LayoutParams lp = new WindowManager.LayoutParams(
                     WindowManager.LayoutParams.WRAP_CONTENT,
@@ -343,14 +488,73 @@ public class IslandService extends Service {
             lp.gravity = Gravity.TOP | Gravity.CENTER_HORIZONTAL;
             // 状态栏下方居中；间距可在设置里 0–60dp 微调
             lp.y = statusBarHeight() + dp(cfgInt("offset_dp", 4, 0, 60));
-            row.setVisibility(View.GONE);
-            wm.addView(row, lp);
-            pill = row;
+            root.setVisibility(View.GONE);
+            wm.addView(root, lp);
+            pill = root;
+            pillWrap = wrap;
+            capsule = cap;
             overlayShown = false;
             lastOverlaySig = "";
+            applyGeometry(pillWidthDp(prefs), pillHeightDp(prefs));
+            setAdjustUiVisible(adjusting);
         } catch (Exception e) {
             pill = null;
+            pillWrap = null;
+            capsule = null;
         }
+    }
+
+    private void setAdjustUiVisible(boolean on) {
+        if (handle != null) handle.setVisibility(on ? View.VISIBLE : View.GONE);
+        if (doneChip != null) doneChip.setVisibility(on ? View.VISIBLE : View.GONE);
+    }
+
+    /** 按自由宽高（dp）更新胶囊尺寸、字体、圆角与内边距；高度为 44dp 时就是原来的标准样式 */
+    private void applyGeometry(int wdp, int hdp) {
+        curWdp = clampWidthDp(wdp);
+        curHdp = clampHeightDp(hdp);
+        if (pillWrap == null || capsule == null || tvTime == null || tvTitle == null || tvSub == null) return;
+        int wPx = dp(curWdp), hPx = dp(curHdp);
+
+        LinearLayout.LayoutParams wlp = (LinearLayout.LayoutParams) pillWrap.getLayoutParams();
+        if (wlp == null) wlp = new LinearLayout.LayoutParams(wPx, hPx);
+        wlp.width = wPx;
+        wlp.height = hPx;
+        wlp.gravity = Gravity.CENTER_HORIZONTAL;
+        pillWrap.setLayoutParams(wlp);
+
+        float sc = curHdp / (float) DEFAULT_H_DP;
+        int padH = dp(16f * sc);
+        capsule.setPadding(padH, 0, padH, 0);
+        GradientDrawable bg = new GradientDrawable();
+        bg.setShape(GradientDrawable.RECTANGLE);
+        bg.setCornerRadius(hPx / 2f);
+        bg.setColor(Color.parseColor("#F20C0C10"));
+        bg.setStroke(dp(1), Color.parseColor("#40FFFFFF"));
+        capsule.setBackground(bg);
+
+        if (dotView != null) {
+            LinearLayout.LayoutParams dlp = (LinearLayout.LayoutParams) dotView.getLayoutParams();
+            if (dlp == null) dlp = new LinearLayout.LayoutParams(dp(8f * sc), dp(8f * sc));
+            dlp.width = dp(8f * sc);
+            dlp.height = dp(8f * sc);
+            dlp.rightMargin = dp(8f * sc);
+            dotView.setLayoutParams(dlp);
+        }
+
+        tvTime.setTextSize(TypedValue.COMPLEX_UNIT_SP, 15f * sc);
+        tvTime.setPadding(0, 0, dp(8f * sc), 0);
+        tvTitle.setTextSize(TypedValue.COMPLEX_UNIT_SP, 15f * sc);
+        tvSub.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12.5f * sc);
+        LinearLayout.LayoutParams slp = (LinearLayout.LayoutParams) tvSub.getLayoutParams();
+        if (slp == null) slp = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+        slp.leftMargin = dp(10f * sc);
+        tvSub.setLayoutParams(slp);
+        tvSub.setMaxWidth(Math.max(dp(30), Math.round(wPx * 0.42f)));
+
+        pillWrap.requestLayout();
+        capsule.requestLayout();
     }
 
     private void removeOverlay() {
@@ -361,6 +565,14 @@ public class IslandService extends Service {
             }
         }
         pill = null;
+        pillWrap = null;
+        capsule = null;
+        dotView = null;
+        handle = null;
+        doneChip = null;
+        tvTime = null;
+        tvTitle = null;
+        tvSub = null;
         overlayShown = false;
         lastOverlaySig = "";
     }
@@ -374,9 +586,53 @@ public class IslandService extends Service {
         }
     }
 
+    /* ---------------- 拖动缩放模式 ---------------- */
+
+    private void startAdjust() {
+        if (!Settings.canDrawOverlays(this)) return;
+        adjusting = true;
+        dragging = false;
+        long now = System.currentTimeMillis();
+        adjustUntil = now + ADJUST_IDLE_MS;
+        curWdp = pillWidthDp(prefs);
+        curHdp = pillHeightDp(prefs);
+        prefs.edit().putBoolean("island_adjusting", true).apply();
+        activeItem = null;
+        activeKey = "";
+        activeUntil = 0;
+        lastOverlaySig = "";
+        lastNotifSig = "";
+        cancelIslandNotification();
+        lastCfg = "";
+        Toast.makeText(this, "拖动右下角圆点自由缩放，点「完成」保存", Toast.LENGTH_LONG).show();
+    }
+
+    private void finishAdjust(boolean announce) {
+        if (!adjusting) return;
+        adjusting = false;
+        dragging = false;
+        SharedPreferences.Editor ed = prefs.edit();
+        if (curWdp > 0 && curHdp > 0) {
+            ed.putInt("pill_w", curWdp);
+            ed.putInt("pill_h", curHdp);
+        }
+        ed.putBoolean("island_adjusting", false).apply();
+        removeOverlay();
+        hideOverlayAndNotification();
+        activeItem = null;
+        activeKey = "";
+        activeUntil = 0;
+        lastCfg = "";
+        lastOverlaySig = "";
+        if (announce) {
+            Toast.makeText(this, "已保存灵动岛大小：" + curWdp + " × " + curHdp + " dp", Toast.LENGTH_SHORT).show();
+        }
+    }
+
     /* ---------------- 每秒刷新 ---------------- */
 
     private void startTest() {
+        if (adjusting) finishAdjust(false);
         long now = System.currentTimeMillis();
         activeItem = new Item("15:00", "测试提醒", "还有 58 分钟");
         activeKey = "__test__";
@@ -386,9 +642,15 @@ public class IslandService extends Service {
         vibrateOnce();
     }
 
+    private String cfgString() {
+        int off = cfgInt("offset_dp", 4, 0, 60);
+        if (adjusting) return "A|" + off;
+        return pillWidthDp(prefs) + "|" + pillHeightDp(prefs) + "|" + off;
+    }
+
     private void refreshNow() {
-        // 胶囊大小 / 距状态栏 变化时重建悬浮胶囊，让调整立即生效
-        String cfg = cfgInt("size_pct", 100, 80, 150) + "|" + cfgInt("offset_dp", 4, 0, 60);
+        // 宽高 / 距状态栏 / 调整模式 变化时重建悬浮窗
+        String cfg = cfgString();
         if (!cfg.equals(lastCfg)) {
             lastCfg = cfg;
             removeOverlay();
@@ -398,11 +660,36 @@ public class IslandService extends Service {
         boolean canOverlay = Settings.canDrawOverlays(this);
         if (!canOverlay) {
             removeOverlay();
+            if (adjusting) {
+                adjusting = false;
+                dragging = false;
+                prefs.edit().putBoolean("island_adjusting", false).apply();
+            }
         } else if (pill == null) {
             ensureOverlay();
         }
 
         long now = System.currentTimeMillis();
+
+        // 拖动缩放模式：只显示预览 + 缩放圆点 + 「完成」，不跑正常提醒
+        if (adjusting) {
+            if (!dragging && now >= adjustUntil) {
+                finishAdjust(true);
+                return;
+            }
+            if (pill == null) return;
+            tvTime.setText("15:00");
+            tvTitle.setText("组会");
+            tvSub.setText("还有 12 分钟");
+            applyGeometry(curWdp, curHdp);
+            setAdjustUiVisible(true);
+            if (pillWrap != null) pillWrap.setVisibility(View.VISIBLE);
+            if (pill.getVisibility() != View.VISIBLE) pill.setVisibility(View.VISIBLE);
+            overlayShown = true;
+            lastOverlaySig = "adjust";
+            return;
+        }
+
         boolean atStart = prefs.getBoolean("at_start", true);
         List<Candidate> cands = loadCandidates(atStart);
 
@@ -484,6 +771,8 @@ public class IslandService extends Service {
         }
 
         if (pill != null) {
+            setAdjustUiVisible(false);
+            if (pillWrap != null) pillWrap.setVisibility(View.VISIBLE);
             String sig = activeItem.time + "|" + activeItem.title + "|" + activeItem.sub;
             if (!sig.equals(lastOverlaySig) || !overlayShown) {
                 tvTime.setText(activeItem.time);
