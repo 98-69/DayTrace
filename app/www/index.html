@@ -914,7 +914,7 @@
       <input type="file" id="fileInput" class="hidden" multiple accept=".txt,.json,text/plain,application/json">
       <input type="file" id="moodPicInput" class="hidden" accept="image/png,image/jpeg,image/webp,image/gif">
       <button class="danger-link" id="btnClear" type="button">清空所有数据</button>
-      <p class="ver">日迹 · v0.1.22 · 本机版</p>
+      <p class="ver">日迹 · v0.1.23 · 本机版</p>
     </section>
   </main>
 
@@ -3714,6 +3714,8 @@
   function onMoodPointerDown(e) {
     if (!moodPick.open) return;
     if (e.pointerType === 'mouse' && e.button !== 0) return;
+    // 点在「换图 / 恢复默认」等按钮上：交给按钮自己的 click，不启动转盘拖拽，也不抢指针（否则 click 会被吞掉）
+    if (e.target && e.target.closest && e.target.closest('button, a, input, textarea, select, label')) return;
     if (e.cancelable) e.preventDefault();
     if (moodPick.raf) { cancelAnimationFrame(moodPick.raf); moodPick.raf = 0; }
     moodPick.dragging = true;
