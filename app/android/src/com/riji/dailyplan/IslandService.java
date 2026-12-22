@@ -17,13 +17,16 @@ import android.graphics.PixelFormat;
 import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
 import android.graphics.drawable.Icon;
+import android.media.AudioAttributes;
 import android.os.Build;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.IBinder;
 import android.os.Looper;
+import android.os.VibrationAttributes;
 import android.os.VibrationEffect;
 import android.os.Vibrator;
+import android.os.VibratorManager;
 import android.provider.Settings;
 import android.text.TextUtils;
 import android.util.TypedValue;
@@ -353,12 +356,39 @@ public class IslandService extends Service {
     private void vibrateOnce() {
         if (!prefs.getBoolean("vibrate", true)) return;
         try {
-            Vibrator v = (Vibrator) getSystemService(VIBRATOR_SERVICE);
-            if (v == null) return;
-            if (Build.VERSION.SDK_INT >= 26) {
-                v.vibrate(VibrationEffect.createOneShot(25, VibrationEffect.DEFAULT_AMPLITUDE));
+            Vibrator v;
+            if (Build.VERSION.SDK_INT >= 31) {
+                // Android 12+：通过 VibratorManager 取默认振动器
+                VibratorManager vm = (VibratorManager) getSystemService(Context.VIBRATOR_MANAGER_SERVICE);
+                v = vm != null ? vm.getDefaultVibrator() : null;
             } else {
-                v.vibrate(25);
+                v = (Vibrator) getSystemService(VIBRATOR_SERVICE);
+            }
+            if (v == null || !v.hasVibrator()) return;
+            long ms = 60L;
+            int amp = 255;
+            if (Build.VERSION.SDK_INT >= 33) {
+                // 闹钟唤醒时应用在后台，必须带 USAGE_ALARM 才会被系统放行；
+                // 只传 effect 的旧写法在后台会被静默丢弃，这就是之前不震的原因之一
+                VibrationEffect effect = VibrationEffect.createOneShot(ms, amp);
+                try {
+                    v.vibrate(effect, VibrationAttributes.createForUsage(VibrationAttributes.USAGE_ALARM));
+                } catch (Exception ex) {
+                    v.vibrate(effect);
+                }
+            } else if (Build.VERSION.SDK_INT >= 26) {
+                VibrationEffect effect = VibrationEffect.createOneShot(ms, amp);
+                AudioAttributes attrs = new AudioAttributes.Builder()
+                        .setUsage(AudioAttributes.USAGE_ALARM)
+                        .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
+                        .build();
+                try {
+                    v.vibrate(effect, attrs);
+                } catch (Exception ex) {
+                    v.vibrate(effect);
+                }
+            } else {
+                v.vibrate(ms);
             }
         } catch (Exception e) {
         }
@@ -559,9 +589,11 @@ public class IslandService extends Service {
         wlp.gravity = Gravity.CENTER_HORIZONTAL;
         pillWrap.setLayoutParams(wlp);
 
-        float sc = curHdp / (float) DEFAULT_H_DP;
+        // 字号主要跟高度放大，但不能超过宽度能容纳的上限（否则 288×74 这类“偏窄偏高”的胶囊里
+        // 时间和标题会被撑到放不下）；宽度约 180dp 时允许 1 倍字号
+        float sc = Math.min(curHdp / (float) DEFAULT_H_DP, Math.max(0.55f, curWdp / 180f));
         // 内边距随宽度收窄，避免窄胶囊里被两侧 padding 占掉太多空间
-        int padH = dp(Math.round(16f * sc * Math.min(1f, curWdp / 220f)));
+        int padH = dp(Math.round(16f * Math.min(sc, curWdp / 220f)));
         capsule.setPadding(padH, 0, padH, 0);
         GradientDrawable bg = new GradientDrawable();
         bg.setShape(GradientDrawable.RECTANGLE);
@@ -586,9 +618,6 @@ public class IslandService extends Service {
         tvTime.setEllipsize(TextUtils.TruncateAt.END);
         tvTitle.setTextSize(TypedValue.COMPLEX_UNIT_SP, 15f * sc);
         tvSub.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12.5f * sc);
-        // 窄胶囊直接隐藏副文案（“还有 X 分钟”），保证时间 + 标题至少能显示
-        boolean showSub = curWdp >= 150;
-        tvSub.setVisibility(showSub ? View.VISIBLE : View.GONE);
         LinearLayout.LayoutParams slp = (LinearLayout.LayoutParams) tvSub.getLayoutParams();
         if (slp == null) slp = new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT);
@@ -596,8 +625,48 @@ public class IslandService extends Service {
         tvSub.setLayoutParams(slp);
         tvSub.setMaxWidth(Math.max(dp(30), Math.round(wPx * 0.42f)));
 
+        // 按实际文字宽度决定是否显示副文案（“还有 X 分钟”），给标题留出空间
+        fitContent();
         pillWrap.requestLayout();
         capsule.requestLayout();
+    }
+
+    /** 宽度不够时自动隐藏副文案，保证“时间 + 标题”至少能显示；空间富余时再把副文案放回来 */
+    private void fitContent() {
+        if (capsule == null || tvTime == null || tvTitle == null || tvSub == null) return;
+        int wPx = dp(curWdp);
+        int used = capsule.getPaddingLeft() + capsule.getPaddingRight();
+
+        if (dotView != null) {
+            LinearLayout.LayoutParams dlp = (LinearLayout.LayoutParams) dotView.getLayoutParams();
+            if (dlp != null) used += dlp.width + dlp.rightMargin;
+        }
+
+        CharSequence timeCs = tvTime.getText();
+        float timeW = timeCs == null ? 0 : tvTime.getPaint().measureText(timeCs.toString());
+        timeW = Math.min(timeW, tvTime.getMaxWidth());
+        used += Math.round(timeW) + tvTime.getPaddingRight();
+
+        CharSequence titleCs = tvTitle.getText();
+        String titleStr = titleCs == null ? "" : titleCs.toString();
+        float titleFull = tvTitle.getPaint().measureText(titleStr);
+        // 短标题希望完整显示；长标题至少保证约 3 个字的位置，剩下的用省略号
+        float minTitle = titleStr.length() == 0 ? 0 : Math.min(titleFull, tvTitle.getTextSize() * 3f);
+
+        CharSequence subCs = tvSub.getText();
+        String subStr = subCs == null ? "" : subCs.toString();
+        boolean hasSub = subStr.length() > 0;
+        float subNeeded = 0;
+        if (hasSub) {
+            LinearLayout.LayoutParams slp = (LinearLayout.LayoutParams) tvSub.getLayoutParams();
+            int leftMargin = slp != null ? slp.leftMargin : 0;
+            float subW = Math.min(tvSub.getPaint().measureText(subStr), tvSub.getMaxWidth());
+            subNeeded = subW + leftMargin;
+        }
+
+        float remain = wPx - used;
+        boolean showSub = hasSub && (remain - subNeeded >= minTitle);
+        tvSub.setVisibility(showSub ? View.VISIBLE : View.GONE);
     }
 
     private void removeOverlay() {
@@ -820,6 +889,7 @@ public class IslandService extends Service {
                 tvTime.setText(activeItem.time);
                 tvTitle.setText(activeItem.title);
                 tvSub.setText(activeItem.sub);
+                fitContent();
                 pill.setVisibility(View.VISIBLE);
                 overlayShown = true;
                 lastOverlaySig = sig;
