@@ -902,6 +902,52 @@
   .wall-add b { font-size: 21px; font-weight: 400; line-height: 1; }
   .wall-add:active { background: rgba(0, 0, 0, 0.03); }
   .wall-tip { margin: 10px 2px 0; font-size: 11.5px; line-height: 1.65; color: var(--ink3); }
+  /* ---------- 我的：个人卡片 + 图标网格 + 子页 ---------- */
+  .mine-hero {
+    display: flex; align-items: center; gap: 12px; margin-top: 10px; padding: 14px 16px;
+    background: linear-gradient(135deg, #FFFDF9 0%, #FBF2E6 100%);
+    border: 1px solid var(--line2); border-radius: 18px; box-shadow: 0 6px 20px rgba(80, 55, 30, 0.05);
+  }
+  .mine-avatar { flex: none; width: 50px; height: 50px; border-radius: 50%; overflow: hidden; display: flex; align-items: center; justify-content: center; background: #F7E4DC; }
+  .mine-avatar svg { width: 50px; height: 50px; display: block; }
+  .mine-avatar.sm { width: 42px; height: 42px; }
+  .mine-avatar.sm svg { width: 42px; height: 42px; }
+  .mine-hero-main { flex: 1; min-width: 0; }
+  .mine-hero-main b { display: block; font-family: var(--serif); font-size: 19px; font-weight: 600; letter-spacing: 1px; color: var(--ink); }
+  .mine-hero-main small { display: block; margin-top: 2px; font-size: 12px; color: var(--ink3); letter-spacing: 0.2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .mine-hero-tag { flex: none; font-size: 11px; color: var(--accent-deep); background: var(--accent-soft); border-radius: 999px; padding: 4px 9px; letter-spacing: 0.5px; }
+  .mine-grid-card {
+    margin-top: 12px; padding: 14px 8px 8px; background: var(--card); border: 1px solid var(--line2);
+    border-radius: 18px; box-shadow: 0 6px 20px rgba(80, 55, 30, 0.04);
+  }
+  .mine-grid { display: grid; grid-template-columns: repeat(4, 1fr); row-gap: 15px; column-gap: 4px; padding: 2px 4px 10px; }
+  .mine-tile {
+    display: flex; flex-direction: column; align-items: center; gap: 7px; padding: 4px 0 2px; border-radius: 14px;
+    color: var(--ink2); text-decoration: none; transition: transform 0.12s ease;
+  }
+  .mine-tile:active { transform: scale(0.94); }
+  .mine-tile:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  .mine-ic { width: 46px; height: 46px; border-radius: 15px; display: flex; align-items: center; justify-content: center; transition: transform 0.15s ease; }
+  .mine-tile:active .mine-ic { transform: scale(0.96); }
+  .mine-ic svg { width: 24px; height: 24px; display: block; }
+  .mine-ic.acc { background: #F9E6DE; color: #B4503A; }
+  .mine-ic.tea { background: #DDEBE7; color: #356F68; }
+  .mine-ic.sun { background: #F8EDD6; color: #A6762B; }
+  .mine-ic.plum { background: #EEE7F3; color: #755A8C; }
+  .mine-ic.rose { background: #F8E4E6; color: #B45760; }
+  .mine-ic.gry { background: #F0EAE1; color: #7A6D60; }
+  .mine-label { font-size: 12.5px; letter-spacing: 0.3px; line-height: 1.3; white-space: nowrap; }
+  .mine-tile.danger .mine-label { color: #B45760; }
+  .mine-tip { margin: 12px 4px 0; text-align: center; font-size: 11.5px; color: var(--ink3); letter-spacing: 0.2px; }
+  .mine-detail-head { display: flex; align-items: center; gap: 8px; padding: 2px 0 10px; }
+  .mine-detail-head .data-title { flex: 1; text-align: center; margin: 0; }
+  .mine-detail-sp { flex: none; width: 36px; }
+  .mine-detail .card { margin-top: 8px; }
+  .mine-pane-note { margin: 10px 4px 0; font-size: 12.5px; line-height: 1.75; color: var(--ink3); letter-spacing: 0.1px; }
+  .mine-about { padding: 4px 0 16px; }
+  .mine-about-head { display: flex; align-items: center; gap: 12px; padding: 12px 16px 4px; }
+  .mine-about .mine-pane-note { padding: 0 16px; margin-top: 10px; }
+  .mine-about .ver { margin-top: 14px; }
 </style>
 </head>
 <body>
@@ -1015,133 +1061,217 @@
       </div>
     </section>
 
-    <!-- ============ 设置 ============ -->
+    <!-- ============ 我的 ============ -->
     <section class="view" id="view-data">
-      <div class="brand-row" style="padding-bottom:2px;">
-        <h1 class="data-title">设置</h1>
-      </div>
-      <div class="stats">
-        <div class="stat"><b id="stNotes">0</b><span>条日程</span></div>
-        <div class="stat"><b id="stDiary">0</b><span>篇日记</span></div>
-        <div class="stat"><b id="stDays">0</b><span>天有记录</span></div>
-      </div>
-      <div class="card hidden" id="islandCard">
-        <button class="row-btn" id="btnIsland" type="button" role="switch" aria-checked="false">
-          <span class="row-ic acc">
-            <svg class="ic" viewBox="0 0 24 24"><rect x="4" y="6" width="16" height="7" rx="3.5" fill="none" stroke="currentColor" stroke-width="1.7"/><path d="M8 16.5h8M10 19.5h4" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>
-          </span>
-          <span class="row-main"><b>日程/待办灵动岛</b><small id="islandSub">开启后在事项开始前 1 小时弹出，只显示 15 秒</small></span>
-          <span class="switch" id="islandSwitch" aria-hidden="true"></span>
-        </button>
-        <div class="island-opts" id="islandOpts">
-          <div class="opt-row">
-            <span class="opt-label">显示时长</span>
-            <span class="opt-slider"><input type="range" class="opt-range" id="islandShowSec" min="5" max="120" step="5" value="15" aria-label="灵动岛显示时长（秒）"></span>
-            <b class="opt-val" id="islandShowSecVal">15 秒</b>
-          </div>
-          <div class="opt-row">
-            <span class="opt-label">提前提醒</span>
-            <div class="seg opt-seg" id="islandAheadSeg">
-              <button class="seg-btn" type="button" data-min="15">15 分</button>
-              <button class="seg-btn" type="button" data-min="30">30 分</button>
-              <button class="seg-btn active" type="button" data-min="60">1 小时</button>
-              <button class="seg-btn" type="button" data-min="120">2 小时</button>
-            </div>
-          </div>
-          <div class="opt-row">
-            <span class="opt-label">稍后提醒</span>
-            <div class="seg opt-seg" id="islandSnoozeSeg">
-              <button class="seg-btn" type="button" data-min="5">5 分</button>
-              <button class="seg-btn active" type="button" data-min="10">10 分</button>
-              <button class="seg-btn" type="button" data-min="15">15 分</button>
-              <button class="seg-btn" type="button" data-min="30">30 分</button>
-            </div>
-          </div>
-          <div class="opt-row">
-            <span class="opt-label">胶囊宽度</span>
-            <span class="opt-slider"><input type="range" class="opt-range" id="islandWidth" min="240" max="480" step="5" value="330" aria-label="灵动岛卡片宽度（dp）"></span>
-            <b class="opt-val" id="islandWidthVal">330 dp</b>
-          </div>
-          <div class="opt-row">
-            <span class="opt-label">胶囊高度</span>
-            <span class="opt-slider"><input type="range" class="opt-range" id="islandHeight" min="76" max="150" step="2" value="100" aria-label="灵动岛卡片高度（dp）"></span>
-            <b class="opt-val" id="islandHeightVal">100 dp</b>
-          </div>
-          <button class="island-free" id="btnIslandResize" type="button">在屏幕上拖动缩放</button>
-          <div class="opt-row">
-            <span class="opt-label">距状态栏</span>
-            <span class="opt-slider"><input type="range" class="opt-range" id="islandOffset" min="0" max="60" step="2" value="4" aria-label="灵动岛与状态栏的间距（dp）"></span>
-            <b class="opt-val" id="islandOffsetVal">4 dp</b>
-          </div>
-          <button class="opt-row opt-toggle" id="rowAtStart" type="button" role="switch" aria-checked="true">
-            <span class="opt-label">到点再弹一次</span>
-            <span class="switch sm on" id="swAtStart" aria-hidden="true"></span>
-          </button>
-          <button class="opt-row opt-toggle" id="rowVibrate" type="button" role="switch" aria-checked="true">
-            <span class="opt-label">弹出时震动一下</span>
-            <span class="switch sm on" id="swVibrate" aria-hidden="true"></span>
-          </button>
-          <button class="opt-row opt-toggle" id="rowMerge" type="button" role="switch" aria-checked="true">
-            <span class="opt-label">多个事项合并一条</span>
-            <span class="switch sm on" id="swMerge" aria-hidden="true"></span>
-          </button>
-          <button class="island-test" id="btnIslandTest" type="button">测试灵动岛（示例，弹 15 秒）</button>
-          <p class="opt-tip">滑块先按住约半秒（会轻轻震一下）再左右拖动，避免上下滑动页面时误改。「在屏幕上拖动缩放」会在屏幕顶部显示卡片预览，拖右下角圆点随意改宽高，点「完成」保存。测试会按当前设置弹一条示例提醒，到点自动收起；弹出时点「稍后提醒」会按上面选的时长再弹一次。</p>
+      <div id="mineHome">
+        <div class="brand-row" style="padding-bottom:2px;">
+          <h1 class="data-title">我的</h1>
         </div>
+        <div class="mine-hero">
+          <span class="mine-avatar" aria-hidden="true"><svg viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="24" fill="#F7E4DC"/><g fill="none" stroke="#4A3A2E" stroke-width="1.9" stroke-linejoin="round" stroke-linecap="round"><path d="M15.5 15.5C9.5 13 5.2 18.6 6.6 25.2 7.6 29.8 12 30.8 14 26.4 15.4 23.2 16 18.8 15.5 15.5Z" fill="#F4E2CE"/><path d="M32.5 15.5C38.5 13 42.8 18.6 41.4 25.2 40.4 29.8 36 30.8 34 26.4 32.6 23.2 32 18.8 32.5 15.5Z" fill="#F4E2CE"/><circle cx="24" cy="24.5" r="11.8" fill="#FFFDF8"/><path d="M19.6 15.6Q20.4 12 22.9 13.8Q24 11 25.7 13.4Q27.8 11.7 28.4 15.8" fill="#FFFDF8"/><circle cx="19.7" cy="23.6" r="1.3" fill="#4A3A2E" stroke="none"/><circle cx="28.3" cy="23.6" r="1.3" fill="#4A3A2E" stroke="none"/><ellipse cx="24" cy="27.2" rx="1.55" ry="1.15" fill="#5C4335" stroke="none"/><path d="M24 28.4Q21.9 30.8 20 28.8M24 28.4Q26.1 30.8 28 28.8" stroke-width="1.4"/><ellipse cx="16.9" cy="27.6" rx="2.2" ry="1.2" fill="#F29B8E" opacity=".45" stroke="none"/><ellipse cx="31.1" cy="27.6" rx="2.2" ry="1.2" fill="#F29B8E" opacity=".45" stroke="none"/></g></svg></span>
+          <div class="mine-hero-main">
+            <b>日迹</b>
+            <small>只存在这台设备里的日程与日记</small>
+          </div>
+          <span class="mine-hero-tag">本机版</span>
+        </div>
+        <div class="stats">
+          <div class="stat"><b id="stNotes">0</b><span>条日程</span></div>
+          <div class="stat"><b id="stDiary">0</b><span>篇日记</span></div>
+          <div class="stat"><b id="stDays">0</b><span>天有记录</span></div>
+        </div>
+        <div class="mine-grid-card">
+          <div class="mine-grid">
+            <button class="mine-tile hidden" id="tileIsland" type="button" data-pane="island" aria-label="灵动岛设置">
+              <span class="mine-ic acc"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="6" width="16" height="7" rx="3.5" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M8 16.5h8M10 19.5h4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></span>
+              <span class="mine-label">灵动岛</span>
+            </button>
+            <button class="mine-tile" id="tileExport" type="button" data-pane="export" aria-label="导出日记">
+              <span class="mine-ic tea"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11m0 0 4.2-4.2M12 15l-4.2-4.2M5 19.5h14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+              <span class="mine-label">导出日记</span>
+            </button>
+            <button class="mine-tile" id="tileImport" type="button" data-pane="import" aria-label="导入日记">
+              <span class="mine-ic sun"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V4m0 0L7.8 8.2M12 4l4.2 4.2M5 19.5h14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+              <span class="mine-label">导入日记</span>
+            </button>
+            <button class="mine-tile" id="tileUpdate" type="button" data-pane="update" aria-label="检查更新">
+              <span class="mine-ic plum"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2.3 6.3M20 5v6h-6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+              <span class="mine-label">检查更新</span>
+            </button>
+          </div>
+        </div>
+        <div class="mine-grid-card">
+          <div class="mine-grid">
+            <a class="mine-tile hidden" id="rowApk" href="download/riji.apk" download aria-label="下载安卓安装包">
+              <span class="mine-ic tea"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6.5" y="3" width="11" height="18" rx="2.6" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M12 7.5v6m0 0 2.2-2.2M12 13.5l-2.2-2.2M9.8 18h4.4" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+              <span class="mine-label">安装包</span>
+            </a>
+            <button class="mine-tile" id="tileAbout" type="button" data-pane="about" aria-label="关于日迹">
+              <span class="mine-ic gry"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M12 11v5.2" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/><circle cx="12" cy="7.9" r="1.05" fill="currentColor"/></svg></span>
+              <span class="mine-label">关于</span>
+            </button>
+            <button class="mine-tile danger" id="btnClear" type="button" aria-label="清空所有数据">
+              <span class="mine-ic rose"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 7h14M9.5 7V5.2c0-.6.5-1.1 1.1-1.1h2.8c.6 0 1.1.5 1.1 1.1V7M7 7l.8 11.2c.1.9.9 1.6 1.8 1.6h4.8c.9 0 1.7-.7 1.8-1.6L17 7M10.2 10.6v5.4M13.8 10.6v5.4" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+              <span class="mine-label">清空数据</span>
+            </button>
+          </div>
+        </div>
+        <p class="mine-tip">点图标进入具体设置 · 数据只存在本机，记得常导出 txt 备份</p>
       </div>
-      <div class="card">
-        <button class="row-btn" id="btnExport" type="button">
-          <span class="row-ic acc">
-            <svg class="ic" viewBox="0 0 24 24"><path d="M12 4v11m0 0 4.2-4.2M12 15l-4.2-4.2M5 19.5h14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
-          </span>
-          <span class="row-main"><b>导出日记（按天）</b><small>每天一个 txt 文件，只导出日记，不再带待办和日程</small></span>
-          <span class="row-arrow">
-            <svg class="ic" viewBox="0 0 24 24"><path d="m9.5 6 6 6-6 6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
-          </span>
-        </button>
-        <button class="row-btn" id="btnImportFile" type="button">
-          <span class="row-ic tea">
-            <svg class="ic" viewBox="0 0 24 24"><path d="M12 15V4m0 0L7.8 8.2M12 4l4.2 4.2M5 19.5h14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
-          </span>
-          <span class="row-main"><b>从导出文件导入</b><small>把导出的日记 txt 搬回来，可一次选多个；旧版 json 备份也能导入</small></span>
-          <span class="row-arrow">
-            <svg class="ic" viewBox="0 0 24 24"><path d="m9.5 6 6 6-6 6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
-          </span>
-        </button>
-        <button class="row-btn" id="btnImportPaste" type="button">
-          <span class="row-ic gry">
-            <svg class="ic" viewBox="0 0 24 24"><rect x="6" y="4.5" width="12" height="16" rx="2.2" fill="none" stroke="currentColor" stroke-width="1.7"/><path d="M9.5 9.5h5m-5 3.5h5m-5 3.5h3" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>
-          </span>
-          <span class="row-main"><b>粘贴文本导入</b><small>文件选不了时的备用办法：把导出的内容整段粘进来</small></span>
-          <span class="row-arrow">
-            <svg class="ic" viewBox="0 0 24 24"><path d="m9.5 6 6 6-6 6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
-          </span>
-        </button>
-        <a class="row-btn hidden" id="rowApk" href="download/riji.apk" download>
-          <span class="row-ic acc">
-            <svg class="ic" viewBox="0 0 24 24"><path d="M12 4v11m0 0 4.2-4.2M12 15l-4.2-4.2M5 19.5h14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
-          </span>
-          <span class="row-main"><b>下载安卓安装包</b><small>把日迹装到这台安卓手机上（APK，约 100 KB）</small></span>
-          <span class="row-arrow">
-            <svg class="ic" viewBox="0 0 24 24"><path d="m9.5 6 6 6-6 6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
-          </span>
-        </a>
-      </div>
-      <div class="card">
-        <button class="row-btn" id="btnUpdate" type="button">
-          <span class="row-ic tea">
-            <svg class="ic" viewBox="0 0 24 24"><path d="M20 11a8 8 0 1 0-2.3 6.3M20 5v6h-6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
-          </span>
-          <span class="row-main"><b>检查更新</b><small id="updateSub">看看线上有没有新版本</small></span>
-          <span class="row-arrow">
-            <svg class="ic" viewBox="0 0 24 24"><path d="m9.5 6 6 6-6 6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
-          </span>
-        </button>
+
+      <div class="mine-detail hidden" id="mineDetail">
+        <div class="mine-detail-head">
+          <button class="icon-btn" id="mineBack" type="button" aria-label="返回我的">
+            <svg class="ic" viewBox="0 0 24 24"><path d="m14.5 6-6 6 6 6" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          </button>
+          <h1 class="data-title" id="mineDetailTitle">灵动岛</h1>
+          <span class="mine-detail-sp"></span>
+        </div>
+
+        <!-- 灵动岛 -->
+        <div class="mine-pane hidden" id="pane-island">
+          <div class="card hidden" id="islandCard">
+            <button class="row-btn" id="btnIsland" type="button" role="switch" aria-checked="false">
+              <span class="row-ic acc">
+                <svg class="ic" viewBox="0 0 24 24"><rect x="4" y="6" width="16" height="7" rx="3.5" fill="none" stroke="currentColor" stroke-width="1.7"/><path d="M8 16.5h8M10 19.5h4" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>
+              </span>
+              <span class="row-main"><b>日程/待办灵动岛</b><small id="islandSub">开启后在事项开始前 1 小时弹出，只显示 15 秒</small></span>
+              <span class="switch" id="islandSwitch" aria-hidden="true"></span>
+            </button>
+            <div class="island-opts" id="islandOpts">
+              <div class="opt-row">
+                <span class="opt-label">显示时长</span>
+                <span class="opt-slider"><input type="range" class="opt-range" id="islandShowSec" min="5" max="120" step="5" value="15" aria-label="灵动岛显示时长（秒）"></span>
+                <b class="opt-val" id="islandShowSecVal">15 秒</b>
+              </div>
+              <div class="opt-row">
+                <span class="opt-label">提前提醒</span>
+                <div class="seg opt-seg" id="islandAheadSeg">
+                  <button class="seg-btn" type="button" data-min="15">15 分</button>
+                  <button class="seg-btn" type="button" data-min="30">30 分</button>
+                  <button class="seg-btn active" type="button" data-min="60">1 小时</button>
+                  <button class="seg-btn" type="button" data-min="120">2 小时</button>
+                </div>
+              </div>
+              <div class="opt-row">
+                <span class="opt-label">稍后提醒</span>
+                <div class="seg opt-seg" id="islandSnoozeSeg">
+                  <button class="seg-btn" type="button" data-min="5">5 分</button>
+                  <button class="seg-btn active" type="button" data-min="10">10 分</button>
+                  <button class="seg-btn" type="button" data-min="15">15 分</button>
+                  <button class="seg-btn" type="button" data-min="30">30 分</button>
+                </div>
+              </div>
+              <div class="opt-row">
+                <span class="opt-label">胶囊宽度</span>
+                <span class="opt-slider"><input type="range" class="opt-range" id="islandWidth" min="240" max="480" step="5" value="330" aria-label="灵动岛卡片宽度（dp）"></span>
+                <b class="opt-val" id="islandWidthVal">330 dp</b>
+              </div>
+              <div class="opt-row">
+                <span class="opt-label">胶囊高度</span>
+                <span class="opt-slider"><input type="range" class="opt-range" id="islandHeight" min="76" max="150" step="2" value="100" aria-label="灵动岛卡片高度（dp）"></span>
+                <b class="opt-val" id="islandHeightVal">100 dp</b>
+              </div>
+              <button class="island-free" id="btnIslandResize" type="button">在屏幕上拖动缩放</button>
+              <div class="opt-row">
+                <span class="opt-label">距状态栏</span>
+                <span class="opt-slider"><input type="range" class="opt-range" id="islandOffset" min="0" max="60" step="2" value="4" aria-label="灵动岛与状态栏的间距（dp）"></span>
+                <b class="opt-val" id="islandOffsetVal">4 dp</b>
+              </div>
+              <button class="opt-row opt-toggle" id="rowAtStart" type="button" role="switch" aria-checked="true">
+                <span class="opt-label">到点再弹一次</span>
+                <span class="switch sm on" id="swAtStart" aria-hidden="true"></span>
+              </button>
+              <button class="opt-row opt-toggle" id="rowVibrate" type="button" role="switch" aria-checked="true">
+                <span class="opt-label">弹出时震动一下</span>
+                <span class="switch sm on" id="swVibrate" aria-hidden="true"></span>
+              </button>
+              <button class="opt-row opt-toggle" id="rowMerge" type="button" role="switch" aria-checked="true">
+                <span class="opt-label">多个事项合并一条</span>
+                <span class="switch sm on" id="swMerge" aria-hidden="true"></span>
+              </button>
+              <button class="island-test" id="btnIslandTest" type="button">测试灵动岛（示例，弹 15 秒）</button>
+              <p class="opt-tip">滑块先按住约半秒（会轻轻震一下）再左右拖动，避免上下滑动页面时误改。「在屏幕上拖动缩放」会在屏幕顶部显示卡片预览，拖右下角圆点随意改宽高，点「完成」保存。测试会按当前设置弹一条示例提醒，到点自动收起；弹出时点「稍后提醒」会按上面选的时长再弹一次。</p>
+            </div>
+          </div>
+        </div>
+
+        <!-- 导出日记 -->
+        <div class="mine-pane hidden" id="pane-export">
+          <div class="card">
+            <button class="row-btn" id="btnExport" type="button">
+              <span class="row-ic acc">
+                <svg class="ic" viewBox="0 0 24 24"><path d="M12 4v11m0 0 4.2-4.2M12 15l-4.2-4.2M5 19.5h14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+              </span>
+              <span class="row-main"><b>导出日记（按天）</b><small>每天一个 txt 文件，只导出日记，不再带待办和日程</small></span>
+              <span class="row-arrow">
+                <svg class="ic" viewBox="0 0 24 24"><path d="m9.5 6 6 6-6 6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+              </span>
+            </button>
+          </div>
+          <p class="mine-pane-note">点开后会列出所有写过日记的日子，点哪天就导出哪天的 txt（含心情、天气和正文）。图片、音频和自定义壁纸只存在本机，不随 txt 导出。</p>
+        </div>
+
+        <!-- 导入日记 -->
+        <div class="mine-pane hidden" id="pane-import">
+          <div class="card">
+            <button class="row-btn" id="btnImportFile" type="button">
+              <span class="row-ic tea">
+                <svg class="ic" viewBox="0 0 24 24"><path d="M12 15V4m0 0L7.8 8.2M12 4l4.2 4.2M5 19.5h14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+              </span>
+              <span class="row-main"><b>从导出文件导入</b><small>把导出的日记 txt 搬回来，可一次选多个；旧版 json 备份也能导入</small></span>
+              <span class="row-arrow">
+                <svg class="ic" viewBox="0 0 24 24"><path d="m9.5 6 6 6-6 6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+              </span>
+            </button>
+            <button class="row-btn" id="btnImportPaste" type="button">
+              <span class="row-ic gry">
+                <svg class="ic" viewBox="0 0 24 24"><rect x="6" y="4.5" width="12" height="16" rx="2.2" fill="none" stroke="currentColor" stroke-width="1.7"/><path d="M9.5 9.5h5m-5 3.5h5m-5 3.5h3" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>
+              </span>
+              <span class="row-main"><b>粘贴文本导入</b><small>文件选不了时的备用办法：把导出的内容整段粘进来</small></span>
+              <span class="row-arrow">
+                <svg class="ic" viewBox="0 0 24 24"><path d="m9.5 6 6 6-6 6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+              </span>
+            </button>
+          </div>
+          <p class="mine-pane-note">按天日记导入是「合并」：只更新文件里那几天，不动其他日期的日记和日程；旧版 json 备份会整机覆盖。导入带天气/心情的 txt 时会一起还原。</p>
+        </div>
+
+        <!-- 检查更新 -->
+        <div class="mine-pane hidden" id="pane-update">
+          <div class="card">
+            <button class="row-btn" id="btnUpdate" type="button">
+              <span class="row-ic tea">
+                <svg class="ic" viewBox="0 0 24 24"><path d="M20 11a8 8 0 1 0-2.3 6.3M20 5v6h-6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+              </span>
+              <span class="row-main"><b>检查更新</b><small id="updateSub">看看线上有没有新版本</small></span>
+              <span class="row-arrow">
+                <svg class="ic" viewBox="0 0 24 24"><path d="m9.5 6 6 6-6 6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+              </span>
+            </button>
+          </div>
+          <p class="mine-pane-note">检查更新只会读取线上版本号，不会发送你的日记或设置；有新版本时可以快捷去下载。本地文件版没法检查，线上网页版和 APK 可以。</p>
+        </div>
+
+        <!-- 关于 -->
+        <div class="mine-pane hidden" id="pane-about">
+          <div class="card mine-about">
+            <div class="mine-about-head">
+              <span class="mine-avatar sm" aria-hidden="true"><svg viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="24" fill="#F7E4DC"/><g fill="none" stroke="#4A3A2E" stroke-width="1.9" stroke-linejoin="round" stroke-linecap="round"><path d="M15.5 15.5C9.5 13 5.2 18.6 6.6 25.2 7.6 29.8 12 30.8 14 26.4 15.4 23.2 16 18.8 15.5 15.5Z" fill="#F4E2CE"/><path d="M32.5 15.5C38.5 13 42.8 18.6 41.4 25.2 40.4 29.8 36 30.8 34 26.4 32.6 23.2 32 18.8 32.5 15.5Z" fill="#F4E2CE"/><circle cx="24" cy="24.5" r="11.8" fill="#FFFDF8"/><path d="M19.6 15.6Q20.4 12 22.9 13.8Q24 11 25.7 13.4Q27.8 11.7 28.4 15.8" fill="#FFFDF8"/><circle cx="19.7" cy="23.6" r="1.3" fill="#4A3A2E" stroke="none"/><circle cx="28.3" cy="23.6" r="1.3" fill="#4A3A2E" stroke="none"/><ellipse cx="24" cy="27.2" rx="1.55" ry="1.15" fill="#5C4335" stroke="none"/><path d="M24 28.4Q21.9 30.8 20 28.8M24 28.4Q26.1 30.8 28 28.8" stroke-width="1.4"/><ellipse cx="16.9" cy="27.6" rx="2.2" ry="1.2" fill="#F29B8E" opacity=".45" stroke="none"/><ellipse cx="31.1" cy="27.6" rx="2.2" ry="1.2" fill="#F29B8E" opacity=".45" stroke="none"/></g></svg></span>
+              <div class="mine-hero-main">
+                <b>日迹</b>
+                <small>每日计划与日记 · 只存在本机</small>
+              </div>
+            </div>
+            <p class="mine-pane-note">所有日程、日记、心情、天气、图片音频和背景壁纸都只存在这台设备里：没有账号、没有服务器，也不会上传。</p>
+            <p class="mine-pane-note">只有两处会联网：点「检查更新」时的版本查询，以及天气面板里点「自动获取」；其余时间完全不联网。</p>
+            <p class="mine-pane-note">换手机或清数据前，记得先在「导出日记」里留一份 txt；图片、音频和壁纸不随 txt 导出。</p>
+            <p class="ver">日迹 · v0.1.25 · 本机版</p>
+          </div>
+        </div>
       </div>
       <input type="file" id="fileInput" class="hidden" multiple accept=".txt,.json,text/plain,application/json">
       <input type="file" id="moodPicInput" class="hidden" accept="image/png,image/jpeg,image/webp,image/gif">
-      <button class="danger-link" id="btnClear" type="button">清空所有数据</button>
-      <p class="ver">日迹 · v0.1.24 · 本机版</p>
     </section>
   </main>
 
@@ -1184,8 +1314,8 @@
       <span>日记</span>
     </button>
     <button class="tab" data-tab="data" type="button">
-      <svg class="ic" viewBox="0 0 24 24"><path d="M4 7h11M19 7h1M4 12h3M11 12h9M4 17h13" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/><circle cx="17" cy="7" r="2" fill="none" stroke="currentColor" stroke-width="1.7"/><circle cx="9" cy="12" r="2" fill="none" stroke="currentColor" stroke-width="1.7"/><circle cx="19" cy="17" r="2" fill="none" stroke="currentColor" stroke-width="1.7"/></svg>
-      <span>设置</span>
+      <svg class="ic" viewBox="0 0 24 24"><circle cx="12" cy="8.2" r="3.6" fill="none" stroke="currentColor" stroke-width="1.7"/><path d="M5 19.2c.9-3.4 3.6-5.3 7-5.3s6.1 1.9 7 5.3" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>
+      <span>我的</span>
     </button>
   </nav>
 
@@ -1368,9 +1498,11 @@
   function refreshIslandUI() {
     var card = document.getElementById('islandCard');
     if (!card) return;
+    var tile = document.getElementById('tileIsland');
     var bridge = islandBridge();
-    if (!bridge) { card.classList.add('hidden'); return; }
+    if (!bridge) { card.classList.add('hidden'); if (tile) tile.classList.add('hidden'); return; }
     card.classList.remove('hidden');
+    if (tile) tile.classList.remove('hidden');
     var st = {};
     try { st = JSON.parse(bridge.getIslandState() || '{}') || {}; } catch (e) { st = {}; }
     var on = !!st.enabled;
@@ -3545,11 +3677,54 @@
     if (name !== 'diary') { stopWallTimer(); stopAudio(); }
     el.content.scrollTop = 0;
     if (name === 'diary') openDiaryFor(sel);
-    if (name === 'data') renderData();
+    if (name === 'data') { mineGoHome(); renderData(); }
   }
   $$('.tab').forEach(function (b) {
-    b.addEventListener('click', function () { switchTab(b.dataset.tab); });
+    b.addEventListener('click', function () {
+      if (b.dataset.tab === 'data' && tab === 'data') mineGoHome();
+      switchTab(b.dataset.tab);
+    });
   });
+
+  /* ================= 我的：图标网格与子页 ================= */
+  var MINE_PANE_TITLES = { island: '灵动岛', export: '导出日记', import: '导入日记', update: '检查更新', about: '关于日迹' };
+  function mineGoHome() {
+    var home = document.getElementById('mineHome');
+    var detail = document.getElementById('mineDetail');
+    if (home) home.classList.remove('hidden');
+    if (detail) detail.classList.add('hidden');
+    if (el && el.content) el.content.scrollTop = 0;
+  }
+  function isMineDetailOpen() {
+    var detail = document.getElementById('mineDetail');
+    return !!(detail && !detail.classList.contains('hidden'));
+  }
+  function openMinePane(name) {
+    var title = MINE_PANE_TITLES[name];
+    if (!title) { mineGoHome(); return; }
+    var home = document.getElementById('mineHome');
+    var detail = document.getElementById('mineDetail');
+    var pane = document.getElementById('pane-' + name);
+    if (!home || !detail || !pane) { mineGoHome(); return; }
+    var panes = detail.querySelectorAll('.mine-pane');
+    for (var i = 0; i < panes.length; i++) panes[i].classList.toggle('hidden', panes[i] !== pane);
+    var t = document.getElementById('mineDetailTitle');
+    if (t) t.textContent = title;
+    home.classList.add('hidden');
+    detail.classList.remove('hidden');
+    if (name === 'island' && typeof refreshIslandUI === 'function') refreshIslandUI();
+    if (el && el.content) el.content.scrollTop = 0;
+  }
+  (function bindMineUI() {
+    var tiles = document.querySelectorAll('#mineHome [data-pane]');
+    for (var i = 0; i < tiles.length; i++) {
+      (function (tile) {
+        tile.addEventListener('click', function () { openMinePane(tile.getAttribute('data-pane')); });
+      })(tiles[i]);
+    }
+    var back = document.getElementById('mineBack');
+    if (back) back.addEventListener('click', mineGoHome);
+  })();
 
   /* ================= 备份与导入 ================= */
   function dataCounts() {
@@ -5218,6 +5393,7 @@
     if (wl && wl.classList.contains('open')) { e.preventDefault(); closeWeatherSheet(); return; }
     var wallL = document.getElementById('wallLayer');
     if (wallL && wallL.classList.contains('open')) { e.preventDefault(); closeWallSheet(); return; }
+    if (tab === 'data' && isMineDetailOpen()) { e.preventDefault(); mineGoHome(); return; }
   });
   if (!storageOK) document.getElementById('storageWarn').classList.remove('hidden');
   if (!window.AndroidBridge && (/(^|\.)workbuddy\.host$/i.test(location.hostname) || location.hostname === '98-69.github.io')) {
