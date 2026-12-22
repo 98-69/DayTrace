@@ -9,6 +9,7 @@ import android.content.ContentValues;
 import android.content.Intent;
 import android.content.SharedPreferences;
 import android.content.pm.PackageManager;
+import android.content.pm.ResolveInfo;
 import android.media.MediaRecorder;
 import android.net.Uri;
 import android.os.Build;
@@ -40,6 +41,7 @@ import java.net.HttpURLConnection;
 import java.net.URL;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
+import java.util.List;
 
 import org.json.JSONArray;
 import org.json.JSONObject;
@@ -59,6 +61,10 @@ public class MainActivity extends Activity {
     private SpeechRecognizer speechRecognizer;
     private SpeechRecognizer clickRecognizer;
     private boolean pendingVoiceClick = false;
+    private ArrayList<ComponentName> voiceCandidates = null;
+    private int holdTryIdx = 0;
+    private int clickTryIdx = 0;
+    private boolean clickTriedSystem = false;
 
     // 日记录音：安卓原生 MediaRecorder（WebView 里 getUserMedia 在 file:// 页面经常拿不到麦克风）
     private MediaRecorder nativeRecorder;
@@ -338,6 +344,41 @@ public class MainActivity extends Activity {
                     ContentValues cv = new ContentValues();
                     cv.put(MediaStore.Downloads.DISPLAY_NAME, filename);
                     cv.put(MediaStore.Downloads.MIME_TYPE, "text/plain");
+                    cv.put(MediaStore.Downloads.RELATIVE_PATH, Environment.DIRECTORY_DOWNLOADS);
+                    Uri uri = getContentResolver().insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, cv);
+                    if (uri == null) return "";
+                    OutputStream os = getContentResolver().openOutputStream(uri);
+                    if (os == null) return "";
+                    os.write(bytes);
+                    os.flush();
+                    os.close();
+                    return Environment.DIRECTORY_DOWNLOADS + "/" + filename;
+                } else {
+                    File dir = getExternalFilesDir(Environment.DIRECTORY_DOWNLOADS);
+                    if (dir == null) return "";
+                    if (!dir.exists()) dir.mkdirs();
+                    File f = new File(dir, filename);
+                    FileOutputStream fos = new FileOutputStream(f);
+                    fos.write(bytes);
+                    fos.flush();
+                    fos.close();
+                    return f.getAbsolutePath();
+                }
+            } catch (Exception e) {
+                return "";
+            }
+        }
+
+        /** 把二进制文件（如导出的 PDF）存进手机的“下载”文件夹，成功返回保存位置，失败返回空串 */
+        @JavascriptInterface
+        public String saveBinaryBackup(String filename, String mime, String base64) {
+            try {
+                byte[] bytes = Base64.decode(base64 == null ? "" : base64, Base64.DEFAULT);
+                String type = (mime == null || mime.length() == 0) ? "application/octet-stream" : mime;
+                if (Build.VERSION.SDK_INT >= 29) {
+                    ContentValues cv = new ContentValues();
+                    cv.put(MediaStore.Downloads.DISPLAY_NAME, filename);
+                    cv.put(MediaStore.Downloads.MIME_TYPE, type);
                     cv.put(MediaStore.Downloads.RELATIVE_PATH, Environment.DIRECTORY_DOWNLOADS);
                     Uri uri = getContentResolver().insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, cv);
                     if (uri == null) return "";
@@ -815,7 +856,7 @@ public class MainActivity extends Activity {
         }
     }
 
-    /* ---------------- 语音识别：优先系统配置的语音服务（国产 ROM 的引擎不一定是 Google） ---------------- */
+    /* ---------------- 语音识别：按候选顺序尝试系统里的语音服务（国产 ROM 的引擎不一定是 Google） ---------------- */
 
     /** 读取系统设置的语音识别服务组件（如小米 com.xiaomi.mibrain.speech/.asr.AsrService） */
     private ComponentName configuredVoiceService() {
@@ -829,14 +870,46 @@ public class MainActivity extends Activity {
         return null;
     }
 
-    /** 创建识别器：指定系统配置的服务组件；没有配置时退回默认。不调用 isRecognitionAvailable()（小米等会误报 false） */
-    private SpeechRecognizer createVoiceRecognizer() {
-        ComponentName cn = configuredVoiceService();
-        if (cn != null) {
-            try { return SpeechRecognizer.createSpeechRecognizer(this, cn); } catch (Exception e) {}
-        }
-        return SpeechRecognizer.createSpeechRecognizer(this);
+    private void addCandidate(ArrayList<ComponentName> out, ComponentName cn) {
+        if (cn == null || cn.getPackageName() == null || cn.getClassName() == null) return;
+        String key = cn.flattenToString();
+        for (int i = 0; i < out.size(); i++) if (key.equals(out.get(i).flattenToString())) return;
+        out.add(cn);
     }
+
+    /** 候选顺序：系统配置的组件 → 设备上所有可查询的 RecognitionService → 小米常见组件；最后再试默认识别器 */
+    private ArrayList<ComponentName> voiceCandidates() {
+        if (voiceCandidates != null) return voiceCandidates;
+        ArrayList<ComponentName> out = new ArrayList<ComponentName>();
+        addCandidate(out, configuredVoiceService());
+        try {
+            List<ResolveInfo> list = getPackageManager().queryIntentServices(
+                    new Intent("android.speech.RecognitionService"), 0);
+            if (list != null) {
+                for (ResolveInfo ri : list) {
+                    if (ri == null || ri.serviceInfo == null) continue;
+                    if (!ri.serviceInfo.enabled) continue;
+                    addCandidate(out, new ComponentName(ri.serviceInfo.packageName, ri.serviceInfo.name));
+                }
+            }
+        } catch (Exception e) {}
+        // 系统设置可能缺失或指向旧组件名，补上小米语音引擎常见组件
+        addCandidate(out, new ComponentName("com.xiaomi.mibrain.speech", "com.xiaomi.mibrain.speech.asr.AsrService"));
+        addCandidate(out, new ComponentName("com.miui.voiceassist", "com.xiaomi.mibrain.speech.asr.AsrService"));
+        voiceCandidates = out;
+        return out;
+    }
+
+    /** 按索引创建识别器：依次为候选组件；最后一个索引（candidates.size()）用系统默认 */
+    private SpeechRecognizer createVoiceRecognizerAt(int index) {
+        ArrayList<ComponentName> list = voiceCandidates();
+        if (index >= 0 && index < list.size()) {
+            try { return SpeechRecognizer.createSpeechRecognizer(this, list.get(index)); } catch (Exception e) { return null; }
+        }
+        try { return SpeechRecognizer.createSpeechRecognizer(this); } catch (Exception e) { return null; }
+    }
+
+    private int voiceTryCount() { return voiceCandidates().size() + 1; }
 
     private Intent speechIntent() {
         Intent intent = new Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH);
@@ -847,143 +920,197 @@ public class MainActivity extends Activity {
         return intent;
     }
 
-    private String speechErrorMsg(int error) {
+    private String voiceErrorMsg(int error) {
         if (error == SpeechRecognizer.ERROR_NO_MATCH || error == SpeechRecognizer.ERROR_SPEECH_TIMEOUT) return "没听清，再说一次";
         if (error == SpeechRecognizer.ERROR_AUDIO) return "没有录到声音，检查一下麦克风权限";
         if (error == SpeechRecognizer.ERROR_NETWORK || error == SpeechRecognizer.ERROR_NETWORK_TIMEOUT) return "语音识别连不上网络，可以用键盘上的语音输入";
         if (error == SpeechRecognizer.ERROR_INSUFFICIENT_PERMISSIONS) return "需要允许麦克风权限才能说话";
-        if (error == SpeechRecognizer.ERROR_RECOGNIZER_BUSY) return "语音识别正忙，稍后再试";
-        return "语音识别不可用，可以用键盘上的语音输入";
+        if (error == SpeechRecognizer.ERROR_CLIENT) return "手机语音识别服务绑定失败（5），可以用键盘上的语音输入";
+        if (error == SpeechRecognizer.ERROR_SERVER) return "语音服务出错（4），稍后再试";
+        if (error == SpeechRecognizer.ERROR_LANGUAGE_NOT_SUPPORTED || error == SpeechRecognizer.ERROR_LANGUAGE_UNAVAILABLE) return "手机语音服务不支持中文（" + error + "），可以用键盘上的语音输入";
+        if (error == SpeechRecognizer.ERROR_TOO_MANY_REQUESTS) return "语音识别请求太频繁，稍后再试";
+        return "语音识别不可用（" + error + "），可以用键盘上的语音输入";
+    }
+
+    private void destroyRecognizer(SpeechRecognizer sr) {
+        if (sr == null) return;
+        try { sr.setRecognitionListener(null); } catch (Exception e) {}
+        try { sr.cancel(); } catch (Exception e) {}
+        try { sr.destroy(); } catch (Exception e) {}
     }
 
     private void cancelSpeechListening() {
         SpeechRecognizer sr = speechRecognizer;
         speechRecognizer = null;
-        if (sr != null) {
-            try { sr.setRecognitionListener(null); } catch (Exception e) {}
-            try { sr.cancel(); } catch (Exception e) {}
-            try { sr.destroy(); } catch (Exception e) {}
-        }
-    }
-
-    /** 长按说话（按住期间识别，松手拿结果） */
-    private void startSpeechListening() {
-        cancelSpeechListening();
-        cancelClickSpeech();
-        try {
-            final SpeechRecognizer sr = createVoiceRecognizer();
-            speechRecognizer = sr;
-            sr.setRecognitionListener(new RecognitionListener() {
-                @Override public void onReadyForSpeech(Bundle params) {}
-                @Override public void onBeginningOfSpeech() {}
-                @Override public void onRmsChanged(float rmsdB) {}
-                @Override public void onBufferReceived(byte[] buffer) {}
-                @Override public void onEndOfSpeech() {}
-
-                @Override
-                public void onError(int error) {
-                    if (speechRecognizer == sr) {
-                        speechRecognizer = null;
-                        try { sr.destroy(); } catch (Exception e) {}
-                    }
-                    callJs("window.__onVoiceError && window.__onVoiceError(" + JSONObject.quote(speechErrorMsg(error)) + ")");
-                }
-
-                @Override
-                public void onResults(Bundle results) {
-                    if (speechRecognizer == sr) {
-                        speechRecognizer = null;
-                        try { sr.destroy(); } catch (Exception e) {}
-                    }
-                    ArrayList<String> list = results != null ? results.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION) : null;
-                    String said = (list != null && !list.isEmpty() && list.get(0) != null) ? list.get(0) : "";
-                    if (said.length() > 0) {
-                        callJs("window.__onVoiceResult && window.__onVoiceResult(" + JSONObject.quote(said) + ")");
-                    } else {
-                        callJs("window.__onVoiceError && window.__onVoiceError('没听清，再说一次')");
-                    }
-                }
-
-                @Override
-                public void onPartialResults(Bundle partialResults) {
-                    ArrayList<String> list = partialResults != null ? partialResults.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION) : null;
-                    if (list != null && !list.isEmpty() && list.get(0) != null && list.get(0).length() > 0) {
-                        callJs("window.__onVoicePartial && window.__onVoicePartial(" + JSONObject.quote(list.get(0)) + ")");
-                    }
-                }
-
-                @Override public void onEvent(int eventType, Bundle params) {}
-            });
-            sr.startListening(speechIntent());
-        } catch (Exception e) {
-            speechRecognizer = null;
-            callJs("window.__onVoiceError && window.__onVoiceError('这台手机没有可用的语音识别，可以用键盘上的语音输入')");
-        }
+        destroyRecognizer(sr);
     }
 
     private void cancelClickSpeech() {
         SpeechRecognizer sr = clickRecognizer;
         clickRecognizer = null;
-        if (sr != null) {
-            try { sr.setRecognitionListener(null); } catch (Exception e) {}
-            try { sr.cancel(); } catch (Exception e) {}
-            try { sr.destroy(); } catch (Exception e) {}
+        destroyRecognizer(sr);
+    }
+
+    /** 长按说话：按住期间识别，松手拿结果；绑定失败自动换下一个候选服务 */
+    private void startSpeechListening() {
+        cancelSpeechListening();
+        cancelClickSpeech();
+        holdTryIdx = 0;
+        holdRecognizeAttempt();
+    }
+
+    private void holdRecognizeAttempt() {
+        cancelSpeechListening();
+        SpeechRecognizer sr = null;
+        int total = voiceTryCount();
+        while (sr == null && holdTryIdx < total) {
+            sr = createVoiceRecognizerAt(holdTryIdx);
+            if (sr == null) holdTryIdx++;
+        }
+        if (sr == null) {
+            callJs("window.__onVoiceError && window.__onVoiceError(" + JSONObject.quote("这台手机没有可用的语音识别（0），可以用键盘上的语音输入") + ")");
+            return;
+        }
+        final SpeechRecognizer fsr = sr;
+        final int attempt = holdTryIdx;
+        speechRecognizer = fsr;
+        fsr.setRecognitionListener(new RecognitionListener() {
+            @Override public void onReadyForSpeech(Bundle params) {}
+            @Override public void onBeginningOfSpeech() {}
+            @Override public void onRmsChanged(float rmsdB) {}
+            @Override public void onBufferReceived(byte[] buffer) {}
+            @Override public void onEndOfSpeech() {}
+
+            @Override
+            public void onError(int error) {
+                if (speechRecognizer != fsr) return;
+                speechRecognizer = null;
+                destroyRecognizer(fsr);
+                boolean retryable = (error == SpeechRecognizer.ERROR_CLIENT || error == SpeechRecognizer.ERROR_RECOGNIZER_BUSY);
+                if (retryable && attempt + 1 < voiceTryCount()) {
+                    holdTryIdx = attempt + 1;
+                    holdRecognizeAttempt();
+                    return;
+                }
+                callJs("window.__onVoiceError && window.__onVoiceError(" + JSONObject.quote(voiceErrorMsg(error)) + ")");
+            }
+
+            @Override
+            public void onResults(Bundle results) {
+                if (speechRecognizer != fsr) return;
+                speechRecognizer = null;
+                destroyRecognizer(fsr);
+                ArrayList<String> list = results != null ? results.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION) : null;
+                String said = (list != null && !list.isEmpty() && list.get(0) != null) ? list.get(0) : "";
+                if (said.length() > 0) {
+                    callJs("window.__onVoiceResult && window.__onVoiceResult(" + JSONObject.quote(said) + ")");
+                } else {
+                    callJs("window.__onVoiceError && window.__onVoiceError('没听清，再说一次')");
+                }
+            }
+
+            @Override
+            public void onPartialResults(Bundle partialResults) {
+                if (speechRecognizer != fsr) return;
+                ArrayList<String> list = partialResults != null ? partialResults.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION) : null;
+                if (list != null && !list.isEmpty() && list.get(0) != null && list.get(0).length() > 0) {
+                    callJs("window.__onVoicePartial && window.__onVoicePartial(" + JSONObject.quote(list.get(0)) + ")");
+                }
+            }
+
+            @Override public void onEvent(int eventType, Bundle params) {}
+        });
+        try {
+            fsr.startListening(speechIntent());
+        } catch (Exception e) {
+            if (speechRecognizer == fsr) { speechRecognizer = null; destroyRecognizer(fsr); }
+            if (attempt + 1 < total) { holdTryIdx = attempt + 1; holdRecognizeAttempt(); return; }
+            callJs("window.__onVoiceError && window.__onVoiceError(" + JSONObject.quote("这台手机没有可用的语音识别（0），可以用键盘上的语音输入") + ")");
         }
     }
 
-    /** 弹窗麦克风点击说话：说完自动出结果；识别服务不可用时退回系统语音界面（如果有） */
+    /** 弹窗麦克风点击说话：说完自动出结果；某个服务失败自动换下一个，全部失败再退回系统语音界面（如果有） */
     private void startClickSpeech() {
         cancelClickSpeech();
         cancelSpeechListening();
+        clickTryIdx = 0;
+        clickTriedSystem = false;
+        clickRecognizeAttempt();
+    }
+
+    private boolean trySystemVoiceFallback() {
+        if (clickTriedSystem) return false;
+        clickTriedSystem = true;
+        return launchSystemSpeechActivity();
+    }
+
+    private void clickRecognizeAttempt() {
+        cancelClickSpeech();
+        SpeechRecognizer sr = null;
+        int total = voiceTryCount();
+        while (sr == null && clickTryIdx < total) {
+            sr = createVoiceRecognizerAt(clickTryIdx);
+            if (sr == null) clickTryIdx++;
+        }
+        if (sr == null) {
+            if (trySystemVoiceFallback()) return;
+            callJs("window.__onVoiceError && window.__onVoiceError(" + JSONObject.quote("这台手机没有可用的语音识别（0），可以用键盘上的语音输入") + ")");
+            return;
+        }
+        final SpeechRecognizer fsr = sr;
+        final int attempt = clickTryIdx;
+        clickRecognizer = fsr;
+        fsr.setRecognitionListener(new RecognitionListener() {
+            @Override public void onReadyForSpeech(Bundle params) {}
+            @Override public void onBeginningOfSpeech() {}
+            @Override public void onRmsChanged(float rmsdB) {}
+            @Override public void onBufferReceived(byte[] buffer) {}
+            @Override public void onEndOfSpeech() {}
+
+            @Override
+            public void onError(int error) {
+                if (clickRecognizer != fsr) return;
+                clickRecognizer = null;
+                destroyRecognizer(fsr);
+                boolean retryable = (error == SpeechRecognizer.ERROR_CLIENT || error == SpeechRecognizer.ERROR_RECOGNIZER_BUSY || error == SpeechRecognizer.ERROR_SERVER);
+                if (retryable && attempt + 1 < voiceTryCount()) {
+                    clickTryIdx = attempt + 1;
+                    clickRecognizeAttempt();
+                    return;
+                }
+                if (trySystemVoiceFallback()) return;
+                callJs("window.__onVoiceError && window.__onVoiceError(" + JSONObject.quote(voiceErrorMsg(error)) + ")");
+            }
+
+            @Override
+            public void onResults(Bundle results) {
+                if (clickRecognizer != fsr) return;
+                clickRecognizer = null;
+                destroyRecognizer(fsr);
+                ArrayList<String> list = results != null ? results.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION) : null;
+                String said = (list != null && !list.isEmpty() && list.get(0) != null) ? list.get(0) : "";
+                if (said.length() > 0) callJs("window.__onVoiceResult && window.__onVoiceResult(" + JSONObject.quote(said) + ")");
+                else callJs("window.__onVoiceError && window.__onVoiceError('没听清，再说一次')");
+            }
+
+            @Override
+            public void onPartialResults(Bundle partialResults) {
+                if (clickRecognizer != fsr) return;
+                ArrayList<String> list = partialResults != null ? partialResults.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION) : null;
+                if (list != null && !list.isEmpty() && list.get(0) != null && list.get(0).length() > 0) {
+                    callJs("window.__onVoicePartial && window.__onVoicePartial(" + JSONObject.quote(list.get(0)) + ")");
+                }
+            }
+
+            @Override public void onEvent(int eventType, Bundle params) {}
+        });
         try {
-            final SpeechRecognizer sr = createVoiceRecognizer();
-            clickRecognizer = sr;
-            sr.setRecognitionListener(new RecognitionListener() {
-                @Override public void onReadyForSpeech(Bundle params) {}
-                @Override public void onBeginningOfSpeech() {}
-                @Override public void onRmsChanged(float rmsdB) {}
-                @Override public void onBufferReceived(byte[] buffer) {}
-                @Override public void onEndOfSpeech() {}
-
-                @Override
-                public void onError(int error) {
-                    boolean current = clickRecognizer == sr;
-                    if (current) {
-                        clickRecognizer = null;
-                        try { sr.destroy(); } catch (Exception e) {}
-                    }
-                    if (!current) return;
-                    if ((error == SpeechRecognizer.ERROR_CLIENT || error == SpeechRecognizer.ERROR_RECOGNIZER_BUSY) && launchSystemSpeechActivity()) return;
-                    callJs("window.__onVoiceError && window.__onVoiceError(" + JSONObject.quote(speechErrorMsg(error)) + ")");
-                }
-
-                @Override
-                public void onResults(Bundle results) {
-                    if (clickRecognizer != sr) return;
-                    clickRecognizer = null;
-                    try { sr.destroy(); } catch (Exception e) {}
-                    ArrayList<String> list = results != null ? results.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION) : null;
-                    String said = (list != null && !list.isEmpty() && list.get(0) != null) ? list.get(0) : "";
-                    if (said.length() > 0) callJs("window.__onVoiceResult && window.__onVoiceResult(" + JSONObject.quote(said) + ")");
-                    else callJs("window.__onVoiceError && window.__onVoiceError('没听清，再说一次')");
-                }
-
-                @Override
-                public void onPartialResults(Bundle partialResults) {
-                    if (clickRecognizer != sr) return;
-                    ArrayList<String> list = partialResults != null ? partialResults.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION) : null;
-                    if (list != null && !list.isEmpty() && list.get(0) != null && list.get(0).length() > 0) {
-                        callJs("window.__onVoicePartial && window.__onVoicePartial(" + JSONObject.quote(list.get(0)) + ")");
-                    }
-                }
-
-                @Override public void onEvent(int eventType, Bundle params) {}
-            });
-            sr.startListening(speechIntent());
+            fsr.startListening(speechIntent());
         } catch (Exception e) {
-            clickRecognizer = null;
-            if (launchSystemSpeechActivity()) return;
-            callJs("window.__onVoiceError && window.__onVoiceError('这台手机没有可用的语音识别，可以用键盘上的语音输入')");
+            if (clickRecognizer == fsr) { clickRecognizer = null; destroyRecognizer(fsr); }
+            if (attempt + 1 < total) { clickTryIdx = attempt + 1; clickRecognizeAttempt(); return; }
+            if (trySystemVoiceFallback()) return;
+            callJs("window.__onVoiceError && window.__onVoiceError(" + JSONObject.quote("这台手机没有可用的语音识别（0），可以用键盘上的语音输入") + ")");
         }
     }
 
@@ -994,7 +1121,6 @@ public class MainActivity extends Activity {
             i.putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM);
             i.putExtra(RecognizerIntent.EXTRA_LANGUAGE, "zh-CN");
             i.putExtra(RecognizerIntent.EXTRA_PROMPT, "说出你要记的事");
-            if (i.resolveActivity(getPackageManager()) == null) return false;
             startActivityForResult(i, REQ_VOICE);
             return true;
         } catch (Exception e) {

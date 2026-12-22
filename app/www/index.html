@@ -653,6 +653,8 @@
   .day-row-main b { display: block; font-size: 14px; font-weight: 500; }
   .day-row-main em { display: block; font-style: normal; font-size: 12px; color: var(--ink3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .day-row-go { flex: none; font-size: 12.5px; color: var(--accent-deep); background: var(--accent-soft); border-radius: 8px; padding: 4px 10px; font-weight: 500; }
+  .day-row-acts { flex: none; display: flex; align-items: center; gap: 6px; }
+  .day-row-pdf { font-size: 12px; color: var(--teal); background: var(--teal-soft); border-radius: 8px; padding: 4px 8px; font-weight: 600; }
 
   /* ---------- 一句话：跳日期 / 记待办或日程 ---------- */
   dialog.quick { width: min(420px, calc(100vw - 32px)); }
@@ -1082,6 +1084,7 @@
       <div class="brand-row">
         <div class="brand">日记</div>
         <div class="brand-actions">
+          <button class="pill-btn" id="diaryExportPdf" type="button">导出 PDF</button>
           <button class="pill-btn" id="diaryExport" type="button">导出这一天</button>
           <button class="pill-btn" id="diaryToday" type="button">回到今天</button>
         </div>
@@ -1334,7 +1337,7 @@
             </div>
             <p class="mine-pane-note">数据只存本机，没有账号和服务器；只有「检查更新」和天气「自动获取」会联网。</p>
             <p class="mine-pane-note">换设备前先导出 txt；图片、音频、壁纸不随 txt 导出。</p>
-            <p class="ver">日迹 · v0.1.29 · 本机版</p>
+            <p class="ver">日迹 · v0.1.30 · 本机版</p>
           </div>
         </div>
       </div>
@@ -3184,6 +3187,7 @@
     view.addEventListener('pointercancel', function (e) { finish(e, true); });
   })();
   $('#diaryToday').addEventListener('click', function () { selectDate(todayKey); });
+  $('#diaryExportPdf').addEventListener('click', function () { flushDiary(); exportDiaryPdf(sel); });
   $('#diaryExport').addEventListener('click', function () { flushDiary(); exportDiaryDay(sel); });
 
   /* ================= 日记附件：图片 / 音频 / 录音 ================= */
@@ -4266,6 +4270,421 @@
     else openExportFallback(name, content);
   }
 
+  /* ================= 日记导出 PDF（本机生成，带背景壁纸 / 图片） ================= */
+  var PDF_W = 1240, PDF_H = 1754, PDF_MARGIN = 56;
+  var pdfBusy = false;
+  var PDF_FONT_SERIF = '"Noto Serif SC", "Songti SC", "STSong", "SimSun", serif';
+  var PDF_FONT_SANS = '"PingFang SC", "HarmonyOS Sans SC", "MiSans", "Noto Sans SC", "Microsoft YaHei", sans-serif';
+
+  function pdfLoadImage(src) {
+    return new Promise(function (resolve) {
+      if (!src) { resolve(null); return; }
+      var img = new Image();
+      var done = false;
+      function fin(v) { if (done) return; done = true; resolve(v); }
+      img.onload = function () { fin(img); };
+      img.onerror = function () { fin(null); };
+      setTimeout(function () { fin(img && img.naturalWidth ? img : null); }, 5000);
+      try { img.src = src; } catch (e) { fin(null); }
+    });
+  }
+  function pdfSvgUrl(svg, size) {
+    var t = String(svg || '');
+    if (!t) return '';
+    if (t.indexOf('xmlns=') < 0) t = t.replace('<svg ', '<svg xmlns="http://www.w3.org/2000/svg" ');
+    t = t.replace('<svg ', '<svg width="' + size + '" height="' + size + '" ');
+    return 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(t);
+  }
+  function pdfMoodImageUrl(m) {
+    var c = m && moodCustom[m.id];
+    if (c && /^data:image\//.test(c)) return c;
+    return m ? pdfSvgUrl(moodFaceSVG(m), 120) : '';
+  }
+  function pdfRgba(hex, alpha) {
+    var h = String(hex || '#C0533A').replace('#', '');
+    if (h.length === 3) h = h.charAt(0) + h.charAt(0) + h.charAt(1) + h.charAt(1) + h.charAt(2) + h.charAt(2);
+    if (h.length < 6) return 'rgba(192,83,58,' + alpha + ')';
+    var r = parseInt(h.slice(0, 2), 16), g = parseInt(h.slice(2, 4), 16), b = parseInt(h.slice(4, 6), 16);
+    return 'rgba(' + r + ',' + g + ',' + b + ',' + alpha + ')';
+  }
+  function pdfRoundRect(ctx, x, y, w, h, r) {
+    r = Math.min(r, w / 2, h / 2);
+    ctx.beginPath();
+    ctx.moveTo(x + r, y);
+    ctx.arcTo(x + w, y, x + w, y + h, r);
+    ctx.arcTo(x + w, y + h, x, y + h, r);
+    ctx.arcTo(x, y + h, x, y, r);
+    ctx.arcTo(x, y, x + w, y, r);
+    ctx.closePath();
+  }
+  function pdfDrawCover(ctx, img, x, y, w, h) {
+    var iw = img.naturalWidth || img.width || 1, ih = img.naturalHeight || img.height || 1;
+    var sc = Math.max(w / iw, h / ih);
+    var sw = w / sc, sh = h / sc;
+    ctx.drawImage(img, (iw - sw) / 2, (ih - sh) / 2, sw, sh, x, y, w, h);
+  }
+  function pdfWrap(ctx, text, maxW) {
+    var out = [];
+    var paras = String(text == null ? '' : text).replace(/\r\n?/g, '\n').split('\n');
+    var closeRe = /^[，。！？；：、,.!?;:）)》」』”’…~～]/;
+    for (var p = 0; p < paras.length; p++) {
+      var para = paras[p];
+      if (!para) { out.push(''); continue; }
+      var line = '';
+      for (var i = 0; i < para.length; i++) {
+        var ch = para.charAt(i);
+        var test = line + ch;
+        if (ctx.measureText(test).width > maxW && line) {
+          if (closeRe.test(ch)) { out.push(line + ch); line = ''; }
+          else { out.push(line); line = ch; }
+        } else line = test;
+      }
+      if (line) out.push(line);
+    }
+    return out;
+  }
+  function pdfCurrentWallpaper() {
+    var ids = activeWallIds();
+    if (!ids.length) return null;
+    var id = (wallShownId && ids.indexOf(wallShownId) >= 0) ? wallShownId : ids[0];
+    if (!id || id === 'paper') return null;
+    var pr = getWallPreset(id);
+    if (pr) {
+      var cols = pr.css.match(/#[0-9A-Fa-f]{6}/g) || [];
+      return { kind: 'preset', id: id, colors: cols.slice(0, 3) };
+    }
+    if (wallData[id]) return { kind: 'photo', id: id, src: wallData[id] };
+    return null;
+  }
+  function pdfDrawBackground(ctx, paper, wallImg) {
+    ctx.fillStyle = '#FBF8F2';
+    ctx.fillRect(0, 0, PDF_W, PDF_H);
+    if (paper && paper.kind === 'preset') {
+      var c = paper.colors && paper.colors.length >= 3 ? paper.colors : ['#F8EFE3', '#F2DCC8', '#E9C5AE'];
+      var g = ctx.createLinearGradient(PDF_W * 0.15, 0, PDF_W * 0.85, PDF_H);
+      g.addColorStop(0, c[0]); g.addColorStop(0.55, c[1]); g.addColorStop(1, c[2]);
+      ctx.fillStyle = g;
+      ctx.fillRect(0, 0, PDF_W, PDF_H);
+    } else if (paper && paper.kind === 'photo' && wallImg) {
+      // 照片壁纸：保留原图颜色和清晰度，不模糊
+      pdfDrawCover(ctx, wallImg, 0, 0, PDF_W, PDF_H);
+    }
+    // 内容纸页：照片壁纸只垫一层半透明纸色（不盖死整张图），预设/默认保持柔和底
+    var bx = PDF_MARGIN, by = PDF_MARGIN, bw = PDF_W - PDF_MARGIN * 2, bh = PDF_H - PDF_MARGIN * 2;
+    ctx.save();
+    ctx.shadowColor = 'rgba(60,40,20,0.16)';
+    ctx.shadowBlur = 28;
+    ctx.shadowOffsetY = 8;
+    ctx.fillStyle = (paper && paper.kind === 'photo') ? 'rgba(253,250,245,0.76)' : ((paper && paper.kind === 'preset') ? 'rgba(253,250,245,0.62)' : '#FFFDF9');
+    pdfRoundRect(ctx, bx, by, bw, bh, 40);
+    ctx.fill();
+    ctx.restore();
+    ctx.strokeStyle = 'rgba(210,196,178,0.55)';
+    ctx.lineWidth = 2;
+    pdfRoundRect(ctx, bx, by, bw, bh, 40);
+    ctx.stroke();
+  }
+  function pdfDrawChip(ctx, x, y, icon, text, bg, border, fg) {
+    ctx.save();
+    ctx.font = '500 28px ' + PDF_FONT_SANS;
+    var tw = ctx.measureText(text).width;
+    var iconS = icon ? 36 : 0;
+    var padL = 10, padR = 24, gap = icon ? 10 : 0, h = 56;
+    var w = padL + iconS + gap + tw + padR;
+    pdfRoundRect(ctx, x, y, w, h, 28);
+    ctx.fillStyle = bg; ctx.fill();
+    ctx.strokeStyle = border; ctx.lineWidth = 2; ctx.stroke();
+    if (icon) {
+      ctx.save();
+      ctx.beginPath(); ctx.arc(x + padL + iconS / 2, y + h / 2, iconS / 2, 0, Math.PI * 2); ctx.clip();
+      ctx.drawImage(icon, x + padL, y + (h - iconS) / 2, iconS, iconS);
+      ctx.restore();
+    }
+    ctx.fillStyle = fg;
+    ctx.textBaseline = 'middle';
+    ctx.fillText(text, x + padL + iconS + gap, y + h / 2 + 2);
+    ctx.restore();
+    return w;
+  }
+  function pdfDrawPhoto(ctx, img, x, y, w, h) {
+    ctx.save();
+    pdfRoundRect(ctx, x, y, w, h, 18);
+    ctx.clip();
+    ctx.fillStyle = '#EFE7DB';
+    ctx.fillRect(x, y, w, h);
+    pdfDrawCover(ctx, img, x, y, w, h);
+    ctx.restore();
+    ctx.save();
+    pdfRoundRect(ctx, x, y, w, h, 18);
+    ctx.strokeStyle = 'rgba(120,95,70,0.18)'; ctx.lineWidth = 2; ctx.stroke();
+    ctx.restore();
+  }
+  function pdfCanvasJpeg(canvas) {
+    var url = canvas.toDataURL('image/jpeg', 0.86);
+    var bin = atob(url.slice(url.indexOf(',') + 1));
+    var arr = new Uint8Array(bin.length);
+    for (var i = 0; i < bin.length; i++) arr[i] = bin.charCodeAt(i);
+    return arr;
+  }
+  function pdfAsciiBytes(str) {
+    var a = new Uint8Array(str.length);
+    for (var i = 0; i < str.length; i++) a[i] = str.charCodeAt(i) & 0xff;
+    return a;
+  }
+  function pdfBuildBytes(jpegs, pxW, pxH) {
+    var chunks = [], offsets = [], len = 0;
+    function pushAscii(str) { var a = pdfAsciiBytes(str); chunks.push(a); len += a.length; }
+    function pushBytes(b) { chunks.push(b); len += b.length; }
+    function addObj(num, dict, streamBytes) {
+      offsets[num] = len;
+      pushAscii(num + ' 0 obj\n' + dict + '\n');
+      if (streamBytes) {
+        pushAscii('stream\n');
+        pushBytes(streamBytes);
+        pushAscii('\nendstream\n');
+      }
+      pushAscii('endobj\n');
+    }
+    pushAscii('%PDF-1.4\n%\xE2\xE3\xCF\xD3\n');
+    var n = jpegs.length;
+    var totalObjs = 2 + n * 3;
+    var kids = [];
+    for (var i = 0; i < n; i++) kids.push((3 + i * 3) + ' 0 R');
+    addObj(1, '<< /Type /Catalog /Pages 2 0 R >>', null);
+    addObj(2, '<< /Type /Pages /Kids [' + kids.join(' ') + '] /Count ' + n + ' >>', null);
+    var pw = 595.28, ph = 841.89;
+    for (var j = 0; j < n; j++) {
+      var base = 3 + j * 3;
+      var content = 'q ' + pw + ' 0 0 ' + ph + ' 0 0 cm /Im0 Do Q';
+      var cBytes = pdfAsciiBytes(content);
+      addObj(base, '<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ' + pw + ' ' + ph + '] /Resources << /XObject << /Im0 ' + (base + 2) + ' 0 R >> >> /Contents ' + (base + 1) + ' 0 R >>', null);
+      addObj(base + 1, '<< /Length ' + cBytes.length + ' >>', cBytes);
+      addObj(base + 2, '<< /Type /XObject /Subtype /Image /Width ' + pxW + ' /Height ' + pxH + ' /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ' + jpegs[j].length + ' >>', jpegs[j]);
+    }
+    var xrefPos = len;
+    var xref = 'xref\n0 ' + (totalObjs + 1) + '\n0000000000 65535 f \n';
+    for (var k = 1; k <= totalObjs; k++) {
+      var off = String(offsets[k] || 0);
+      while (off.length < 10) off = '0' + off;
+      xref += off + ' 00000 n \n';
+    }
+    pushAscii(xref);
+    pushAscii('trailer\n<< /Size ' + (totalObjs + 1) + ' /Root 1 0 R >>\nstartxref\n' + xrefPos + '\n%%EOF\n');
+    var out = new Uint8Array(len);
+    var pos = 0;
+    for (var c = 0; c < chunks.length; c++) { out.set(chunks[c], pos); pos += chunks[c].length; }
+    return out;
+  }
+  function pdfBytesToBase64(bytes) {
+    var out = '', chunk = 0x8000;
+    for (var i = 0; i < bytes.length; i += chunk) {
+      out += String.fromCharCode.apply(null, bytes.subarray(i, Math.min(bytes.length, i + chunk)));
+    }
+    return btoa(out);
+  }
+  function pdfHasContent(key) {
+    var rec = diary[key];
+    if (!rec) return false;
+    if (rec.text && rec.text.trim()) return true;
+    if (getMood(rec.mood) || getWeather(rec.weather)) return true;
+    if (rec.oneline && String(rec.oneline).trim()) return true;
+    if (rec.media && rec.media.length) {
+      for (var i = 0; i < rec.media.length; i++) {
+        var it = rec.media[i];
+        if (it && it.type === 'image' && mediaData[it.id]) return true;
+      }
+    }
+    return false;
+  }
+  async function buildDiaryPdf(key) {
+    var rec = diary[key] || {};
+    var m = getMood(rec.mood), w = getWeather(rec.weather);
+    var ol = rec.oneline && String(rec.oneline).trim();
+    var text = String(rec.text || '').replace(/\r\n?/g, '\n').replace(/^\n+|\n+$/g, '');
+    var paper = pdfCurrentWallpaper();
+    var wallImg = (paper && paper.kind === 'photo') ? await pdfLoadImage(paper.src) : null;
+    var moodImg = m ? await pdfLoadImage(pdfMoodImageUrl(m)) : null;
+    var weatherImg = w ? await pdfLoadImage(pdfSvgUrl(weatherSVG(w.id), 96)) : null;
+    var imgs = [];
+    if (rec.media && rec.media.length) {
+      for (var mi = 0; mi < rec.media.length; mi++) {
+        var it = rec.media[mi];
+        if (!it || it.type !== 'image') continue;
+        var src = mediaData[it.id];
+        if (!src) continue;
+        var im = await pdfLoadImage(src);
+        if (im) imgs.push(im);
+      }
+    }
+    var dateTitle = diaryDateTitle(key);
+    var X = 120, CW = PDF_W - 240;
+    var pages = [], ctx = null, y = 0;
+    var contentBottom = PDF_H - 150;
+
+    function newPage(first) {
+      var cv = document.createElement('canvas');
+      cv.width = PDF_W; cv.height = PDF_H;
+      var c = cv.getContext('2d');
+      pdfDrawBackground(c, paper, wallImg);
+      c.textBaseline = 'top';
+      c.textAlign = 'left';
+      pages.push({ canvas: cv, ctx: c });
+      ctx = c;
+      if (first) {
+        y = 116;
+        c.fillStyle = '#C0533A';
+        c.beginPath(); c.arc(X + 9, y + 18, 9, 0, Math.PI * 2); c.fill();
+        c.font = '600 34px ' + PDF_FONT_SERIF; c.fillStyle = '#2B2520';
+        c.fillText('日迹', X + 32, y + 1);
+        c.font = '400 22px ' + PDF_FONT_SANS; c.fillStyle = '#A79C8E';
+        c.textAlign = 'right'; c.fillText('DayTrace · 日记', X + CW, y + 8); c.textAlign = 'left';
+        y = 190;
+        c.font = '600 56px ' + PDF_FONT_SERIF; c.fillStyle = '#2B2520';
+        c.fillText(dateTitle, X, y);
+        y += 94;
+      } else {
+        y = 150;
+        c.font = '400 24px ' + PDF_FONT_SANS; c.fillStyle = '#A79C8E';
+        c.fillText('日迹 · ' + dateTitle + '（续）', X, y);
+        y = 210;
+      }
+    }
+    newPage(true);
+    if (m || w) {
+      var px = X;
+      if (m) px += pdfDrawChip(ctx, px, y, moodImg, '心情 · ' + m.name, pdfRgba(m.color || '#C0533A', 0.18), pdfRgba(m.color || '#C0533A', 0.55), '#4A3A2E') + 16;
+      if (w) px += pdfDrawChip(ctx, px, y, weatherImg, '天气 · ' + w.name, '#FBF2E2', '#E6D2B5', '#7A5530') + 16;
+      y += 56 + 36;
+    }
+    ctx.strokeStyle = 'rgba(180,160,140,0.38)';
+    ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.moveTo(X, y); ctx.lineTo(X + CW, y); ctx.stroke();
+    y += 38;
+    if (ol) {
+      ctx.font = '400 30px ' + PDF_FONT_SERIF;
+      var qLines = pdfWrap(ctx, '“' + ol + '”', CW - 52);
+      var qLineH = 50, qPad = 22;
+      var qH = qPad * 2 + Math.max(1, qLines.length) * qLineH;
+      if (y + qH > contentBottom) newPage(false);
+      pdfRoundRect(ctx, X, y, CW, qH, 18);
+      ctx.fillStyle = 'rgba(247,228,220,0.62)'; ctx.fill();
+      ctx.fillStyle = '#C0533A'; ctx.fillRect(X, y + 14, 6, qH - 28);
+      ctx.fillStyle = '#3A3129';
+      ctx.font = '400 30px ' + PDF_FONT_SERIF;
+      for (var qi = 0; qi < qLines.length; qi++) ctx.fillText(qLines[qi], X + 26, y + qPad + qi * qLineH);
+      y += qH + 34;
+    }
+    if (text.trim()) {
+      ctx.font = '400 36px ' + PDF_FONT_SERIF;
+      ctx.fillStyle = '#2B2520';
+      var lines = pdfWrap(ctx, text, CW);
+      var lineH = 64;
+      for (var li = 0; li < lines.length; li++) {
+        var ln = lines[li];
+        if (!ln) { y += Math.round(lineH * 0.55); continue; }
+        if (y + lineH > contentBottom) {
+          newPage(false);
+          ctx.font = '400 36px ' + PDF_FONT_SERIF;
+          ctx.fillStyle = '#2B2520';
+        }
+        ctx.fillText(ln, X, y);
+        y += lineH;
+      }
+      y += 12;
+    }
+    if (imgs.length) {
+      if (y + 40 > contentBottom) newPage(false);
+      y += 20;
+      var cols = imgs.length === 1 ? 1 : 2;
+      var gap = 26;
+      var cellW = cols === 1 ? CW : (CW - gap) / 2;
+      var cellH = cols === 1 ? Math.min(760, Math.round(cellW * 0.72)) : 470;
+      for (var ii = 0; ii < imgs.length; ii++) {
+        if (cols === 1) {
+          if (y + cellH > contentBottom) newPage(false);
+          pdfDrawPhoto(ctx, imgs[ii], X, y, cellW, cellH);
+          y += cellH + 24;
+        } else {
+          var col = ii % 2;
+          if (col === 0) {
+            if (y + cellH > contentBottom) newPage(false);
+          }
+          var ix = X + col * (cellW + gap);
+          pdfDrawPhoto(ctx, imgs[ii], ix, y, cellW, cellH);
+          if (col === 1 || ii === imgs.length - 1) y += cellH + 26;
+        }
+      }
+    }
+    var total = pages.length;
+    for (var pi = 0; pi < total; pi++) {
+      var pc = pages[pi].ctx;
+      pc.textBaseline = 'top';
+      pc.textAlign = 'left';
+      pc.font = '400 22px ' + PDF_FONT_SANS;
+      pc.fillStyle = '#A79C8E';
+      pc.fillText('日迹 · 只存在本机', X, PDF_H - 110);
+      if (total > 1) {
+        pc.textAlign = 'right';
+        pc.fillText((pi + 1) + ' / ' + total, X + CW, PDF_H - 110);
+        pc.textAlign = 'left';
+      }
+    }
+    var jpegs = [];
+    for (var pj = 0; pj < pages.length; pj++) jpegs.push(pdfCanvasJpeg(pages[pj].canvas));
+    return { bytes: pdfBuildBytes(jpegs, PDF_W, PDF_H), pageCount: pages.length };
+  }
+  function downloadBlob(blob, name) {
+    try {
+      var a = document.createElement('a');
+      var url = URL.createObjectURL(blob);
+      a.href = url;
+      a.download = name;
+      document.body.appendChild(a);
+      a.click();
+      setTimeout(function () { URL.revokeObjectURL(url); a.remove(); }, 2000);
+      return true;
+    } catch (e) { return false; }
+  }
+  async function exportDiaryPdf(key) {
+    if (pdfBusy) { toast('正在生成 PDF，稍等'); return; }
+    if (key === sel) flushDiary();
+    if (!pdfHasContent(key)) { toast('这一天没有可导出的内容'); return; }
+    pdfBusy = true;
+    var name = '日迹-' + key + '.pdf';
+    try {
+      toast('正在生成 PDF…');
+      var res = await buildDiaryPdf(key);
+      var bytes = res.bytes;
+      if (window.AndroidBridge && typeof window.AndroidBridge.saveBinaryBackup === 'function') {
+        var where = '';
+        try { where = String(window.AndroidBridge.saveBinaryBackup(name, 'application/pdf', pdfBytesToBase64(bytes)) || ''); } catch (e) { where = ''; }
+        if (where) toast(where.indexOf('Download/') === 0 ? '已保存到「下载」文件夹：' + name : '已保存到：' + where);
+        else toast('保存失败，请稍后重试');
+        return;
+      }
+      var blob = new Blob([bytes], { type: 'application/pdf' });
+      if (isMobileDevice()) {
+        try {
+          if (navigator.canShare && typeof File === 'function') {
+            var file = new File([blob], name, { type: 'application/pdf' });
+            if (navigator.canShare({ files: [file] })) {
+              await navigator.share({ files: [file], title: name });
+              return;
+            }
+          }
+        } catch (e) {
+          if (e && e.name === 'AbortError') return;
+        }
+      }
+      if (downloadBlob(blob, name)) toast('已开始下载：' + name);
+      else toast('PDF 生成好了，但当前浏览器不能直接下载');
+    } catch (e) {
+      toast('PDF 生成失败，请重试');
+    } finally {
+      pdfBusy = false;
+    }
+  }
+
   function openDiaryExportDialog() {
     var days = diaryDaysList();
     if (!days.length) { toast('还没有日记可以导出'); return; }
@@ -4281,17 +4700,24 @@
       var line = pre.length ? (pre.join(' / ') + (preview ? ' · ' + preview : '')) : preview;
       return '<button type="button" class="day-row" data-key="' + k + '">' +
                '<span class="day-row-main"><b>' + diaryDateTitle(k) + '</b><em>' + esc(line) + '</em></span>' +
-               '<span class="day-row-go">导出</span>' +
+               '<span class="day-row-acts"><span class="day-row-pdf" data-pdf="' + k + '">PDF</span><span class="day-row-go">TXT</span></span>' +
              '</button>';
     }).join('');
     el.dlg.innerHTML =
       '<div class="dlg-body"><h3>导出日记（按天）</h3>' +
-      '<div class="dlg-text">点哪一天，导出哪一天的 txt（心情、天气、一句话和正文）；图片、音频、壁纸不导出。</div>' +
+      '<div class="dlg-text">点一天导出 TXT；点「PDF」连背景壁纸和图片一起排版导出。</div>' +
       '<div class="day-list" id="dayList">' + rows + '</div></div>' +
       '<div class="dlg-actions"><button type="button" class="btn ghost" data-act="cancel">关闭</button></div>';
     function close() { if (el.dlg.open) el.dlg.close(); }
     el.dlg.querySelector('[data-act="cancel"]').addEventListener('click', close);
     el.dlg.querySelector('#dayList').addEventListener('click', function (e) {
+      var pdfEl = e.target.closest ? e.target.closest('[data-pdf]') : null;
+      if (pdfEl) {
+        var pk = pdfEl.getAttribute('data-pdf');
+        if (el.dlg.open) el.dlg.close();
+        exportDiaryPdf(pk);
+        return;
+      }
       var b = e.target.closest('.day-row');
       if (b) exportDiaryDay(b.dataset.key);
     });
