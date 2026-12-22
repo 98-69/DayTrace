@@ -494,7 +494,7 @@ async function main() {
   await evalJS(`(function(){ document.querySelector('#diaryExport').click(); return true; })()`);
   await sleep(200);
   const noDiaryExp = await evalJS(`(function(){ return { toast: document.querySelector('#toast').textContent, name: window.__capName, value: document.querySelector('#diaryText').value }; })()`);
-  check('没有日记的那天点导出：只提示，不下载', noDiaryExp.toast === '这一天还没有日记' && noDiaryExp.name === '' && noDiaryExp.value === '', noDiaryExp);
+  check('没有日记的那天点导出：只提示，不下载', noDiaryExp.toast === '这一天还没有日记或心情' && noDiaryExp.name === '' && noDiaryExp.value === '', noDiaryExp);
   await evalJS(`(function(){ document.querySelector('#prevDay').click(); return true; })()`);
   await sleep(200);
 
@@ -1430,6 +1430,226 @@ async function main() {
   await evalJS(`(function(){ var b = document.querySelector('#typeSeg .seg-btn[data-type="todo"]'); if (b) b.click(); return true; })()`);
   await sleep(80);
 
+
+  // 14k. 心情：日记页「心情」按钮 + 转盘选择（拖动/确认/清除）+ 导出导入
+  await evalJS(`(function(){ document.querySelector('.tab[data-tab="diary"]').click(); return true; })()`);
+  await sleep(280);
+  const moodBtn0 = await evalJS(`(function(){
+    var b = document.querySelector('#diaryMood');
+    var r = b.getBoundingClientRect();
+    return { label: document.querySelector('#diaryMoodLabel').textContent,
+             empty: document.querySelector('#diaryMoodFace').classList.contains('no-mood'),
+             visible: r.width > 0 && r.height > 0,
+             layerOpen: document.querySelector('#moodLayer').classList.contains('open') };
+  })()`);
+  check('日记页有「心情」按钮，未选时显示“心情”和默认笑脸，选择层默认关闭',
+    moodBtn0.label === '心情' && moodBtn0.empty && moodBtn0.visible && !moodBtn0.layerOpen, moodBtn0);
+
+  await evalJS(`(function(){ document.querySelector('#diaryMood').click(); return true; })()`);
+  await sleep(500);
+  const moodOpen = await evalJS(`(function(){
+    var layer = document.querySelector('#moodLayer');
+    var labels = [].slice.call(document.querySelectorAll('#moodLabels .mood-label'));
+    var visible = labels.filter(function(l){ return l.style.display !== 'none'; });
+    var top = visible.slice().sort(function(a, b){ return parseFloat(b.style.opacity) - parseFloat(a.style.opacity); })[0];
+    return { open: layer.classList.contains('open'), aria: layer.getAttribute('aria-hidden'),
+             title: document.querySelector('#moodTitle').textContent, name: document.querySelector('#moodName').textContent,
+             okText: document.querySelector('#moodOk').textContent, labels: labels.length,
+             ticks: document.querySelectorAll('#moodTicks i').length,
+             faceSvg: !!document.querySelector('#moodFace svg'),
+             clearHidden: document.querySelector('#moodClear').classList.contains('hidden'),
+             visibleLabels: visible.length, topLabel: top ? top.textContent : '' };
+  })()`);
+  check('点「心情」打开全屏选择层：标题/大表情/名称/刻度盘/“是平静啊”按钮，默认选中平静，无清除按钮',
+    moodOpen.open && moodOpen.aria === 'false' && moodOpen.title === '你的心情是?' && moodOpen.name === '平静' &&
+    moodOpen.okText === '是平静啊' && moodOpen.labels === 18 && moodOpen.ticks === 180 && moodOpen.faceSvg &&
+    moodOpen.clearHidden && moodOpen.visibleLabels >= 5 && moodOpen.topLabel === '平静', moodOpen);
+  await shot('09-mood-picker.png');
+
+  const moodDrag = await evalJS(`(async function(){
+    var dial = document.querySelector('#moodDial');
+    var r = dial.getBoundingClientRect();
+    var x0 = r.left + r.width * 0.62, y = r.top + r.height * 0.45;
+    function pe(type, x) {
+      dial.dispatchEvent(new PointerEvent(type, { bubbles: true, cancelable: true, pointerId: 51, pointerType: 'touch', isPrimary: true, clientX: x, clientY: y }));
+    }
+    pe('pointerdown', x0);
+    await new Promise(function(res){ setTimeout(res, 20); });
+    pe('pointermove', x0 - 140);
+    await new Promise(function(res){ setTimeout(res, 80); });
+    var during = { name: document.querySelector('#moodName').textContent, ok: document.querySelector('#moodOk').textContent };
+    await new Promise(function(res){ setTimeout(res, 110); }); // 停住再松手：惯性归零，吸附到最近一格
+    pe('pointerup', x0 - 140);
+    await new Promise(function(res){ setTimeout(res, 420); });
+    return { during: during, after: { name: document.querySelector('#moodName').textContent,
+             ok: document.querySelector('#moodOk').textContent, open: document.querySelector('#moodLayer').classList.contains('open') } };
+  })()`);
+  check('向左拖动转盘约 140px：拖动中表情实时跟着变“放松”，松手吸附停稳仍为“放松”，按钮同步“是放松啊”',
+    moodDrag.during.name === '放松' && moodDrag.during.ok === '是放松啊' && moodDrag.after.name === '放松' &&
+    moodDrag.after.ok === '是放松啊' && moodDrag.after.open, moodDrag);
+
+  await evalJS(`(function(){ document.querySelector('#moodOk').click(); return true; })()`);
+  await sleep(420);
+  const moodSaved = await evalJS(`(function(){
+    var d = JSON.parse(localStorage.getItem('riji.diary.v1') || '{}');
+    var rec = d['2026-12-21'] || {};
+    var face = document.querySelector('#diaryMoodFace');
+    return { open: document.querySelector('#moodLayer').classList.contains('open'),
+             label: document.querySelector('#diaryMoodLabel').textContent,
+             empty: face.classList.contains('no-mood'), faceSvg: !!face.querySelector('svg'),
+             mood: rec.mood, hasText: typeof rec.text === 'string',
+             dot: !!document.querySelector('#calGrid .day.sel .dot-d'),
+             bg: document.querySelector('#diaryMood').style.background };
+  })()`);
+  check('点“是放松啊”保存到当天：选择层收起，日记页按钮变成“心情 · 放松”并显示表情，日历当天出现标记',
+    !moodSaved.open && moodSaved.label === '心情 · 放松' && !moodSaved.empty && moodSaved.faceSvg &&
+    moodSaved.mood === 'relaxed' && moodSaved.hasText && moodSaved.dot && moodSaved.bg !== '', moodSaved);
+
+  await evalJS(`(function(){ document.querySelector('#diaryMood').click(); return true; })()`);
+  await sleep(440);
+  const moodReopen = await evalJS(`(function(){
+    return { name: document.querySelector('#moodName').textContent, ok: document.querySelector('#moodOk').textContent,
+             clearHidden: document.querySelector('#moodClear').classList.contains('hidden') };
+  })()`);
+  await evalJS(`(function(){ document.querySelector('#moodClose').click(); return true; })()`);
+  await sleep(340);
+  const moodCancel = await evalJS(`(function(){
+    var d = JSON.parse(localStorage.getItem('riji.diary.v1') || '{}');
+    return { open: document.querySelector('#moodLayer').classList.contains('open'),
+             mood: (d['2026-12-21'] || {}).mood, label: document.querySelector('#diaryMoodLabel').textContent };
+  })()`);
+  check('再次打开会回显已选“放松”，并出现“清除这一天的心情”；点×关闭不改变已保存心情',
+    moodReopen.name === '放松' && moodReopen.ok === '是放松啊' && !moodReopen.clearHidden &&
+    !moodCancel.open && moodCancel.mood === 'relaxed' && moodCancel.label === '心情 · 放松',
+    { reopen: moodReopen, cancel: moodCancel });
+
+  await evalJS(`(async function(){
+    document.querySelector('#diaryMood').click();
+    await new Promise(function(res){ setTimeout(res, 440); });
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true }));
+    await new Promise(function(res){ setTimeout(res, 100); });
+    document.querySelector('#moodOk').click();
+    return true;
+  })()`);
+  await sleep(380);
+  const moodChange = await evalJS(`(function(){
+    var d = JSON.parse(localStorage.getItem('riji.diary.v1') || '{}');
+    return { mood: (d['2026-12-21'] || {}).mood, label: document.querySelector('#diaryMoodLabel').textContent,
+             open: document.querySelector('#moodLayer').classList.contains('open') };
+  })()`);
+  check('方向键 → 可切换心情到“无奈”，确认后保存为无奈', moodChange.mood === 'helpless' && moodChange.label === '心情 · 无奈' && !moodChange.open, moodChange);
+
+  await evalJS(`(function(){
+    var ta = document.querySelector('#diaryText');
+    ta.value = '今天有点累，但还好。';
+    ta.dispatchEvent(new Event('input', { bubbles: true }));
+    return true;
+  })()`);
+  await sleep(780);
+  const moodWithText = await evalJS(`(function(){
+    var d = JSON.parse(localStorage.getItem('riji.diary.v1') || '{}');
+    var rec = d['2026-12-21'] || {};
+    return { text: rec.text, mood: rec.mood, saved: document.querySelector('#diaryStatus').textContent };
+  })()`);
+  check('写日记自动保存时会保留当天心情', moodWithText.text === '今天有点累，但还好。' && moodWithText.mood === 'helpless' && moodWithText.saved.indexOf('已保存') === 0, moodWithText);
+
+  await evalJS(`(function(){ window.__cap = null; window.__capName = ''; document.querySelector('#diaryExport').click(); return true; })()`);
+  await sleep(280);
+  const moodExp = await evalJS(`(function(){ return { name: window.__capName, text: window.__cap }; })()`);
+  const moodExpText = moodExp.text || '';
+  check('导出这一天带心情：标题下先写“心情：无奈”，再写日记正文',
+    moodExp.name === '日迹-2026-12-21.txt' &&
+    moodExpText.indexOf('\uFEFF━━━━━━━ 2026年12月21日 周一 ━━━━━━━\n\n心情：无奈\n\n今天有点累，但还好。\n') === 0,
+    { name: moodExp.name, head: moodExpText.slice(0, 100) });
+
+  const moodImport = await evalJS(`(async function(){
+    document.querySelector('#btnImportPaste').click();
+    await new Promise(function(res){ setTimeout(res, 150); });
+    document.querySelector('#pasteArea').value = '━━━━━━━ 2026年12月21日 周一 ━━━━━━━\\n\\n心情：兴奋\\n\\n从文件导入的开心日记。';
+    document.querySelector('#dlg [data-act="ok"]').click();
+    await new Promise(function(res){ setTimeout(res, 180); });
+    var title = document.querySelector('#dlg h3') ? document.querySelector('#dlg h3').textContent : '';
+    document.querySelector('#dlg [data-act="ok"]').click();
+    await new Promise(function(res){ setTimeout(res, 380); });
+    var d = JSON.parse(localStorage.getItem('riji.diary.v1') || '{}');
+    var rec = d['2026-12-21'] || {};
+    return { dlgTitle: title, mood: rec.mood, text: rec.text,
+             label: document.querySelector('#diaryMoodLabel').textContent,
+             ta: document.querySelector('#diaryText').value,
+             bodyHasMoodLine: (rec.text || '').indexOf('心情：') >= 0 };
+  })()`);
+  check('导入带“心情：兴奋”的按天文件：心情与正文一起还原，日记页按钮同步更新，心情行不会混进正文',
+    moodImport.dlgTitle === '导入日记' && moodImport.mood === 'excited' && moodImport.text === '从文件导入的开心日记。' &&
+    moodImport.label === '心情 · 兴奋' && moodImport.ta === '从文件导入的开心日记。' && !moodImport.bodyHasMoodLine, moodImport);
+
+  await evalJS(`(function(){ document.querySelector('#nextDay').click(); return true; })()`);
+  await sleep(280);
+  await evalJS(`(async function(){
+    document.querySelector('#diaryMood').click();
+    await new Promise(function(res){ setTimeout(res, 440); });
+    for (var i = 0; i < 3; i++) document.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowLeft', bubbles: true }));
+    await new Promise(function(res){ setTimeout(res, 100); });
+    document.querySelector('#moodOk').click();
+    return true;
+  })()`);
+  await sleep(400);
+  const moodOnly = await evalJS(`(function(){
+    var d = JSON.parse(localStorage.getItem('riji.diary.v1') || '{}');
+    var rec = d['2026-12-22'] || {};
+    return { mood: rec.mood, text: rec.text, label: document.querySelector('#diaryMoodLabel').textContent,
+             ta: document.querySelector('#diaryText').value, count: document.querySelector('#diaryCount').textContent,
+             dot: !!document.querySelector('#calGrid .day.sel .dot-d') };
+  })()`);
+  check('没写正文也能只记心情（默认从平静往左 3 格到“开心”）：按钮显示“心情 · 开心”，日历也有标记',
+    moodOnly.mood === 'happy' && moodOnly.text === '' && moodOnly.label === '心情 · 开心' && moodOnly.ta === '' && moodOnly.count === '0 字' && moodOnly.dot, moodOnly);
+
+  await evalJS(`(function(){ window.__cap = null; window.__capName = ''; document.querySelector('#diaryExport').click(); return true; })()`);
+  await sleep(260);
+  const moodOnlyExp = await evalJS(`(function(){ return { name: window.__capName, text: window.__cap }; })()`);
+  check('只有心情的那天也能导出：文件里只有标题和“心情：开心”',
+    moodOnlyExp.name === '日迹-2026-12-22.txt' && moodOnlyExp.text === '\uFEFF━━━━━━━ 2026年12月22日 周二 ━━━━━━━\n\n心情：开心\n',
+    { name: moodOnlyExp.name, text: moodOnlyExp.text });
+
+  await evalJS(`(function(){ document.querySelector('.tab[data-tab="data"]').click(); return true; })()`);
+  await sleep(220);
+  await evalJS(`(function(){ document.querySelector('#btnExport').click(); return true; })()`);
+  await sleep(240);
+  const expMoodList = await evalJS(`(function(){
+    return { rows: [].slice.call(document.querySelectorAll('#dayList .day-row')).map(function(b){
+      return { key: b.dataset.key, preview: b.querySelector('em').textContent };
+    }) };
+  })()`);
+  check('设置页“导出日记（按天）”也列出只有心情的那天，预览带心情名',
+    expMoodList.rows.length === 2 && expMoodList.rows[0].key === '2026-12-22' && expMoodList.rows[0].preview === '开心' &&
+    expMoodList.rows[1].key === '2026-12-21' && expMoodList.rows[1].preview.indexOf('兴奋') === 0, expMoodList);
+  await evalJS(`(function(){
+    var b = document.querySelector('#dlg [data-act="cancel"]'); if (b) b.click();
+    document.querySelector('.tab[data-tab="diary"]').click();
+    return true;
+  })()`);
+  await sleep(280);
+
+  await evalJS(`(function(){ document.querySelector('#prevDay').click(); return true; })()`);
+  await sleep(280);
+  await evalJS(`(async function(){
+    document.querySelector('#diaryMood').click();
+    await new Promise(function(res){ setTimeout(res, 440); });
+    document.querySelector('#moodClear').click();
+    return true;
+  })()`);
+  await sleep(400);
+  const moodCleared = await evalJS(`(function(){
+    var d = JSON.parse(localStorage.getItem('riji.diary.v1') || '{}');
+    var rec = d['2026-12-21'] || {};
+    return { open: document.querySelector('#moodLayer').classList.contains('open'), mood: rec.mood,
+             hasMoodKey: Object.prototype.hasOwnProperty.call(rec, 'mood'), text: rec.text,
+             label: document.querySelector('#diaryMoodLabel').textContent,
+             empty: document.querySelector('#diaryMoodFace').classList.contains('no-mood'),
+             ta: document.querySelector('#diaryText').value };
+  })()`);
+  check('点“清除这一天的心情”：只清掉心情，日记正文和按钮都正常恢复为“心情”',
+    !moodCleared.open && !moodCleared.hasMoodKey && moodCleared.text === '从文件导入的开心日记。' &&
+    moodCleared.label === '心情' && moodCleared.empty && moodCleared.ta === '从文件导入的开心日记。', moodCleared);
 
   // 15. 桌面宽屏布局
   await send('Emulation.setDeviceMetricsOverride', { width: 1280, height: 860, deviceScaleFactor: 1, mobile: false });  await evalJS(`(function(){ document.querySelector('.tab[data-tab="cal"]').click(); return true; })()`);
