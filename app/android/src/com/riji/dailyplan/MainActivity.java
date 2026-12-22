@@ -3,6 +3,7 @@ package com.riji.dailyplan;
 import android.Manifest;
 import android.app.Activity;
 import android.app.NotificationManager;
+import android.content.ClipData;
 import android.content.ComponentName;
 import android.content.ContentValues;
 import android.content.Intent;
@@ -92,11 +93,69 @@ public class MainActivity extends Activity {
                     filePathCallback.onReceiveValue(null);
                 }
                 filePathCallback = callback;
-                Intent intent = new Intent(Intent.ACTION_GET_CONTENT);
-                intent.addCategory(Intent.CATEGORY_OPENABLE);
-                intent.setType("*/*");
+                boolean multiple = false;
+                String accept = "";
                 try {
-                    startActivityForResult(Intent.createChooser(intent, "选择文件"), REQ_FILE);
+                    if (params != null) {
+                        multiple = params.getMode() == FileChooserParams.MODE_OPEN_MULTIPLE;
+                        String[] types = params.getAcceptTypes();
+                        if (types != null) {
+                            StringBuilder sb = new StringBuilder();
+                            for (String t : types) {
+                                if (t != null && t.length() > 0) {
+                                    if (sb.length() > 0) sb.append(',');
+                                    sb.append(t);
+                                }
+                            }
+                            accept = sb.toString().toLowerCase();
+                        }
+                    }
+                } catch (Exception e) {
+                    accept = "";
+                }
+                boolean imageOnly = acceptAllOf(accept, "image/");
+                boolean audioOnly = acceptAllOf(accept, "audio/");
+                try {
+                    if (imageOnly) {
+                        String title = "选择图片";
+                        if (Build.VERSION.SDK_INT >= 33) {
+                            // Android 13+ 系统照片选择器：只显示图片，不用存储权限，也不会混进各种文件
+                            try {
+                                Intent pi = new Intent(MediaStore.ACTION_PICK_IMAGES);
+                                pi.setType("image/*");
+                                if (multiple) {
+                                    int max = 12;
+                                    try {
+                                        int lim = MediaStore.getPickImagesMaxLimit();
+                                        if (lim > 1 && max > lim) max = lim;
+                                    } catch (Exception e) {}
+                                    pi.putExtra(MediaStore.EXTRA_PICK_IMAGES_MAX, max);
+                                }
+                                startActivityForResult(pi, REQ_FILE);
+                                return true;
+                            } catch (Exception e) {
+                                // 没有系统照片选择器：走下面只筛选图片的选择器
+                            }
+                        }
+                        // 旧系统 / 没有照片选择器的机型：只筛选图片的相册/文件选择
+                        Intent gi = new Intent(Intent.ACTION_GET_CONTENT);
+                        gi.addCategory(Intent.CATEGORY_OPENABLE);
+                        gi.setType("image/*");
+                        gi.putExtra(Intent.EXTRA_ALLOW_MULTIPLE, multiple);
+                        startActivityForResult(Intent.createChooser(gi, title), REQ_FILE);
+                        return true;
+                    }
+                    Intent intent = new Intent(Intent.ACTION_GET_CONTENT);
+                    intent.addCategory(Intent.CATEGORY_OPENABLE);
+                    String title = "选择文件";
+                    if (audioOnly) {
+                        title = "选择音频";
+                        intent.setType("audio/*");
+                    } else {
+                        intent.setType("*/*");
+                    }
+                    intent.putExtra(Intent.EXTRA_ALLOW_MULTIPLE, multiple);
+                    startActivityForResult(Intent.createChooser(intent, title), REQ_FILE);
                     return true;
                 } catch (Exception e) {
                     filePathCallback = null;
@@ -153,16 +212,26 @@ public class MainActivity extends Activity {
         }
         if (requestCode == REQ_FILE) {
             if (filePathCallback == null) return;
+            ValueCallback<Uri[]> cb = filePathCallback;
+            filePathCallback = null;
             Uri[] result = null;
             if (resultCode == RESULT_OK && data != null) {
-                if (data.getData() != null) {
-                    result = new Uri[] { data.getData() };
-                } else if (data.getClipData() != null && data.getClipData().getItemCount() > 0) {
-                    result = new Uri[] { data.getClipData().getItemAt(0).getUri() };
+                try {
+                    ArrayList<Uri> uris = new ArrayList<Uri>();
+                    ClipData clip = data.getClipData();
+                    if (clip != null && clip.getItemCount() > 0) {
+                        for (int i = 0; i < clip.getItemCount(); i++) {
+                            Uri u = clip.getItemAt(i).getUri();
+                            if (u != null) uris.add(u);
+                        }
+                    }
+                    if (uris.isEmpty() && data.getData() != null) uris.add(data.getData());
+                    if (!uris.isEmpty()) result = uris.toArray(new Uri[0]);
+                } catch (Exception e) {
+                    result = null;
                 }
             }
-            filePathCallback.onReceiveValue(result);
-            filePathCallback = null;
+            cb.onReceiveValue(result);
             return;
         }
         super.onActivityResult(requestCode, resultCode, data);
@@ -931,6 +1000,20 @@ public class MainActivity extends Activity {
         } catch (Exception e) {
             return false;
         }
+    }
+
+    /** 文件选择器 accept 是否全是指定类型（例如 image/png,image/jpeg 全是 image/） */
+    private boolean acceptAllOf(String accept, String prefix) {
+        if (accept == null || accept.length() == 0) return false;
+        String[] parts = accept.split(",");
+        boolean any = false;
+        for (String p : parts) {
+            String v = p.trim().toLowerCase();
+            if (v.length() == 0) continue;
+            any = true;
+            if (!v.startsWith(prefix)) return false;
+        }
+        return any;
     }
 
     /* ---------------- 灵动岛：权限与状态 ---------------- */
