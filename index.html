@@ -137,7 +137,9 @@
     transition: background 0.15s, color 0.15s;
   }
   .pill-btn .ic { font-size: 14px; }
-  .pill-btn.quick-open { color: var(--accent-deep); border-color: #EBD3C8; background: #FFFBF7; }
+  .pill-btn.quick-open { color: var(--accent-deep); border-color: #EBD3C8; background: #FFFBF7; -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; }
+  .pill-btn.quick-open.holding { background: var(--accent-soft); border-color: var(--accent); color: var(--accent-deep); }
+  .pill-btn.quick-open.listening { background: var(--accent); border-color: var(--accent); color: #FFF9F4; animation: micPulse 1.1s ease-in-out infinite; }
   .pill-btn:active { background: var(--accent-soft); color: var(--accent-deep); }
 
   .month-row { display: flex; align-items: center; justify-content: space-between; padding: 2px 0 6px; }
@@ -315,6 +317,17 @@
   .danger-link { display: block; margin: 18px auto 0; font-size: 13px; color: #B0553F; padding: 8px 16px; border-radius: 999px; }
   .danger-link:active { background: var(--accent-soft); }
   .ver { text-align: center; font-size: 11.5px; color: var(--ink3); margin: 10px 0 0; letter-spacing: 0.4px; }
+  .switch {
+    flex: none; width: 42px; height: 24px; border-radius: 999px; background: #E6DCCF;
+    position: relative; transition: background 0.18s;
+  }
+  .switch::after {
+    content: ''; position: absolute; top: 3px; left: 3px; width: 18px; height: 18px;
+    border-radius: 50%; background: #FFFDF9; box-shadow: 0 1px 3px rgba(60, 40, 20, 0.25);
+    transition: transform 0.18s;
+  }
+  .switch.on { background: var(--accent); }
+  .switch.on::after { transform: translateX(18px); }
 
   /* ---------- tab bar ---------- */
   .tabbar {
@@ -373,8 +386,10 @@
   .day-row-main em { display: block; font-style: normal; font-size: 12px; color: var(--ink3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .day-row-go { flex: none; font-size: 12.5px; color: var(--accent-deep); background: var(--accent-soft); border-radius: 8px; padding: 4px 10px; font-weight: 500; }
 
-  /* ---------- 一句话：跳日期 / 记待办 ---------- */
+  /* ---------- 一句话：跳日期 / 记待办或日程 ---------- */
   dialog.quick { width: min(420px, calc(100vw - 32px)); }
+  .quick-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 8px; }
+  .quick-head h3 { margin: 0; }
   .quick-row {
     display: flex; align-items: center; gap: 8px; margin-top: 10px;
     background: #FFFDF9; border: 1px solid var(--line); border-radius: 14px; padding: 4px 6px 4px 13px;
@@ -415,9 +430,9 @@
       <div class="brand-row">
         <div class="brand"><span class="brand-dot"></span>日迹</div>
         <div class="brand-actions">
-          <button class="pill-btn quick-open" id="quickOpen" type="button" aria-label="一句话添加或跳到日期">
+          <button class="pill-btn quick-open" id="quickOpen" type="button" aria-label="一句话：点按打开，长按直接语音输入">
             <svg class="ic" viewBox="0 0 24 24"><rect x="9" y="3.2" width="6" height="11" rx="3" fill="none" stroke="currentColor" stroke-width="1.7"/><path d="M5.8 11.5a6.2 6.2 0 0 0 12.4 0M12 17.7v3.1M9 20.8h6" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>
-            <span>一句话</span>
+            <span id="quickOpenLabel">一句话</span>
           </button>
           <button class="pill-btn" id="calToday" type="button">回到今天</button>
         </div>
@@ -486,6 +501,15 @@
         <div class="stat"><b id="stDiary">0</b><span>篇日记</span></div>
         <div class="stat"><b id="stDays">0</b><span>天有记录</span></div>
       </div>
+      <div class="card hidden" id="islandCard">
+        <button class="row-btn" id="btnIsland" type="button" role="switch" aria-checked="false">
+          <span class="row-ic acc">
+            <svg class="ic" viewBox="0 0 24 24"><rect x="4" y="6" width="16" height="7" rx="3.5" fill="none" stroke="currentColor" stroke-width="1.7"/><path d="M8 16.5h8M10 19.5h4" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>
+          </span>
+          <span class="row-main"><b>日程/待办灵动岛</b><small id="islandSub">开启后在屏幕顶部显示最近 60 分钟内的事项与倒计时</small></span>
+          <span class="switch" id="islandSwitch" aria-hidden="true"></span>
+        </button>
+      </div>
       <div class="card">
         <button class="row-btn" id="btnExport" type="button">
           <span class="row-ic acc">
@@ -518,7 +542,7 @@
           <span class="row-ic acc">
             <svg class="ic" viewBox="0 0 24 24"><path d="M12 4v11m0 0 4.2-4.2M12 15l-4.2-4.2M5 19.5h14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
           </span>
-          <span class="row-main"><b>下载安卓安装包</b><small>把日迹装到这台安卓手机上（APK，约 50 KB）</small></span>
+          <span class="row-main"><b>下载安卓安装包</b><small>把日迹装到这台安卓手机上（APK，约 75 KB）</small></span>
           <span class="row-arrow">
             <svg class="ic" viewBox="0 0 24 24"><path d="m9.5 6 6 6-6 6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
           </span>
@@ -537,7 +561,7 @@
       </div>
       <input type="file" id="fileInput" class="hidden" multiple accept=".txt,.json,text/plain,application/json">
       <button class="danger-link" id="btnClear" type="button">清空所有数据</button>
-      <p class="ver">日迹 · v0.1.10 · 本机版</p>
+      <p class="ver">日迹 · v0.1.12 · 本机版</p>
     </section>
   </main>
 
@@ -618,8 +642,95 @@
   var notes = readStore(LS_NOTES);   // { 'YYYY-MM-DD': [{id,text,time,done,createdAt}] }
   var diary = readStore(LS_DIARY);   // { 'YYYY-MM-DD': {text, updatedAt} }
 
-  function persistNotes() { try { localStorage.setItem(LS_NOTES, JSON.stringify(notes)); } catch (e) { toast(storageOK ? '保存失败：本机存储空间不足' : '保存失败：当前窗口不支持本机存储'); } }
+  function persistNotes() {
+    try {
+      localStorage.setItem(LS_NOTES, JSON.stringify(notes));
+      syncIsland();
+    } catch (e) { toast(storageOK ? '保存失败：本机存储空间不足' : '保存失败：当前窗口不支持本机存储'); }
+  }
   function persistDiary() { try { localStorage.setItem(LS_DIARY, JSON.stringify(diary)); } catch (e) { toast(storageOK ? '保存失败：本机存储空间不足' : '保存失败：当前窗口不支持本机存储'); } }
+
+  /* ---------------- 灵动岛：把近期带时间的事项同步给安卓壳 ---------------- */
+  function buildIslandSnapshot() {
+    var items = [];
+    var base = parseKey(todayKey);
+    // 今天 + 后两天（覆盖跨零点的下一项），只收带时间且未完成的日程/待办
+    for (var i = 0; i < 3; i++) {
+      var k = keyOf(new Date(base.getFullYear(), base.getMonth(), base.getDate() + i));
+      var arr = notes[k] || [];
+      for (var j = 0; j < arr.length; j++) {
+        var n = arr[j];
+        if (!n || !n.text || !String(n.text).trim()) continue;
+        if (n.type === 'event') {
+          var st = n.start || '', en = n.end || '';
+          if (!st && !en) continue;
+          items.push({ key: k, type: 'event', id: n.id || '', text: String(n.text).slice(0, 100), start: st, end: en });
+        } else if (!n.done && n.time) {
+          items.push({ key: k, type: 'todo', id: n.id || '', text: String(n.text).slice(0, 100), time: n.time });
+        }
+      }
+    }
+    return JSON.stringify({ version: 1, updatedAt: Date.now(), items: items });
+  }
+
+  function syncIsland() {
+    try {
+      if (window.AndroidBridge && typeof window.AndroidBridge.setIslandData === 'function') {
+        window.AndroidBridge.setIslandData(buildIslandSnapshot());
+      }
+    } catch (e) {}
+  }
+
+  function islandBridge() {
+    return (window.AndroidBridge && typeof window.AndroidBridge.setIslandOn === 'function'
+      && typeof window.AndroidBridge.getIslandState === 'function') ? window.AndroidBridge : null;
+  }
+
+  function refreshIslandUI() {
+    var card = document.getElementById('islandCard');
+    if (!card) return;
+    var bridge = islandBridge();
+    if (!bridge) { card.classList.add('hidden'); return; }
+    card.classList.remove('hidden');
+    var st = {};
+    try { st = JSON.parse(bridge.getIslandState() || '{}') || {}; } catch (e) { st = {}; }
+    var on = !!st.enabled;
+    var sw = document.getElementById('islandSwitch');
+    var btn = document.getElementById('btnIsland');
+    var sub = document.getElementById('islandSub');
+    if (sw) sw.classList.toggle('on', on);
+    if (btn) btn.setAttribute('aria-checked', on ? 'true' : 'false');
+    if (sub) {
+      if (on) sub.textContent = '已开启 · 顶部悬浮岛与通知（最近 60 分钟事项 + 倒计时）';
+      else if (st.pending) sub.textContent = '等待授权…';
+      else if (!st.overlay) sub.textContent = '关闭 · 开启需允许“显示在其他应用上层”';
+      else if (!st.notif) sub.textContent = '关闭 · 开启需允许通知权限';
+      else sub.textContent = '开启后在屏幕顶部显示最近 60 分钟内的事项与倒计时';
+    }
+  }
+
+  window.__onIslandChange = function () { refreshIslandUI(); };
+
+  function bindIslandUI() {
+    var btn = document.getElementById('btnIsland');
+    if (!btn) return;
+    btn.addEventListener('click', function () {
+      var bridge = islandBridge();
+      if (!bridge) return;
+      var st = {};
+      try { st = JSON.parse(bridge.getIslandState() || '{}') || {}; } catch (e) {}
+      var wantOn = !st.enabled;
+      var res = '';
+      try { res = String(bridge.setIslandOn(wantOn ? '1' : '0') || ''); } catch (e) { res = 'error'; }
+      refreshIslandUI();
+      if (res === 'need_overlay') toast('请允许“显示在其他应用上层”，返回后继续开启');
+      else if (res === 'need_notif') toast('请允许通知权限，允许后自动开启');
+      else if (res === 'on') { toast('灵动岛已开启'); syncIsland(); }
+      else if (res === 'off') toast('灵动岛已关闭');
+      else if (res === 'error') toast('开启失败，请稍后再试');
+    });
+    refreshIslandUI();
+  }
 
   /* ---------------- 状态 ---------------- */
   var tab = 'cal';
@@ -890,7 +1001,7 @@
 
   function setAddType(t) {
     addType = t === 'event' ? 'event' : 'todo';
-    $$('.seg-btn').forEach(function (b) { b.classList.toggle('active', b.dataset.type === addType); });
+    $$('#typeSeg .seg-btn').forEach(function (b) { b.classList.toggle('active', b.dataset.type === addType); });
     $('#timeWrapTodo').classList.toggle('hidden', addType !== 'todo');
     $('#timeWrapEvent').classList.toggle('hidden', addType !== 'event');
     el.noteText.setAttribute('placeholder', addType === 'event' ? '这段时间做什么…' : '要做什么…');
@@ -1160,12 +1271,12 @@
     };
   }
 
-  function renderQuickPreview(res, raw) {
+  function renderQuickPreview(res, raw, type) {
     var box = $('#quickPrev');
     if (!box) return;
     var val = String(raw == null ? '' : raw).trim();
     if (!val) {
-      box.innerHTML = '<div class="qp-hint">说一句或写一句，比如「1月24日 下午3点 提醒我交报告」；只写「1月24日」就直接跳到那一天。也可以点右边的麦克风，或用键盘上的语音输入。</div>';
+      box.innerHTML = '<div class="qp-hint">说一句或写一句，比如「1月24日 下午3点 提醒我交报告」；只写「1月24日」就直接跳到那一天。也可以点右边的麦克风、长按顶部的「一句话」直接说，或用键盘上的语音输入。</div>';
       return;
     }
     if (!res) {
@@ -1176,11 +1287,18 @@
       box.innerHTML = '<div class="qp-hint qp-err">' + esc(res.error) + '</div>';
       return;
     }
+    var effType = type === 'event' ? 'event' : 'todo';
     var html = '<div class="qp-row"><span class="qp-chip">' + esc(fmtQuickChip(res.dateKey)) + '</span>';
     if (res.text) {
-      if (res.type === 'event') html += '<span class="qp-chip tea">日程</span><span class="qp-chip">' + esc(res.start + '–' + res.end) + '</span>';
-      else {
-        if (res.time) html += '<span class="qp-chip">' + esc(res.time) + '</span>';
+      if (effType === 'event') {
+        var evS = res.start || res.time || '', evE = res.end || '';
+        html += '<span class="qp-chip tea">日程</span>';
+        if (evS && evE) html += '<span class="qp-chip">' + esc(evS + '–' + evE) + '</span>';
+        else if (evS) html += '<span class="qp-chip">' + esc(evS + ' 起') + '</span>';
+        else if (evE) html += '<span class="qp-chip">至 ' + esc(evE) + '</span>';
+      } else {
+        var single = res.time || res.start || '';
+        if (single) html += '<span class="qp-chip">' + esc(single) + '</span>';
         html += '<span class="qp-chip tea">待办</span>';
       }
     }
@@ -1195,12 +1313,27 @@
   }
 
   /* ---- 语音输入：安卓壳走系统语音识别；浏览器走 Web Speech，不支持就提示用键盘上的语音输入 ---- */
-  var quickVoice = { active: false, rec: null };
+  var quickType = 'todo'; // “一句话”里要创建的类型：todo 待办 / event 日程
+  var quickVoice = { active: false, rec: null, target: 'dialog' };
+
+  function setQuickType(t) {
+    quickType = t === 'event' ? 'event' : 'todo';
+    var seg = $('#quickSeg');
+    if (!seg) return;
+    Array.prototype.forEach.call(seg.querySelectorAll('.seg-btn'), function (b) {
+      b.classList.toggle('active', b.dataset.type === quickType);
+    });
+  }
 
   function setQuickMicState(on) {
     quickVoice.active = !!on;
     var b = $('#quickMic');
     if (b) b.classList.toggle('on', quickVoice.active);
+    var qb = $('#quickOpen');
+    var listeningBtn = quickVoice.active && quickVoice.target === 'button';
+    if (qb) qb.classList.toggle('listening', listeningBtn);
+    var lab = $('#quickOpenLabel');
+    if (lab) lab.textContent = listeningBtn ? '在听…' : '一句话';
   }
 
   function stopQuickVoice() {
@@ -1213,14 +1346,16 @@
     setQuickMicState(false);
   }
 
-  /** 刷新“一句话”弹窗的预览和确定按钮（输入、语音结果都走这里） */
-  function refreshQuickDialog() {
+  /** 刷新“一句话”弹窗的预览和确定按钮（输入、语音结果、类型切换都走这里）
+   *  autoType !== false 时：解析出完整时间区间（如 14:00–16:00）会自动切到“日程”；手动点类型切换时传 false */
+  function refreshQuickDialog(autoType) {
     var inp = $('#quickInput'), okBtn = $('#quickOk');
     if (!inp || !okBtn) return;
     var res = parseQuick(inp.value, sel);
+    if (autoType !== false && res && !res.error && res.start && res.end) setQuickType('event');
     okBtn.disabled = !res || !!res.error;
     okBtn.textContent = (res && res.isJump) ? '跳到这一天' : '添加';
-    renderQuickPreview(res, inp.value);
+    renderQuickPreview(res, inp.value, quickType);
   }
 
   function applyVoiceText(text) {
@@ -1233,22 +1368,46 @@
     try { inp.setSelectionRange(t.length, t.length); } catch (e) {}
   }
 
+  function handleVoiceText(text) {
+    var target = quickVoice.target || 'dialog';
+    var t = String(text || '').trim();
+    if (!t) { toast('没听清，再说一次'); return; }
+    if (target === 'button' && !el.dlg.open) {
+      // 长按按钮直接说话：说完弹出“一句话”窗口，内容已填好，确认即可
+      openQuickDialog({ prefill: t, fromVoice: true });
+    } else if ($('#quickInput')) {
+      applyVoiceText(t);
+    }
+  }
+
   window.__onVoiceResult = function (text) {
+    var target = quickVoice.target || 'dialog';
     setQuickMicState(false);
+    var t = String(text || '').trim();
+    if (target === 'button') {
+      if (t) openQuickDialog({ prefill: t, fromVoice: true });
+      else toast('没听清，再说一次');
+      return;
+    }
     if (!el.dlg.open || !$('#quickInput')) return;
-    applyVoiceText(text);
+    if (t) applyVoiceText(t);
   };
   window.__onVoiceError = function (msg) {
+    var target = quickVoice.target || 'dialog';
     setQuickMicState(false);
-    if (!el.dlg.open || !$('#quickInput')) return;
+    if (target === 'dialog' && (!el.dlg.open || !$('#quickInput'))) return;
     toast(msg || '语音没听清，再说一次');
   };
   window.__onVoiceCancel = function () { setQuickMicState(false); };
 
-  function startQuickVoice() {
-    if (quickVoice.active) { stopQuickVoice(); return; }
-    var inp = $('#quickInput');
-    if (!inp) return;
+  function startQuickVoice(target) {
+    target = target === 'button' ? 'button' : 'dialog';
+    if (quickVoice.active) {
+      stopQuickVoice();
+      if (target === 'dialog') return;
+    }
+    if (target === 'dialog' && !$('#quickInput')) return;
+    quickVoice.target = target;
 
     if (window.AndroidBridge && typeof window.AndroidBridge.startVoice === 'function') {
       setQuickMicState(true);
@@ -1269,7 +1428,7 @@
     try {
       var rec = new SR();
       rec.lang = 'zh-CN';
-      rec.interimResults = true;
+      rec.interimResults = target === 'dialog'; // 从按钮直接说时等最终结果一次填入
       rec.maxAlternatives = 1;
       rec.continuous = false;
       quickVoice.rec = rec;
@@ -1277,7 +1436,9 @@
       rec.onresult = function (ev) {
         var s = '';
         for (var i = 0; i < ev.results.length; i++) s += ev.results[i][0].transcript;
-        applyVoiceText(s);
+        if (quickVoice.rec !== rec) return;
+        if (target === 'button') handleVoiceText(s);
+        else applyVoiceText(s);
       };
       rec.onerror = function (ev) {
         var code = ev && ev.error;
@@ -1298,12 +1459,20 @@
     }
   }
 
-  function openQuickDialog() {
+  function openQuickDialog(opts) {
+    opts = opts || {};
     stopQuickVoice();
+    quickType = 'todo';
     el.dlg.classList.add('quick');
     el.dlg.innerHTML =
       '<div class="dlg-body">' +
-        '<h3>一句话</h3>' +
+        '<div class="quick-head">' +
+          '<h3>一句话</h3>' +
+          '<div class="seg" id="quickSeg">' +
+            '<button class="seg-btn active" type="button" data-type="todo">待办</button>' +
+            '<button class="seg-btn" type="button" data-type="event">日程</button>' +
+          '</div>' +
+        '</div>' +
         '<div class="quick-row">' +
           '<input id="quickInput" class="quick-input" type="text" maxlength="120" placeholder="1月24日 下午3点 提醒我交报告" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="done">' +
           '<button class="quick-mic" id="quickMic" type="button" aria-label="语音输入">' + IC_MIC + '</button>' +
@@ -1315,6 +1484,7 @@
         '<button type="button" class="btn primary" data-act="ok" id="quickOk">添加</button>' +
       '</div>';
     var inp = $('#quickInput'), okBtn = $('#quickOk');
+    if (opts.prefill) inp.value = opts.prefill;
 
     function close() { stopQuickVoice(); if (el.dlg.open) el.dlg.close(); }
 
@@ -1329,10 +1499,11 @@
         return;
       }
       var item;
-      if (res.type === 'event') {
-        item = { id: uid(), type: 'event', text: res.text, start: res.start, end: res.end, createdAt: Date.now() };
+      if (quickType === 'event') {
+        // 日程起止时间选填：区间两个都填；单个时间只填开始；都没提就留空
+        item = { id: uid(), type: 'event', text: res.text, start: res.start || res.time || '', end: res.end || '', createdAt: Date.now() };
       } else {
-        item = { id: uid(), text: res.text, time: res.time || '', done: false, createdAt: Date.now() };
+        item = { id: uid(), text: res.text, time: res.time || res.start || '', done: false, createdAt: Date.now() };
       }
       if (!notes[res.dateKey]) notes[res.dateKey] = [];
       notes[res.dateKey].push(item);
@@ -1342,11 +1513,17 @@
       toast('已记到 ' + fmtQuickChip(res.dateKey));
     }
 
-    inp.addEventListener('input', refreshQuickDialog);
+    inp.addEventListener('input', function () { refreshQuickDialog(true); });
     inp.addEventListener('keydown', function (e) {
       if (e.key === 'Enter') { e.preventDefault(); if (!okBtn.disabled) submit(); }
     });
-    $('#quickMic').addEventListener('click', startQuickVoice);
+    $('#quickSeg').addEventListener('click', function (e) {
+      var b = e.target.closest('.seg-btn');
+      if (!b) return;
+      setQuickType(b.dataset.type);
+      refreshQuickDialog(false);
+    });
+    $('#quickMic').addEventListener('click', function () { startQuickVoice('dialog'); });
     el.dlg.querySelector('[data-act="cancel"]').addEventListener('click', close);
     okBtn.addEventListener('click', submit);
     el.dlg.onclick = function (e) { if (e.target === el.dlg) close(); };
@@ -1354,10 +1531,59 @@
 
     if (el.dlg.open) el.dlg.close();
     el.dlg.showModal();
-    refreshQuickDialog();
-    try { inp.focus(); } catch (e) {}
+    refreshQuickDialog(true);
+    if (!opts.fromVoice) { try { inp.focus(); } catch (e) {} }
   }
-  $('#quickOpen').addEventListener('click', openQuickDialog);
+
+  /* ---- 顶部「一句话」按钮：点按打开窗口，长按约 0.45 秒松手就直接语音识别 ---- */
+  (function () {
+    var btn = $('#quickOpen');
+    if (!btn) return;
+    var down = false, pid = null, sx = 0, sy = 0, timer = null, armed = false;
+    var suppressQuickClick = false;
+    function reset() {
+      down = false; pid = null; armed = false;
+      if (timer) { clearTimeout(timer); timer = null; }
+      btn.classList.remove('holding');
+      var lab = $('#quickOpenLabel');
+      if (lab && !quickVoice.active) lab.textContent = '一句话';
+    }
+    btn.addEventListener('pointerdown', function (e) {
+      if (e.pointerType === 'mouse' && e.button !== 0) return;
+      down = true; pid = e.pointerId; sx = e.clientX; sy = e.clientY; armed = false;
+      try { btn.setPointerCapture(pid); } catch (err) {}
+      if (timer) clearTimeout(timer);
+      timer = setTimeout(function () {
+        timer = null;
+        if (!down) return;
+        armed = true;
+        btn.classList.add('holding');
+        var lab = $('#quickOpenLabel');
+        if (lab) lab.textContent = '松手说话';
+        try { if (navigator.vibrate) navigator.vibrate(12); } catch (err) {}
+      }, 450);
+    });
+    btn.addEventListener('pointermove', function (e) {
+      if (!down || e.pointerId !== pid) return;
+      if (Math.abs(e.clientX - sx) > 14 || Math.abs(e.clientY - sy) > 14) reset();
+    });
+    btn.addEventListener('pointercancel', reset);
+    btn.addEventListener('pointerup', function (e) {
+      if (!down || e.pointerId !== pid) return;
+      var held = armed;
+      reset();
+      if (held) {
+        suppressQuickClick = true;
+        setTimeout(function () { suppressQuickClick = false; }, 500);
+        startQuickVoice('button');
+      }
+    });
+    btn.addEventListener('click', function (e) {
+      if (suppressQuickClick) { suppressQuickClick = false; e.preventDefault(); return; }
+      openQuickDialog();
+    });
+    btn.addEventListener('contextmenu', function (e) { e.preventDefault(); });
+  })();
 
   /* ================= 日记 ================= */
   function fmtDiaryHead(key) {
@@ -2011,6 +2237,8 @@
   }
   checkViewport();
   window.addEventListener('resize', checkViewport);
+  bindIslandUI();
+  syncIsland();
   renderCalendar();
   renderDayPanel();
 
@@ -2022,9 +2250,11 @@
         var wasToday = (sel === todayKey);
         todayKey = nowKey;
         if (wasToday) sel = todayKey;
+        syncIsland();
         renderCalendar();
         renderDayPanel();
       }
+      refreshIslandUI();
     }
   });
 })();
