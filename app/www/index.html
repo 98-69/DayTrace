@@ -317,6 +317,17 @@
   .danger-link { display: block; margin: 18px auto 0; font-size: 13px; color: #B0553F; padding: 8px 16px; border-radius: 999px; }
   .danger-link:active { background: var(--accent-soft); }
   .ver { text-align: center; font-size: 11.5px; color: var(--ink3); margin: 10px 0 0; letter-spacing: 0.4px; }
+  .switch {
+    flex: none; width: 42px; height: 24px; border-radius: 999px; background: #E6DCCF;
+    position: relative; transition: background 0.18s;
+  }
+  .switch::after {
+    content: ''; position: absolute; top: 3px; left: 3px; width: 18px; height: 18px;
+    border-radius: 50%; background: #FFFDF9; box-shadow: 0 1px 3px rgba(60, 40, 20, 0.25);
+    transition: transform 0.18s;
+  }
+  .switch.on { background: var(--accent); }
+  .switch.on::after { transform: translateX(18px); }
 
   /* ---------- tab bar ---------- */
   .tabbar {
@@ -490,6 +501,15 @@
         <div class="stat"><b id="stDiary">0</b><span>篇日记</span></div>
         <div class="stat"><b id="stDays">0</b><span>天有记录</span></div>
       </div>
+      <div class="card hidden" id="islandCard">
+        <button class="row-btn" id="btnIsland" type="button" role="switch" aria-checked="false">
+          <span class="row-ic acc">
+            <svg class="ic" viewBox="0 0 24 24"><rect x="4" y="6" width="16" height="7" rx="3.5" fill="none" stroke="currentColor" stroke-width="1.7"/><path d="M8 16.5h8M10 19.5h4" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>
+          </span>
+          <span class="row-main"><b>日程/待办灵动岛</b><small id="islandSub">开启后在屏幕顶部显示最近 60 分钟内的事项与倒计时</small></span>
+          <span class="switch" id="islandSwitch" aria-hidden="true"></span>
+        </button>
+      </div>
       <div class="card">
         <button class="row-btn" id="btnExport" type="button">
           <span class="row-ic acc">
@@ -522,7 +542,7 @@
           <span class="row-ic acc">
             <svg class="ic" viewBox="0 0 24 24"><path d="M12 4v11m0 0 4.2-4.2M12 15l-4.2-4.2M5 19.5h14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
           </span>
-          <span class="row-main"><b>下载安卓安装包</b><small>把日迹装到这台安卓手机上（APK，约 50 KB）</small></span>
+          <span class="row-main"><b>下载安卓安装包</b><small>把日迹装到这台安卓手机上（APK，约 75 KB）</small></span>
           <span class="row-arrow">
             <svg class="ic" viewBox="0 0 24 24"><path d="m9.5 6 6 6-6 6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
           </span>
@@ -541,7 +561,7 @@
       </div>
       <input type="file" id="fileInput" class="hidden" multiple accept=".txt,.json,text/plain,application/json">
       <button class="danger-link" id="btnClear" type="button">清空所有数据</button>
-      <p class="ver">日迹 · v0.1.11 · 本机版</p>
+      <p class="ver">日迹 · v0.1.12 · 本机版</p>
     </section>
   </main>
 
@@ -622,8 +642,95 @@
   var notes = readStore(LS_NOTES);   // { 'YYYY-MM-DD': [{id,text,time,done,createdAt}] }
   var diary = readStore(LS_DIARY);   // { 'YYYY-MM-DD': {text, updatedAt} }
 
-  function persistNotes() { try { localStorage.setItem(LS_NOTES, JSON.stringify(notes)); } catch (e) { toast(storageOK ? '保存失败：本机存储空间不足' : '保存失败：当前窗口不支持本机存储'); } }
+  function persistNotes() {
+    try {
+      localStorage.setItem(LS_NOTES, JSON.stringify(notes));
+      syncIsland();
+    } catch (e) { toast(storageOK ? '保存失败：本机存储空间不足' : '保存失败：当前窗口不支持本机存储'); }
+  }
   function persistDiary() { try { localStorage.setItem(LS_DIARY, JSON.stringify(diary)); } catch (e) { toast(storageOK ? '保存失败：本机存储空间不足' : '保存失败：当前窗口不支持本机存储'); } }
+
+  /* ---------------- 灵动岛：把近期带时间的事项同步给安卓壳 ---------------- */
+  function buildIslandSnapshot() {
+    var items = [];
+    var base = parseKey(todayKey);
+    // 今天 + 后两天（覆盖跨零点的下一项），只收带时间且未完成的日程/待办
+    for (var i = 0; i < 3; i++) {
+      var k = keyOf(new Date(base.getFullYear(), base.getMonth(), base.getDate() + i));
+      var arr = notes[k] || [];
+      for (var j = 0; j < arr.length; j++) {
+        var n = arr[j];
+        if (!n || !n.text || !String(n.text).trim()) continue;
+        if (n.type === 'event') {
+          var st = n.start || '', en = n.end || '';
+          if (!st && !en) continue;
+          items.push({ key: k, type: 'event', id: n.id || '', text: String(n.text).slice(0, 100), start: st, end: en });
+        } else if (!n.done && n.time) {
+          items.push({ key: k, type: 'todo', id: n.id || '', text: String(n.text).slice(0, 100), time: n.time });
+        }
+      }
+    }
+    return JSON.stringify({ version: 1, updatedAt: Date.now(), items: items });
+  }
+
+  function syncIsland() {
+    try {
+      if (window.AndroidBridge && typeof window.AndroidBridge.setIslandData === 'function') {
+        window.AndroidBridge.setIslandData(buildIslandSnapshot());
+      }
+    } catch (e) {}
+  }
+
+  function islandBridge() {
+    return (window.AndroidBridge && typeof window.AndroidBridge.setIslandOn === 'function'
+      && typeof window.AndroidBridge.getIslandState === 'function') ? window.AndroidBridge : null;
+  }
+
+  function refreshIslandUI() {
+    var card = document.getElementById('islandCard');
+    if (!card) return;
+    var bridge = islandBridge();
+    if (!bridge) { card.classList.add('hidden'); return; }
+    card.classList.remove('hidden');
+    var st = {};
+    try { st = JSON.parse(bridge.getIslandState() || '{}') || {}; } catch (e) { st = {}; }
+    var on = !!st.enabled;
+    var sw = document.getElementById('islandSwitch');
+    var btn = document.getElementById('btnIsland');
+    var sub = document.getElementById('islandSub');
+    if (sw) sw.classList.toggle('on', on);
+    if (btn) btn.setAttribute('aria-checked', on ? 'true' : 'false');
+    if (sub) {
+      if (on) sub.textContent = '已开启 · 顶部悬浮岛与通知（最近 60 分钟事项 + 倒计时）';
+      else if (st.pending) sub.textContent = '等待授权…';
+      else if (!st.overlay) sub.textContent = '关闭 · 开启需允许“显示在其他应用上层”';
+      else if (!st.notif) sub.textContent = '关闭 · 开启需允许通知权限';
+      else sub.textContent = '开启后在屏幕顶部显示最近 60 分钟内的事项与倒计时';
+    }
+  }
+
+  window.__onIslandChange = function () { refreshIslandUI(); };
+
+  function bindIslandUI() {
+    var btn = document.getElementById('btnIsland');
+    if (!btn) return;
+    btn.addEventListener('click', function () {
+      var bridge = islandBridge();
+      if (!bridge) return;
+      var st = {};
+      try { st = JSON.parse(bridge.getIslandState() || '{}') || {}; } catch (e) {}
+      var wantOn = !st.enabled;
+      var res = '';
+      try { res = String(bridge.setIslandOn(wantOn ? '1' : '0') || ''); } catch (e) { res = 'error'; }
+      refreshIslandUI();
+      if (res === 'need_overlay') toast('请允许“显示在其他应用上层”，返回后继续开启');
+      else if (res === 'need_notif') toast('请允许通知权限，允许后自动开启');
+      else if (res === 'on') { toast('灵动岛已开启'); syncIsland(); }
+      else if (res === 'off') toast('灵动岛已关闭');
+      else if (res === 'error') toast('开启失败，请稍后再试');
+    });
+    refreshIslandUI();
+  }
 
   /* ---------------- 状态 ---------------- */
   var tab = 'cal';
@@ -2130,6 +2237,8 @@
   }
   checkViewport();
   window.addEventListener('resize', checkViewport);
+  bindIslandUI();
+  syncIsland();
   renderCalendar();
   renderDayPanel();
 
@@ -2141,9 +2250,11 @@
         var wasToday = (sel === todayKey);
         todayKey = nowKey;
         if (wasToday) sel = todayKey;
+        syncIsland();
         renderCalendar();
         renderDayPanel();
       }
+      refreshIslandUI();
     }
   });
 })();

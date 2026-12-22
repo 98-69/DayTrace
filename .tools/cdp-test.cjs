@@ -881,6 +881,122 @@ async function main() {
   check('长按语音只是打开确认窗口，取消后不会偷偷创建', !lp3.open && !lp3.created, lp3);
 
 
+  // 14g. 灵动岛（JS 侧：设置开关、权限提示、快照同步）
+  const islandHidden0 = await evalJS(`document.querySelector('#islandCard').classList.contains('hidden')`);
+  check('浏览器/无原生桥时不显示灵动岛设置项', islandHidden0 === true);
+
+  await evalJS(`(function(){
+    window.__island = { data: [], setOn: [], next: 'need_overlay', state: { enabled: false, overlay: false, notif: false, running: false, pending: false } };
+    window.AndroidBridge = {
+      setIslandData: function(json){ window.__island.data.push(JSON.parse(json)); },
+      getIslandState: function(){ return JSON.stringify(window.__island.state); },
+      setIslandOn: function(v){
+        window.__island.setOn.push(v);
+        if (v === '0') { window.__island.state.enabled = false; return 'off'; }
+        if (window.__island.next === 'on') { window.__island.state.enabled = true; return 'on'; }
+        return window.__island.next || 'need_overlay';
+      }
+    };
+    return true;
+  })()`);
+  await evalJS(`(function(){ document.querySelector('.tab[data-tab="data"]').click(); if (window.__onIslandChange) window.__onIslandChange(); return true; })()`);
+  await sleep(150);
+  const islandUI1 = await evalJS(`(function(){
+    return { hidden: document.querySelector('#islandCard').classList.contains('hidden'),
+             sub: document.querySelector('#islandSub').textContent,
+             on: document.querySelector('#islandSwitch').classList.contains('on'),
+             aria: document.querySelector('#btnIsland').getAttribute('aria-checked') };
+  })()`);
+  check('有安卓桥时设置页显示“日程/待办灵动岛”，未授权时开关关闭并提示缺悬浮窗权限', !islandUI1.hidden && islandUI1.sub.indexOf('显示在其他应用上层') >= 0 && !islandUI1.on && islandUI1.aria === 'false', islandUI1);
+
+  await evalJS(`(function(){ document.querySelector('#btnIsland').click(); return true; })()`);
+  await sleep(120);
+  const islandUI2 = await evalJS(`(function(){
+    return { called: window.__island.setOn.join(','), toast: document.querySelector('#toast').textContent,
+             on: document.querySelector('#islandSwitch').classList.contains('on') };
+  })()`);
+  check('点开关缺权限：调原生请求“1”并提示允许悬浮窗，开关保持关闭', islandUI2.called === '1' && islandUI2.toast.indexOf('显示在其他应用上层') >= 0 && !islandUI2.on, islandUI2);
+
+  await evalJS(`(function(){
+    window.__island.state = { enabled: true, overlay: true, notif: true, running: true, pending: false };
+    if (window.__onIslandChange) window.__onIslandChange();
+    return true;
+  })()`);
+  await sleep(80);
+  const islandUI3 = await evalJS(`(function(){
+    return { sub: document.querySelector('#islandSub').textContent, on: document.querySelector('#islandSwitch').classList.contains('on'),
+             aria: document.querySelector('#btnIsland').getAttribute('aria-checked') };
+  })()`);
+  check('灵动岛开启后：设置项显示“已开启”，开关变亮', islandUI3.on && islandUI3.aria === 'true' && islandUI3.sub.indexOf('已开启') >= 0, islandUI3);
+
+  await evalJS(`(function(){ document.querySelector('#btnIsland').click(); return true; })()`);
+  await sleep(120);
+  const islandUI4 = await evalJS(`(function(){
+    return { last: window.__island.setOn[window.__island.setOn.length - 1], toast: document.querySelector('#toast').textContent,
+             on: document.querySelector('#islandSwitch').classList.contains('on') };
+  })()`);
+  check('再点开关关闭：调原生“0”，提示已关闭且开关熄灭', islandUI4.last === '0' && islandUI4.toast === '灵动岛已关闭' && !islandUI4.on, islandUI4);
+
+  // 快照同步：只收今天起 3 天内、带时间、未完成的日程/待办
+  await evalJS(`(function(){ document.querySelector('.tab[data-tab="cal"]').click(); document.querySelector('#calToday').click(); return true; })()`);
+  await sleep(150);
+  async function addBarNote(type, text, timeOrStart, end) {
+    await evalJS(`(function(){
+      var seg = document.querySelector('#typeSeg .seg-btn[data-type="${type}"]');
+      if (seg) seg.click();
+      var inp = document.querySelector('#noteText');
+      inp.value = ${JSON.stringify(text)};
+      return true;
+    })()`);
+    await sleep(50);
+    if (type === 'event') {
+      await evalJS(`(function(){ document.querySelector('#eventStart').value = ${JSON.stringify(timeOrStart || '')}; document.querySelector('#eventEnd').value = ${JSON.stringify(end || '')}; document.querySelector('#addbar').requestSubmit(); return true; })()`);
+    } else if (timeOrStart) {
+      await evalJS(`(function(){ if (document.querySelector('#noteTime').classList.contains('hidden')) document.querySelector('#timeToggle').click(); document.querySelector('#noteTime').value = ${JSON.stringify(timeOrStart)}; document.querySelector('#addbar').requestSubmit(); return true; })()`);
+    } else {
+      await evalJS(`(function(){ document.querySelector('#addbar').requestSubmit(); return true; })()`);
+    }
+    await sleep(140);
+  }
+  await addBarNote('event', '会议日程', '15:00', '16:00');
+  await addBarNote('todo', '带时间待办', '17:40', '');
+  await addBarNote('todo', '无时间待办', '', '');
+  await addBarNote('todo', '已完成待办', '18:20', '');
+  await evalJS(`(function(){
+    var lis = [].slice.call(document.querySelectorAll('#noteList .note'));
+    var li = lis.find(function(el){ var t = el.querySelector('.ntext'); return t && t.textContent === '已完成待办'; });
+    if (li) li.querySelector('.check').click();
+    return true;
+  })()`);
+  await sleep(150);
+  await addBarNote('event', '无时间日程', '', '');
+  const snap = await evalJS(`(function(){
+    var arr = window.__island.data;
+    var s = arr[arr.length - 1] || {};
+    var items = s.items || [];
+    return { version: s.version, hasAt: typeof s.updatedAt === 'number', count: items.length,
+             texts: items.map(function(i){ return i.type + ':' + i.text; }),
+             ev: items.find(function(i){ return i.text === '会议日程'; }) || null,
+             td: items.find(function(i){ return i.text === '带时间待办'; }) || null };
+  })()`);
+  const snapTexts = (snap.texts || []).join('|');
+  check('岛快照只包含带时间且未完成的日程/待办（今天起 3 天）',
+    snap.version === 1 && snap.hasAt &&
+    snapTexts.indexOf('event:会议日程') >= 0 && snapTexts.indexOf('todo:带时间待办') >= 0 &&
+    snapTexts.indexOf('无时间待办') < 0 && snapTexts.indexOf('已完成待办') < 0 && snapTexts.indexOf('无时间日程') < 0 &&
+    snap.ev && snap.ev.key === '2026-12-21' && snap.ev.start === '15:00' && snap.ev.end === '16:00' &&
+    snap.td && snap.td.key === '2026-12-21' && snap.td.time === '17:40', snap);
+
+  await evalJS(`(function(){
+    var seg = document.querySelector('#typeSeg .seg-btn[data-type="todo"]');
+    if (seg) seg.click();
+    try { delete window.AndroidBridge; } catch (e) { window.AndroidBridge = undefined; }
+    if (window.__onIslandChange) window.__onIslandChange();
+    return true;
+  })()`);
+  await sleep(80);
+
+
   // 15. 桌面宽屏布局
   await send('Emulation.setDeviceMetricsOverride', { width: 1280, height: 860, deviceScaleFactor: 1, mobile: false });
   await evalJS(`(function(){ document.querySelector('.tab[data-tab="cal"]').click(); return true; })()`);

@@ -42,7 +42,7 @@ VERSION="$(grep -o 'android:versionName="[^"]*"' "$P/AndroidManifest.xml" | head
 
 echo "[1/7] prepare workspace"
 rm -rf "$WIN_TMP"
-mkdir -p "$W/project/assets" "$W/out/classes" "$W/out/dex"
+mkdir -p "$W/project/assets" "$W/out/classes" "$W/out/dex" "$W/out/gen"
 cp "$P/AndroidManifest.xml" "$W/project/"
 cp -r "$P/res" "$P/src" "$P/tools" "$W/project/"
 cp -r "$ROOT/app/www" "$W/project/assets/www"
@@ -58,13 +58,16 @@ echo "[3/7] aapt2 link"
   --manifest "$(m "$W/project/AndroidManifest.xml")" \
   --min-sdk-version 26 \
   --target-sdk-version 34 \
+  --java "$(m "$W/out/gen")" \
   "$(m "$W/out/res.zip")"
 
 echo "[4/7] javac"
+JAVA_SRCS=()
+while IFS= read -r f; do JAVA_SRCS+=("$(m "$f")"); done < <(find "$W/project/src" "$W/out/gen" -name '*.java' | sort)
 "$JDK/bin/javac.exe" -encoding UTF-8 -source 8 -target 8 -Xlint:-options \
   -bootclasspath "$(m "$SDK/android.jar")" \
   -d "$(m "$W/out/classes")" \
-  "$(m "$W/project/src/com/riji/dailyplan/MainActivity.java")"
+  "${JAVA_SRCS[@]}"
 
 echo "[5/7] d8 to classes.dex"
 CLASSES=()

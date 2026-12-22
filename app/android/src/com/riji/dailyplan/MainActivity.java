@@ -1,13 +1,17 @@
 package com.riji.dailyplan;
 
 import android.app.Activity;
+import android.app.NotificationManager;
 import android.content.ContentValues;
 import android.content.Intent;
+import android.content.SharedPreferences;
+import android.content.pm.PackageManager;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
 import android.os.Environment;
 import android.provider.MediaStore;
+import android.provider.Settings;
 import android.speech.RecognizerIntent;
 import android.view.View;
 import android.webkit.JavascriptInterface;
@@ -34,9 +38,12 @@ public class MainActivity extends Activity {
 
     private static final int REQ_FILE = 1001;
     private static final int REQ_VOICE = 1002;
+    private static final int REQ_NOTIF = 1003;
+    private static final int REQ_OVERLAY = 1004;
 
     private WebView web;
     private ValueCallback<Uri[]> filePathCallback;
+    private volatile boolean pendingIsland = false;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -82,6 +89,10 @@ public class MainActivity extends Activity {
 
     @Override
     protected void onActivityResult(int requestCode, int resultCode, Intent data) {
+        if (requestCode == REQ_OVERLAY) {
+            continueIslandEnable();
+            return;
+        }
         if (requestCode == REQ_VOICE) {
             String said = "";
             if (resultCode == RESULT_OK && data != null) {
@@ -112,6 +123,27 @@ public class MainActivity extends Activity {
             return;
         }
         super.onActivityResult(requestCode, resultCode, data);
+    }
+
+    @Override
+    protected void onResume() {
+        super.onResume();
+        callJs("window.__onIslandChange && window.__onIslandChange()");
+    }
+
+    @Override
+    public void onRequestPermissionsResult(int requestCode, String[] permissions, int[] grantResults) {
+        if (requestCode == REQ_NOTIF) {
+            if (notificationPermissionGranted()) {
+                continueIslandEnable();
+            } else {
+                pendingIsland = false;
+                Toast.makeText(this, "没有通知权限，灵动岛无法开启", Toast.LENGTH_LONG).show();
+                callJs("window.__onIslandChange && window.__onIslandChange()");
+            }
+            return;
+        }
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults);
     }
 
     /** 从原生回调页面里的函数 */
@@ -216,6 +248,78 @@ public class MainActivity extends Activity {
             return true;
         }
 
+        /** 页面同步近期带时间的日程/待办快照，供灵动岛显示 */
+        @JavascriptInterface
+        public void setIslandData(String json) {
+            try {
+                getSharedPreferences("riji_island", MODE_PRIVATE).edit()
+                        .putString("island_data", json == null ? "" : json).apply();
+                if (IslandService.running) {
+                    Intent svc = new Intent(MainActivity.this, IslandService.class);
+                    svc.setAction(IslandService.ACTION_REFRESH);
+                    startService(svc);
+                }
+            } catch (Exception e) {
+            }
+        }
+
+        @JavascriptInterface
+        public String getIslandState() {
+            return islandStateJson();
+        }
+
+        /** 开/关灵动岛；返回 on / off / need_overlay / need_notif / error */
+        @JavascriptInterface
+        public String setIslandOn(final String on) {
+            final boolean want = "1".equals(on) || "true".equals(on);
+            SharedPreferences sp = getSharedPreferences("riji_island", MODE_PRIVATE);
+            if (!want) {
+                pendingIsland = false;
+                sp.edit().putBoolean("island_on", false).apply();
+                try {
+                    stopService(new Intent(MainActivity.this, IslandService.class));
+                } catch (Exception e) {
+                }
+                return "off";
+            }
+            if (!Settings.canDrawOverlays(MainActivity.this)) {
+                pendingIsland = true;
+                runOnUiThread(new Runnable() {
+                    @Override
+                    public void run() {
+                        try {
+                            Intent i = new Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION,
+                                    Uri.parse("package:" + getPackageName()));
+                            startActivityForResult(i, REQ_OVERLAY);
+                        } catch (Exception e) {
+                            pendingIsland = false;
+                            Toast.makeText(MainActivity.this, "请在系统设置中允许“显示在其他应用上层”", Toast.LENGTH_LONG).show();
+                            callJs("window.__onIslandChange && window.__onIslandChange()");
+                        }
+                    }
+                });
+                return "need_overlay";
+            }
+            if (!notificationPermissionGranted()) {
+                pendingIsland = true;
+                runOnUiThread(new Runnable() {
+                    @Override
+                    public void run() {
+                        requestNotifPermission();
+                    }
+                });
+                return "need_notif";
+            }
+            sp.edit().putBoolean("island_on", true).apply();
+            try {
+                startForegroundService(new Intent(MainActivity.this, IslandService.class));
+            } catch (Exception e) {
+                sp.edit().putBoolean("island_on", false).apply();
+                return "error";
+            }
+            return "on";
+        }
+
         /** 在系统浏览器里打开链接（用于下载新版 APK） */
         @JavascriptInterface
         public void openExternal(final String url) {
@@ -232,6 +336,57 @@ public class MainActivity extends Activity {
                 }
             });
         }
+    }
+
+    /* ---------------- 灵动岛：权限与状态 ---------------- */
+
+    private boolean notificationPermissionGranted() {
+        if (Build.VERSION.SDK_INT >= 33) {
+            return checkSelfPermission("android.permission.POST_NOTIFICATIONS") == PackageManager.PERMISSION_GRANTED;
+        }
+        return true;
+    }
+
+    private void requestNotifPermission() {
+        if (Build.VERSION.SDK_INT >= 33) {
+            requestPermissions(new String[] { "android.permission.POST_NOTIFICATIONS" }, REQ_NOTIF);
+        }
+    }
+
+    /** 悬浮窗/通知权限都齐了才真正开启；缺权限时先引导，返回后再继续 */
+    private void continueIslandEnable() {
+        if (!pendingIsland) return;
+        if (!Settings.canDrawOverlays(this)) {
+            pendingIsland = false;
+            Toast.makeText(this, "需要允许“显示在其他应用上层”才能显示灵动岛", Toast.LENGTH_LONG).show();
+            callJs("window.__onIslandChange && window.__onIslandChange()");
+            return;
+        }
+        if (!notificationPermissionGranted()) {
+            requestNotifPermission();
+            return;
+        }
+        pendingIsland = false;
+        SharedPreferences sp = getSharedPreferences("riji_island", MODE_PRIVATE);
+        sp.edit().putBoolean("island_on", true).apply();
+        try {
+            Intent svc = new Intent(this, IslandService.class);
+            startForegroundService(svc);
+        } catch (Exception e) {
+            sp.edit().putBoolean("island_on", false).apply();
+            Toast.makeText(this, "灵动岛启动失败", Toast.LENGTH_SHORT).show();
+        }
+        callJs("window.__onIslandChange && window.__onIslandChange()");
+    }
+
+    private String islandStateJson() {
+        SharedPreferences sp = getSharedPreferences("riji_island", MODE_PRIVATE);
+        boolean enabled = sp.getBoolean("island_on", false);
+        boolean overlay = Settings.canDrawOverlays(this);
+        boolean notif = notificationPermissionGranted();
+        boolean running = IslandService.running;
+        return "{\"enabled\":" + enabled + ",\"overlay\":" + overlay + ",\"notif\":" + notif
+                + ",\"running\":" + running + ",\"pending\":" + pendingIsland + "}";
     }
 
     @Override
