@@ -1145,9 +1145,99 @@ async function main() {
   await sleep(80);
 
 
-  // 15. 桌面宽屏布局
-  await send('Emulation.setDeviceMetricsOverride', { width: 1280, height: 860, deviceScaleFactor: 1, mobile: false });
+  // 14j. 编辑已有待办 / 日程的时间（Bug 修复：能改时间了）
   await evalJS(`(function(){ document.querySelector('.tab[data-tab="cal"]').click(); return true; })()`);
+  await sleep(200);
+  // 添加一条带时间的待办
+  await evalJS(`(function(){
+    document.querySelector('#timeToggle').click();
+    document.querySelector('#noteTime').value = '08:00';
+    document.querySelector('#noteText').value = '改时间测试';
+    document.querySelector('#addbar').requestSubmit();
+    return true;
+  })()`);
+  await sleep(250);
+  // 点文字进入编辑，应出现时间输入框并回显 08:00
+  await evalJS(`(function(){
+    var lis = [].slice.call(document.querySelectorAll('#noteList .note'));
+    for (var i = 0; i < lis.length; i++) if (lis[i].textContent.indexOf('改时间测试') >= 0) { lis[i].querySelector('.ntext').click(); break; }
+    return true;
+  })()`);
+  await sleep(150);
+  const editTimeState = await evalJS(`(function(){
+    var li = document.querySelector('#noteList .note.editing');
+    if (!li) return { hasEdit: false };
+    var t = li.querySelector('[data-field="time"]');
+    return { hasEdit: true, hasTimeInput: !!t && !t.classList.contains('hidden'), val: t ? t.value : '' };
+  })()`);
+  check('编辑待办时出现时间输入框并回显原时间', editTimeState.hasEdit && editTimeState.hasTimeInput && editTimeState.val === '08:00', editTimeState);
+
+  // 改成 09:30 并触发 change
+  await evalJS(`(function(){
+    var li = document.querySelector('#noteList .note.editing');
+    var t = li.querySelector('[data-field="time"]');
+    t.value = '09:30';
+    t.dispatchEvent(new Event('change', { bubbles: true }));
+    return true;
+  })()`);
+  await sleep(200);
+  const afterEditTime = await evalJS(`(function(){
+    var stored = JSON.parse(localStorage.getItem('riji.notes.v1'));
+    var keys = Object.keys(stored), it = null;
+    for (var i = 0; i < keys.length; i++) { var a = stored[keys[i]]; for (var j = 0; j < a.length; j++) if (a[j].text === '改时间测试') it = a[j]; }
+    var badge = [].slice.call(document.querySelectorAll('#noteList .ntime')).some(function(e){ return e.textContent === '09:30'; });
+    return { time: it ? it.time : 'MISSING', badge: badge };
+  })()`);
+  check('改待办时间后立即保存并显示新时间', afterEditTime.time === '09:30' && afterEditTime.badge, afterEditTime);
+
+  // 添加一条日程并改它的结束时间
+  await evalJS(`(function(){
+    document.querySelector('#typeSeg .seg-btn[data-type="event"]').click();
+    document.querySelector('#eventStart').value = '14:00';
+    document.querySelector('#eventEnd').value = '15:30';
+    document.querySelector('#noteText').value = '改日程时间';
+    document.querySelector('#addbar').requestSubmit();
+    return true;
+  })()`);
+  await sleep(250);
+  await evalJS(`(function(){
+    var lis = [].slice.call(document.querySelectorAll('#noteList .note'));
+    for (var i = 0; i < lis.length; i++) if (lis[i].textContent.indexOf('改日程时间') >= 0) { lis[i].querySelector('.ntext').click(); break; }
+    return true;
+  })()`);
+  await sleep(150);
+  const editEventState = await evalJS(`(function(){
+    var li = document.querySelector('#noteList .note.editing');
+    if (!li) return { hasEdit: false };
+    var s = li.querySelector('[data-field="start"]');
+    var e = li.querySelector('[data-field="end"]');
+    return { hasEdit: true, s: s ? s.value : '', e: e ? e.value : '', noCheck: !li.querySelector('.check') };
+  })()`);
+  check('编辑日程时出现起止时间输入框且无完成圈', editEventState.hasEdit && editEventState.s === '14:00' && editEventState.e === '15:30' && editEventState.noCheck, editEventState);
+
+  await evalJS(`(function(){
+    var li = document.querySelector('#noteList .note.editing');
+    var e = li.querySelector('[data-field="end"]');
+    e.value = '16:00';
+    e.dispatchEvent(new Event('change', { bubbles: true }));
+    return true;
+  })()`);
+  await sleep(200);
+  const afterEditEvent = await evalJS(`(function(){
+    var stored = JSON.parse(localStorage.getItem('riji.notes.v1'));
+    var keys = Object.keys(stored), it = null;
+    for (var i = 0; i < keys.length; i++) { var a = stored[keys[i]]; for (var j = 0; j < a.length; j++) if (a[j].text === '改日程时间') it = a[j]; }
+    return { start: it ? it.start : '', end: it ? it.end : 'MISSING' };
+  })()`);
+  check('改日程结束时间后保存', afterEditEvent.start === '14:00' && afterEditEvent.end === '16:00', afterEditEvent);
+
+  // 还原回待办类型，避免影响后面的宽屏用例
+  await evalJS(`(function(){ var b = document.querySelector('#typeSeg .seg-btn[data-type="todo"]'); if (b) b.click(); return true; })()`);
+  await sleep(80);
+
+
+  // 15. 桌面宽屏布局
+  await send('Emulation.setDeviceMetricsOverride', { width: 1280, height: 860, deviceScaleFactor: 1, mobile: false });  await evalJS(`(function(){ document.querySelector('.tab[data-tab="cal"]').click(); return true; })()`);
   await sleep(300);
   await evalJS(`(function(){
     document.querySelector('#noteText').value = '买牛奶'; document.querySelector('#addbar').requestSubmit();

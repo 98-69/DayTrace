@@ -263,6 +263,9 @@ public class MainActivity extends Activity {
                     startService(svc);
                 } else if (hasIslandItems(data)) {
                     startForegroundService(new Intent(MainActivity.this, IslandService.class));
+                } else {
+                    // 没有带时间的事项了：取消已安排的唤醒闹钟
+                    IslandService.cancelWake(MainActivity.this);
                 }
             } catch (Exception e) {
             }
@@ -290,6 +293,7 @@ public class MainActivity extends Activity {
             if (!want) {
                 pendingIsland = false;
                 sp.edit().putBoolean("island_on", false).remove("island_fired").apply();
+                IslandService.cancelWake(MainActivity.this);
                 try {
                     stopService(new Intent(MainActivity.this, IslandService.class));
                 } catch (Exception e) {

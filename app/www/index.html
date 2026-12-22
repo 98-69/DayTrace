@@ -219,6 +219,9 @@
     flex: 1; min-width: 0; font-size: 15px; line-height: 1.55; padding: 1px 6px; margin: -1px 0;
     border: 1px solid var(--accent); border-radius: 7px; background: #FFFDF9; outline: none;
   }
+  .note-edit { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 5px; padding-top: 1px; }
+  .note-edit .edit-input { flex: none; width: 100%; }
+  .edit-time-row { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
   .del {
     flex: none; width: 30px; height: 30px; margin: -4px 0 -4px 0; border-radius: 50%;
     display: flex; align-items: center; justify-content: center; color: var(--ink3); font-size: 15px;
@@ -633,7 +636,7 @@
       </div>
       <input type="file" id="fileInput" class="hidden" multiple accept=".txt,.json,text/plain,application/json">
       <button class="danger-link" id="btnClear" type="button">清空所有数据</button>
-      <p class="ver">日迹 · v0.1.15 · 本机版</p>
+      <p class="ver">日迹 · v0.1.16 · 本机版</p>
     </section>
   </main>
 
@@ -984,6 +987,7 @@
   var IC_X = '<svg class="ic" viewBox="0 0 24 24"><path d="M7 7l10 10M17 7 7 17" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>';
   var IC_EMPTY = '<svg class="ic" viewBox="0 0 24 24"><rect x="4" y="5.5" width="16" height="14.5" rx="3" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M4 10.2h16M8.5 3.5v3.6M15.5 3.5v3.6M9 14.5h6" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>';
   var IC_ARROW = '<svg class="ic" viewBox="0 0 24 24"><path d="m9.5 6 6 6-6 6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+  var IC_CLOCK = '<svg class="ic" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.2" fill="none" stroke="currentColor" stroke-width="1.7"/><path d="M12 7.6V12l3 1.8" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 
   /* ---------------- 轻提示 ---------------- */
   var toastTimer = null;
@@ -1051,7 +1055,7 @@
   }
 
   function noteHTML(n) {
-    var editing = editingId === n.id;
+    if (editingId === n.id) return editNoteHTML(n);
     var ev = isEvent(n);
     var timeHTML = '';
     if (ev) {
@@ -1062,9 +1066,34 @@
     return '<li class="note' + (n.done && !ev ? ' done' : '') + (ev ? ' event' : '') + '" data-id="' + n.id + '">' +
       (ev ? '' : '<button class="check" type="button" aria-label="' + (n.done ? '标为未完成' : '标为完成') + '">' + IC_CHECK + '</button>') +
       timeHTML +
-      (editing
-        ? '<input class="edit-input" type="text" maxlength="200" value="' + esc(n.text) + '" enterkeyhint="done">'
-        : '<span class="ntext">' + esc(n.text) + '</span>') +
+      '<span class="ntext">' + esc(n.text) + '</span>' +
+      '<button class="del" type="button" aria-label="删除">' + IC_X + '</button>' +
+    '</li>';
+  }
+
+  function editNoteHTML(n) {
+    var ev = isEvent(n);
+    var checkBtn = ev ? '' : '<button class="check" type="button" aria-label="' + (n.done ? '标为未完成' : '标为完成') + '">' + IC_CHECK + '</button>';
+    var timeRow;
+    if (ev) {
+      timeRow = '<div class="edit-time-row">' +
+        '<input class="time-input" type="time" data-field="start" value="' + (n.start || '') + '" aria-label="开始时间">' +
+        '<span class="time-sep">–</span>' +
+        '<input class="time-input" type="time" data-field="end" value="' + (n.end || '') + '" aria-label="结束时间">' +
+        '</div>';
+    } else {
+      var hasTime = !!n.time;
+      timeRow = '<div class="edit-time-row">' +
+        '<button class="time-toggle' + (hasTime ? ' hidden' : '') + '" type="button" aria-label="给这条待办加时间">' + IC_CLOCK + '</button>' +
+        '<input class="time-input' + (hasTime ? '' : ' hidden') + '" type="time" data-field="time" value="' + (n.time || '') + '" aria-label="时间">' +
+        '</div>';
+    }
+    return '<li class="note editing' + (n.done && !ev ? ' done' : '') + (ev ? ' event' : '') + '" data-id="' + n.id + '">' +
+      checkBtn +
+      '<div class="note-edit">' +
+        timeRow +
+        '<input class="edit-input" type="text" maxlength="200" value="' + esc(n.text) + '" data-field="text" enterkeyhint="done">' +
+      '</div>' +
       '<button class="del" type="button" aria-label="删除">' + IC_X + '</button>' +
     '</li>';
   }
@@ -1084,39 +1113,94 @@
     }
     el.noteList.innerHTML = list.map(noteHTML).join('');
     if (editingId) {
-      var inp = el.noteList.querySelector('.edit-input');
-      if (inp) {
-        inp.focus();
-        var len = inp.value.length;
-        try { inp.setSelectionRange(len, len); } catch (e) {}
-        bindEdit(inp);
+      var li = el.noteList.querySelector('.note.editing');
+      if (li) {
+        var inp = li.querySelector('.edit-input');
+        if (inp) {
+          inp.focus();
+          var len = inp.value.length;
+          try { inp.setSelectionRange(len, len); } catch (e) {}
+        }
+        bindEdit(li);
       }
     }
   }
 
-  function bindEdit(inp) {
+  function bindEdit(li) {
+    var id = editingId;
     var finished = false;
-    function finish(commit) {
-      if (finished) return;
-      finished = true;
-      var id = editingId;
-      editingId = null;
-      if (commit) {
-        var v = inp.value.trim();
-        var arr = notes[sel] || [];
-        for (var i = 0; i < arr.length; i++) {
-          if (arr[i].id === id) { if (v) arr[i].text = v; }
-        }
-        persistNotes();
+    var arr = notes[sel] || [];
+    var item = null;
+    for (var i = 0; i < arr.length; i++) if (arr[i].id === id) item = arr[i];
+    if (!item) { editingId = null; renderDayPanel(); return; }
+
+    var textInput = li.querySelector('[data-field="text"]');
+
+    function readFields() {
+      // 校验并写回；返回 false 表示校验不通过，保持编辑态
+      if (isEvent(item)) {
+        var st = li.querySelector('[data-field="start"]').value || '';
+        var en = li.querySelector('[data-field="end"]').value || '';
+        if (st && en && en <= st) { toast('结束时间要晚于开始时间'); return false; }
+        item.start = st;
+        item.end = en;
+      } else {
+        var tEl = li.querySelector('[data-field="time"]');
+        item.time = (tEl && !tEl.classList.contains('hidden')) ? (tEl.value || '') : '';
       }
+      var v = textInput.value.trim();
+      if (v) item.text = v;
+      return true;
+    }
+
+    function commit() {
+      if (finished) return;
+      if (!readFields()) return;
+      finished = true;
+      editingId = null;
+      persistNotes();
       renderDayPanel();
       renderCalendar();
     }
-    inp.addEventListener('keydown', function (e) {
-      if (e.key === 'Enter') { e.preventDefault(); finish(true); }
-      else if (e.key === 'Escape') { finish(false); }
+
+    function cancel() {
+      if (finished) return;
+      finished = true;
+      editingId = null;
+      renderDayPanel();
+    }
+
+    textInput.addEventListener('keydown', function (e) {
+      if (e.key === 'Enter') { e.preventDefault(); commit(); }
+      else if (e.key === 'Escape') { cancel(); }
     });
-    inp.addEventListener('blur', function () { finish(true); });
+
+    // 焦点离开整条（点到别处）才算写完；在同一条内部切换焦点不提交。
+    // 打开原生时间选择器时输入框仍持有焦点，也不提交。
+    li.addEventListener('focusout', function (e) {
+      var rel = e.relatedTarget;
+      if (rel && li.contains(rel)) return;
+      if (!rel && li.contains(document.activeElement)) return;
+      commit();
+    });
+
+    // 时间输入框：选完时间就整条提交
+    var timeInputs = li.querySelectorAll('.time-input');
+    for (var t = 0; t < timeInputs.length; t++) {
+      timeInputs[t].addEventListener('change', function () { commit(); });
+    }
+
+    // 待办：点时钟按钮显示时间输入框
+    var toggle = li.querySelector('.time-toggle');
+    if (toggle) {
+      toggle.addEventListener('click', function () {
+        toggle.classList.add('hidden');
+        var tEl = li.querySelector('[data-field="time"]');
+        tEl.classList.remove('hidden');
+        try { tEl.showPicker && tEl.showPicker(); } catch (err) {}
+        tEl.focus();
+      });
+    }
   }
 
   function selectDate(key) {

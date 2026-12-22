@@ -1,10 +1,12 @@
 package com.riji.dailyplan;
 
+import android.app.AlarmManager;
 import android.app.Notification;
 import android.app.NotificationChannel;
 import android.app.NotificationManager;
 import android.app.PendingIntent;
 import android.app.Service;
+import android.content.Context;
 import android.content.Intent;
 import android.content.SharedPreferences;
 import android.content.pm.ServiceInfo;
@@ -193,6 +195,7 @@ public class IslandService extends Service {
     public int onStartCommand(Intent intent, int flags, int startId) {
         String action = intent != null ? intent.getAction() : null;
         if (ACTION_STOP.equals(action)) {
+            cancelWake(this);
             stopSelf();
             return START_NOT_STICKY;
         }
@@ -219,7 +222,7 @@ public class IslandService extends Service {
         }
         refreshNow();
         handler.postDelayed(ticker, 1000);
-        return START_STICKY;
+        return START_NOT_STICKY;
     }
 
     @Override
@@ -243,6 +246,39 @@ public class IslandService extends Service {
     private void saveFired() {
         try {
             prefs.edit().putStringSet("island_fired", new HashSet<String>(fired)).apply();
+        } catch (Exception e) {
+        }
+    }
+
+    /* ---------------- 闹钟唤醒：服务不必常驻，前台通知也不残留 ---------------- */
+
+    private static PendingIntent wakePendingIntent(Context ctx) {
+        Intent i = new Intent(ctx, IslandAlarmReceiver.class);
+        i.setAction(ACTION_REFRESH);
+        return PendingIntent.getBroadcast(ctx, 100, i, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+    }
+
+    public static void scheduleWake(Context ctx, long at) {
+        try {
+            AlarmManager am = (AlarmManager) ctx.getSystemService(Context.ALARM_SERVICE);
+            if (am == null) return;
+            PendingIntent pi = wakePendingIntent(ctx);
+            boolean exact = Build.VERSION.SDK_INT < 31 || am.canScheduleExactAlarms();
+            try {
+                if (exact) am.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, pi);
+                else am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, pi);
+            } catch (Exception e) {
+                try { am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, pi); } catch (Exception e2) {}
+            }
+        } catch (Exception e) {
+        }
+    }
+
+    public static void cancelWake(Context ctx) {
+        try {
+            AlarmManager am = (AlarmManager) ctx.getSystemService(Context.ALARM_SERVICE);
+            if (am == null) return;
+            am.cancel(wakePendingIntent(ctx));
         } catch (Exception e) {
         }
     }
@@ -524,7 +560,8 @@ public class IslandService extends Service {
         pillWrap.setLayoutParams(wlp);
 
         float sc = curHdp / (float) DEFAULT_H_DP;
-        int padH = dp(16f * sc);
+        // 内边距随宽度收窄，避免窄胶囊里被两侧 padding 占掉太多空间
+        int padH = dp(Math.round(16f * sc * Math.min(1f, curWdp / 220f)));
         capsule.setPadding(padH, 0, padH, 0);
         GradientDrawable bg = new GradientDrawable();
         bg.setShape(GradientDrawable.RECTANGLE);
@@ -544,8 +581,14 @@ public class IslandService extends Service {
 
         tvTime.setTextSize(TypedValue.COMPLEX_UNIT_SP, 15f * sc);
         tvTime.setPadding(0, 0, dp(8f * sc), 0);
+        // 时间过长时也能收缩，优先保住标题
+        tvTime.setMaxWidth(Math.max(dp(44), Math.round(wPx * 0.45f)));
+        tvTime.setEllipsize(TextUtils.TruncateAt.END);
         tvTitle.setTextSize(TypedValue.COMPLEX_UNIT_SP, 15f * sc);
         tvSub.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12.5f * sc);
+        // 窄胶囊直接隐藏副文案（“还有 X 分钟”），保证时间 + 标题至少能显示
+        boolean showSub = curWdp >= 150;
+        tvSub.setVisibility(showSub ? View.VISIBLE : View.GONE);
         LinearLayout.LayoutParams slp = (LinearLayout.LayoutParams) tvSub.getLayoutParams();
         if (slp == null) slp = new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT);
@@ -754,16 +797,15 @@ public class IslandService extends Service {
 
         if (activeItem == null) {
             hideOverlayAndNotification();
-            // 没有任何还会触发的事项：停掉服务，前台常驻通知也一起消失；
-            // 页面之后再新增/修改事项时，MainActivity.setIslandData() 会重新拉起
-            boolean pendingFuture = false;
-            for (int i = 0; i < cands.size(); i++) {
-                Candidate c = cands.get(i);
-                if (fired.contains(c.key)) continue;
-                long deadline = c.phase == 'a' ? c.baseMs + START_GRACE : c.baseMs;
-                if (now < deadline) { pendingFuture = true; break; }
-            }
-            if (!pendingFuture) {
+            // 没有需要立刻显示的事项：把下一次提醒交给闹钟，服务停掉，前台常驻通知也随之消失。
+            // 30 秒内就有提醒的，留着 ticker 继续跑，避免反复起停。
+            long next = nextDueTime(cands);
+            if (next > now + 30000L) {
+                scheduleWake(this, next);
+                handler.removeCallbacks(ticker);
+                stopSelf();
+            } else if (next <= now) {
+                cancelWake(this);
                 handler.removeCallbacks(ticker);
                 stopSelf();
             }
@@ -856,6 +898,18 @@ public class IslandService extends Service {
         } catch (Exception e) {
             return -1;
         }
+    }
+
+    /** 未触发候选里最近的一次提醒时间（提前提醒取 triggerAt，到点提醒取 baseMs）；没有则返回 0 */
+    private long nextDueTime(List<Candidate> cands) {
+        long now = System.currentTimeMillis();
+        long best = 0;
+        for (Candidate c : cands) {
+            if (fired.contains(c.key)) continue;
+            long t = c.phase == 'a' ? c.baseMs : c.triggerAt;
+            if (t > now && (best == 0 || t < best)) best = t;
+        }
+        return best;
     }
 
     private String fmtRemain(long ms) {
