@@ -34,7 +34,10 @@ import android.util.TypedValue;
 import android.view.Gravity;
 import android.view.MotionEvent;
 import android.view.View;
+import android.view.ViewConfiguration;
 import android.view.WindowManager;
+import android.view.animation.AccelerateInterpolator;
+import android.view.animation.OvershootInterpolator;
 import android.widget.FrameLayout;
 import android.widget.LinearLayout;
 import android.widget.TextView;
@@ -95,6 +98,9 @@ public class IslandService extends Service {
 
     private static final long START_GRACE = 5 * 60 * 1000L; // “到点再弹一次”的 5 分钟宽限窗口
     private static final long ADJUST_IDLE_MS = 90 * 1000L;  // 拖动缩放模式：90 秒没碰自动结束
+    private static final long ENTER_MS = 380L;               // 从顶部滑入的时长
+    private static final long EXIT_MS = 240L;                // 向上滑出收起的时长
+    private static final long STOP_DELAY_MS = 460L;          // 收起动画播完再停服务，避免动画被截断
 
     private final Handler handler = new Handler(Looper.getMainLooper());
     private SharedPreferences prefs;
@@ -108,9 +114,19 @@ public class IslandService extends Service {
     private View badgeView, dividerView, grabberView;
     private TextView tvTitle, tvTimeLabel, tvTime, tvSub, btnSnooze;
     private boolean overlayShown = false;
+    private boolean overlayHiding = false;
+    private int animSeq = 0;
+    private int touchSlop = 0;
     private String lastOverlaySig = "";
     private String lastNotifSig = "";
     private String lastCfg = "";
+
+    private final Runnable stopRunnable = new Runnable() {
+        @Override
+        public void run() {
+            stopSelf();
+        }
+    };
 
     private int curWdp = DEFAULT_W_DP;
     private int curHdp = DEFAULT_H_DP;
@@ -201,6 +217,7 @@ public class IslandService extends Service {
         prefs = getSharedPreferences(PREFS, MODE_PRIVATE);
         ensureLayoutVersion(prefs);
         wm = (WindowManager) getSystemService(WINDOW_SERVICE);
+        touchSlop = ViewConfiguration.get(this).getScaledTouchSlop();
         adjusting = false;
         prefs.edit().putBoolean("island_adjusting", false).apply();
         ensureChannels();
@@ -213,9 +230,12 @@ public class IslandService extends Service {
         String action = intent != null ? intent.getAction() : null;
         if (ACTION_STOP.equals(action)) {
             cancelWake(this);
+            handler.removeCallbacks(ticker);
+            handler.removeCallbacks(stopRunnable);
             stopSelf();
             return START_NOT_STICKY;
         }
+        handler.removeCallbacks(stopRunnable);
         ensureChannels();
         try {
             Notification n = buildServiceNotification();
@@ -250,6 +270,7 @@ public class IslandService extends Service {
             prefs.edit().putBoolean("island_adjusting", false).apply();
         }
         handler.removeCallbacks(ticker);
+        handler.removeCallbacks(stopRunnable);
         removeOverlay();
         cancelIslandNotification();
         super.onDestroy();
@@ -355,12 +376,13 @@ public class IslandService extends Service {
         activeKey = "";
         activeUntil = 0;
         lastOverlaySig = "";
-        lastNotifSig = "";
+        // 先收起通知（cancel 内部会清空 lastNotifSig），再播放收起动画
         hideOverlayAndNotification();
         scheduleWake(this, until);
         Toast.makeText(this, "已稍后提醒：" + mins + " 分钟后", Toast.LENGTH_SHORT).show();
         handler.removeCallbacks(ticker);
-        stopSelf();
+        handler.removeCallbacks(stopRunnable);
+        handler.postDelayed(stopRunnable, STOP_DELAY_MS + 40);
     }
 
     /* ---------------- 通知渠道与通知 ---------------- */
@@ -703,15 +725,19 @@ public class IslandService extends Service {
                             | WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS,
                     PixelFormat.TRANSLUCENT);
             lp.gravity = Gravity.TOP | Gravity.CENTER_HORIZONTAL;
-            // 状态栏下方居中；间距可在设置里 0–60dp 微调
-            lp.y = statusBarHeight() + dp(cfgInt("offset_dp", 4, 0, 60));
+            // 窗口贴屏幕最顶（覆盖状态栏下方区域）：卡片从屏幕上方滑下来时能像通知一样从状态栏后面冒出来。
+            // 用顶部内边距把卡片放在“状态栏 + 间距”的位置；间距可在设置里 0–60dp 微调
+            lp.y = 0;
+            root.setPadding(0, statusBarHeight() + dp(cfgInt("offset_dp", 4, 0, 60)), 0, 0);
             root.setVisibility(View.GONE);
             wm.addView(root, lp);
             pill = root;
             pillWrap = wrap;
             capsule = card;
             overlayShown = false;
+            overlayHiding = false;
             lastOverlaySig = "";
+            attachCardTouch(card);
             applyGeometry(pillWidthDp(prefs), pillHeightDp(prefs));
             setAdjustUiVisible(adjusting);
         } catch (Exception e) {
@@ -719,6 +745,209 @@ public class IslandService extends Service {
             pillWrap = null;
             capsule = null;
         }
+    }
+
+    /* ---------------- 进出场动画 & 跟手滑动 ---------------- */
+
+    /** 卡片最终位置距屏幕顶部的距离（状态栏 + 设置里的间距） */
+    private int overlayTopInsetPx() {
+        return statusBarHeight() + dp(cfgInt("offset_dp", 4, 0, 60));
+    }
+
+    /** 完全藏到屏幕上方需要的位移（负值），比卡片本身再多一点，确保滑出时彻底不见 */
+    private float hiddenOffsetPx() {
+        return -(overlayTopInsetPx() + dp(curHdp) + dp(28));
+    }
+
+    private void resetOverlayTransform() {
+        if (pill == null) return;
+        pill.setTranslationY(0f);
+        pill.setAlpha(1f);
+        pill.setScaleX(1f);
+        pill.setScaleY(1f);
+    }
+
+    /** 像通知一样从顶部滑下来：从屏幕上沿外、略小略透明 → 落到位并带一点回弹 */
+    private void showOverlayAnimated() {
+        if (pill == null) return;
+        final View v = pill;
+        animSeq++;
+        boolean resuming = (v.getVisibility() == View.VISIBLE && !overlayHiding
+                && (v.getTranslationY() < -dp(2) || v.getAlpha() < 0.98f));
+        v.animate().cancel();
+        overlayHiding = false;
+        v.setVisibility(View.VISIBLE);
+        v.setPivotX(dp(curWdp) / 2f);
+        v.setPivotY(0f);
+        if (!resuming) {
+            v.setTranslationY(hiddenOffsetPx());
+            v.setAlpha(0f);
+            v.setScaleX(0.92f);
+            v.setScaleY(0.92f);
+        }
+        v.animate()
+                .translationY(0f)
+                .alpha(1f)
+                .scaleX(1f)
+                .scaleY(1f)
+                .setDuration(ENTER_MS)
+                .setInterpolator(new OvershootInterpolator(0.65f))
+                .withLayer()
+                .start();
+    }
+
+    /** 向上滑出并淡出，结束后才真正 GONE（immediate=true 时立即移除） */
+    private void hideOverlayAnimated(boolean immediate) {
+        if (pill == null) {
+            overlayShown = false;
+            overlayHiding = false;
+            lastOverlaySig = "";
+            return;
+        }
+        final View v = pill;
+        if (!overlayShown && !overlayHiding) {
+            if (immediate) {
+                v.animate().cancel();
+                animSeq++;
+                v.setVisibility(View.GONE);
+                resetOverlayTransform();
+            }
+            return;
+        }
+        overlayShown = false;
+        lastOverlaySig = "";
+        animSeq++;
+        final int seq = animSeq;
+        v.animate().cancel();
+        if (immediate) {
+            overlayHiding = false;
+            v.setVisibility(View.GONE);
+            resetOverlayTransform();
+            return;
+        }
+        overlayHiding = true;
+        v.setPivotX(dp(curWdp) / 2f);
+        v.setPivotY(0f);
+        v.animate()
+                .translationY(hiddenOffsetPx())
+                .alpha(0f)
+                .scaleX(0.96f)
+                .scaleY(0.96f)
+                .setDuration(EXIT_MS)
+                .setInterpolator(new AccelerateInterpolator(1.6f))
+                .withLayer()
+                .withEndAction(new Runnable() {
+                    @Override
+                    public void run() {
+                        if (seq != animSeq || overlayShown) return;
+                        overlayHiding = false;
+                        if (pill == v) {
+                            v.setVisibility(View.GONE);
+                            resetOverlayTransform();
+                        }
+                    }
+                })
+                .start();
+    }
+
+    /** 用户把卡片上滑甩掉：立刻收起并取消通知，不再为这一条重复弹出 */
+    private void dismissActiveByUser() {
+        if (adjusting) return;
+        activeItem = null;
+        activeKey = "";
+        activeUntil = 0;
+        if (pill != null && overlayShown) hideOverlayAnimated(false);
+        cancelIslandNotification();
+    }
+
+    /** 卡片上按住上下滑动：向上 1:1 跟手（松手超过约 4 成高度或快速上甩就收起），向下带阻尼回弹 */
+    private void attachCardTouch(final LinearLayout card) {
+        card.setOnTouchListener(new View.OnTouchListener() {
+            float downRawY;
+            long downTime;
+            boolean moved;
+
+            @Override
+            public boolean onTouch(View v, MotionEvent e) {
+                if (adjusting || pill == null) return false;
+                switch (e.getActionMasked()) {
+                    case MotionEvent.ACTION_DOWN: {
+                        downRawY = e.getRawY();
+                        downTime = System.currentTimeMillis();
+                        moved = false;
+                        animSeq++;
+                        overlayHiding = false;
+                        pill.animate().cancel();
+                        pill.setPivotX(dp(curWdp) / 2f);
+                        pill.setPivotY(0f);
+                        return true;
+                    }
+                    case MotionEvent.ACTION_MOVE: {
+                        float dy = e.getRawY() - downRawY;
+                        if (!moved && Math.abs(dy) > Math.max(touchSlop, dp(4))) moved = true;
+                        if (!moved) return true;
+                        float trans;
+                        if (dy < 0) {
+                            trans = dy; // 向上完全跟手
+                        } else {
+                            // 向下：橡皮筋阻尼，最多拉出约 28dp，松手弹回去
+                            float maxDown = dp(28);
+                            trans = maxDown * (1f - (float) Math.exp(-dy / (maxDown * 2.4f)));
+                        }
+                        pill.setTranslationY(trans);
+                        float h = dp(curHdp);
+                        float prog = Math.min(1f, Math.max(0f, -dy / (h * 1.4f)));
+                        pill.setAlpha(1f - prog * 0.7f);
+                        pill.setScaleX(1f - prog * 0.05f);
+                        pill.setScaleY(1f - prog * 0.05f);
+                        return true;
+                    }
+                    case MotionEvent.ACTION_UP:
+                    case MotionEvent.ACTION_CANCEL: {
+                        float dy = e.getRawY() - downRawY;
+                        if (!moved) {
+                            if (e.getActionMasked() == MotionEvent.ACTION_UP) {
+                                // 若正好在滑入/回弹动画中途按下（动画被取消），点按后先把卡片稳到最终位置
+                                if (Math.abs(pill.getTranslationY()) > 0.5f || pill.getAlpha() < 0.99f
+                                        || pill.getScaleX() < 0.99f) {
+                                    pill.animate()
+                                            .translationY(0f)
+                                            .alpha(1f)
+                                            .scaleX(1f)
+                                            .scaleY(1f)
+                                            .setDuration(200)
+                                            .setInterpolator(new OvershootInterpolator(1.1f))
+                                            .withLayer()
+                                            .start();
+                                }
+                                v.performClick();
+                            }
+                            return true;
+                        }
+                        float h = dp(curHdp);
+                        boolean quickFling = dy < 0
+                                && (System.currentTimeMillis() - downTime) < 280
+                                && -dy > dp(32);
+                        if (e.getActionMasked() == MotionEvent.ACTION_UP && (dy < -h * 0.42f || quickFling)) {
+                            dismissActiveByUser();
+                            return true;
+                        }
+                        // 没达到收起条件：带回弹地滑回原位
+                        pill.animate()
+                                .translationY(0f)
+                                .alpha(1f)
+                                .scaleX(1f)
+                                .scaleY(1f)
+                                .setDuration(220)
+                                .setInterpolator(new OvershootInterpolator(1.1f))
+                                .withLayer()
+                                .start();
+                        return true;
+                    }
+                }
+                return false;
+            }
+        });
     }
 
     private void setAdjustUiVisible(boolean on) {
@@ -811,6 +1040,11 @@ public class IslandService extends Service {
     }
 
     private void removeOverlay() {
+        animSeq++;
+        overlayHiding = false;
+        if (pill != null) {
+            try { pill.animate().cancel(); } catch (Exception e) {}
+        }
         if (pill != null && wm != null) {
             try {
                 wm.removeView(pill);
@@ -945,9 +1179,10 @@ public class IslandService extends Service {
             applyGeometry(curWdp, curHdp);
             setAdjustUiVisible(true);
             if (pillWrap != null) pillWrap.setVisibility(View.VISIBLE);
-            if (pill.getVisibility() != View.VISIBLE) pill.setVisibility(View.VISIBLE);
+            boolean fresh = !overlayShown;
             overlayShown = true;
             lastOverlaySig = "adjust";
+            if (fresh) showOverlayAnimated();
             return;
         }
 
@@ -1044,14 +1279,16 @@ public class IslandService extends Service {
                 long st = pendingSnz.optLong("until", 0);
                 if (st > now && (next == 0 || st < next)) next = st;
             }
+            handler.removeCallbacks(stopRunnable);
             if (next > now + 30000L) {
                 scheduleWake(this, next);
                 handler.removeCallbacks(ticker);
-                stopSelf();
+                // 等收起动画播完再停服务，避免卡片在半路被硬生生移除
+                handler.postDelayed(stopRunnable, STOP_DELAY_MS);
             } else if (next <= now) {
                 cancelWake(this);
                 handler.removeCallbacks(ticker);
-                stopSelf();
+                handler.postDelayed(stopRunnable, STOP_DELAY_MS);
             }
             return;
         }
@@ -1064,9 +1301,10 @@ public class IslandService extends Service {
                 tvTime.setText(activeItem.time);
                 tvTitle.setText(activeItem.title);
                 tvSub.setText(activeItem.sub);
-                pill.setVisibility(View.VISIBLE);
+                boolean fresh = !overlayShown;
                 overlayShown = true;
                 lastOverlaySig = sig;
+                if (fresh) showOverlayAnimated();
             }
         }
 
@@ -1078,9 +1316,7 @@ public class IslandService extends Service {
 
     private void hideOverlayAndNotification() {
         if (pill != null && overlayShown) {
-            pill.setVisibility(View.GONE);
-            overlayShown = false;
-            lastOverlaySig = "";
+            hideOverlayAnimated(false);
         }
         cancelIslandNotification();
     }
