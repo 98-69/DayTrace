@@ -1086,24 +1086,12 @@
               <span class="mine-ic acc"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="6" width="16" height="7" rx="3.5" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M8 16.5h8M10 19.5h4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></span>
               <span class="mine-label">灵动岛</span>
             </button>
-            <button class="mine-tile" id="tileExport" type="button" data-pane="export" aria-label="导出日记">
-              <span class="mine-ic tea"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11m0 0 4.2-4.2M12 15l-4.2-4.2M5 19.5h14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
-              <span class="mine-label">导出日记</span>
+            <button class="mine-tile" id="tileSettings" type="button" data-pane="settings" aria-label="设置">
+              <span class="mine-ic tea"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h10.5M19.5 7h.5M4 12h2.5M11 12h9M4 17h12.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><circle cx="17" cy="7" r="2.1" fill="none" stroke="currentColor" stroke-width="1.8"/><circle cx="8.8" cy="12" r="2.1" fill="none" stroke="currentColor" stroke-width="1.8"/><circle cx="19.2" cy="17" r="2.1" fill="none" stroke="currentColor" stroke-width="1.8"/></svg></span>
+              <span class="mine-label">设置</span>
             </button>
-            <button class="mine-tile" id="tileImport" type="button" data-pane="import" aria-label="导入日记">
-              <span class="mine-ic sun"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V4m0 0L7.8 8.2M12 4l4.2 4.2M5 19.5h14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
-              <span class="mine-label">导入日记</span>
-            </button>
-            <button class="mine-tile" id="tileUpdate" type="button" data-pane="update" aria-label="检查更新">
-              <span class="mine-ic plum"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2.3 6.3M20 5v6h-6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
-              <span class="mine-label">检查更新</span>
-            </button>
-          </div>
-        </div>
-        <div class="mine-grid-card">
-          <div class="mine-grid">
             <a class="mine-tile hidden" id="rowApk" href="download/riji.apk" download aria-label="下载安卓安装包">
-              <span class="mine-ic tea"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6.5" y="3" width="11" height="18" rx="2.6" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M12 7.5v6m0 0 2.2-2.2M12 13.5l-2.2-2.2M9.8 18h4.4" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+              <span class="mine-ic sun"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6.5" y="3" width="11" height="18" rx="2.6" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M12 7.5v6m0 0 2.2-2.2M12 13.5l-2.2-2.2M9.8 18h4.4" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
               <span class="mine-label">安装包</span>
             </a>
             <button class="mine-tile" id="tileAbout" type="button" data-pane="about" aria-label="关于日迹">
@@ -1196,8 +1184,8 @@
           </div>
         </div>
 
-        <!-- 导出日记 -->
-        <div class="mine-pane hidden" id="pane-export">
+        <!-- 设置：导出日记 / 导入日记 / 检查更新 -->
+        <div class="mine-pane hidden" id="pane-settings">
           <div class="card">
             <button class="row-btn" id="btnExport" type="button">
               <span class="row-ic acc">
@@ -1209,11 +1197,6 @@
               </span>
             </button>
           </div>
-          <p class="mine-pane-note">点开后会列出所有写过日记的日子，点哪天就导出哪天的 txt（含心情、天气和正文）。图片、音频和自定义壁纸只存在本机，不随 txt 导出。</p>
-        </div>
-
-        <!-- 导入日记 -->
-        <div class="mine-pane hidden" id="pane-import">
           <div class="card">
             <button class="row-btn" id="btnImportFile" type="button">
               <span class="row-ic tea">
@@ -1234,11 +1217,6 @@
               </span>
             </button>
           </div>
-          <p class="mine-pane-note">按天日记导入是「合并」：只更新文件里那几天，不动其他日期的日记和日程；旧版 json 备份会整机覆盖。导入带天气/心情的 txt 时会一起还原。</p>
-        </div>
-
-        <!-- 检查更新 -->
-        <div class="mine-pane hidden" id="pane-update">
           <div class="card">
             <button class="row-btn" id="btnUpdate" type="button">
               <span class="row-ic tea">
@@ -1250,7 +1228,7 @@
               </span>
             </button>
           </div>
-          <p class="mine-pane-note">检查更新只会读取线上版本号，不会发送你的日记或设置；有新版本时可以快捷去下载。本地文件版没法检查，线上网页版和 APK 可以。</p>
+          <p class="mine-pane-note">导出日记：每天一个 txt，带心情、天气和正文；图片、音频和自定义壁纸只存本机，不在 txt 里。导入日记：按天合并，只更新文件里的那几天，不动其他日记和日程；旧版 json 备份会整机覆盖。检查更新：只读取线上版本号，网页版发现新版一键刷新，APK 跳浏览器下载。</p>
         </div>
 
         <!-- 关于 -->
@@ -1266,7 +1244,7 @@
             <p class="mine-pane-note">所有日程、日记、心情、天气、图片音频和背景壁纸都只存在这台设备里：没有账号、没有服务器，也不会上传。</p>
             <p class="mine-pane-note">只有两处会联网：点「检查更新」时的版本查询，以及天气面板里点「自动获取」；其余时间完全不联网。</p>
             <p class="mine-pane-note">换手机或清数据前，记得先在「导出日记」里留一份 txt；图片、音频和壁纸不随 txt 导出。</p>
-            <p class="ver">日迹 · v0.1.25 · 本机版</p>
+            <p class="ver">日迹 · v0.1.26 · 本机版</p>
           </div>
         </div>
       </div>
@@ -3687,7 +3665,7 @@
   });
 
   /* ================= 我的：图标网格与子页 ================= */
-  var MINE_PANE_TITLES = { island: '灵动岛', export: '导出日记', import: '导入日记', update: '检查更新', about: '关于日迹' };
+  var MINE_PANE_TITLES = { island: '灵动岛', settings: '设置', about: '关于日迹' };
   function mineGoHome() {
     var home = document.getElementById('mineHome');
     var detail = document.getElementById('mineDetail');
@@ -3715,6 +3693,22 @@
     if (name === 'island' && typeof refreshIslandUI === 'function') refreshIslandUI();
     if (el && el.content) el.content.scrollTop = 0;
   }
+  // 安卓原生返回键会调用这里：有弹层/子页就逐级退一层，返回 true；否则返回 false 让 App 正常退出
+  window.__handleBack = function () {
+    try {
+      if (el.dlg && el.dlg.open) { el.dlg.close(); return true; }
+      var iv = document.getElementById('imgViewer');
+      if (iv && iv.classList.contains('open')) { closeImageViewer(); return true; }
+      if (moodPick.open) { closeMoodPicker(); return true; }
+      var wl = document.getElementById('weatherLayer');
+      if (wl && wl.classList.contains('open')) { closeWeatherSheet(); return true; }
+      var wallL = document.getElementById('wallLayer');
+      if (wallL && wallL.classList.contains('open')) { closeWallSheet(); return true; }
+      if (isRecording()) { cancelRec(); return true; }
+      if (tab === 'data' && isMineDetailOpen()) { mineGoHome(); return true; }
+    } catch (e) {}
+    return false;
+  };
   (function bindMineUI() {
     var tiles = document.querySelectorAll('#mineHome [data-pane]');
     for (var i = 0; i < tiles.length; i++) {
