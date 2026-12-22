@@ -1003,6 +1003,29 @@
   .font-opt-sample { flex: 1; min-width: 0; font-size: 15px; color: var(--ink2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .font-check { flex: none; width: 20px; height: 20px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 12px; color: #fff; background: transparent; }
   .font-opt.on .font-check { background: var(--accent); }
+  /* ---------- 一句话说明 ---------- */
+  .diary-top { align-items: flex-start; }
+  .diary-top .diary-chips { flex-wrap: wrap; row-gap: 6px; align-content: flex-start; }
+  .diary-top .mood-btn.one-line-btn { flex: none; padding: 0 11px 0 4px; }
+  .one-line-btn .ol-ic { width: 26px; height: 26px; flex: none; display: flex; align-items: center; justify-content: center; border-radius: 50%; background: var(--line2); color: var(--ink3); }
+  .one-line-btn .ol-ic svg { width: 15px; height: 15px; display: block; }
+  .one-line-btn .ol-label { white-space: nowrap; }
+  .diary-oneline-show {
+    display: block; width: auto; margin: 10px 16px 0; padding: 8px 12px; text-align: left;
+    font-family: var(--serif); font-size: 14.5px; line-height: 1.6; color: var(--ink2);
+    background: rgba(251, 242, 226, 0.72); border-left: 3px solid var(--accent); border-radius: 4px 10px 10px 4px;
+    overflow-wrap: anywhere; white-space: normal; word-break: break-word;
+  }
+  .diary-oneline-show:active { background: var(--accent-soft); }
+  .diary-card.wall-photo .diary-oneline-show { background: rgba(253, 250, 245, 0.64); }
+  .one-line-btn.set { background: #FBF2E2; border-color: #E6D2B5; color: var(--ink); }
+  .one-line-btn.set .ol-ic { background: rgba(192, 83, 58, 0.16); color: var(--accent-deep); }
+  .one-line-input {
+    width: 100%; margin-top: 10px; padding: 11px 13px; border-radius: 12px; border: 1px solid var(--line);
+    background: #FFFDF9; font-size: 15px; outline: none; color: var(--ink);
+  }
+  .one-line-input:focus { border-color: var(--accent); }
+  .one-line-input::placeholder { color: var(--ink3); font-size: 13.5px; }
 </style>
 </head>
 <body>
@@ -1081,12 +1104,17 @@
               <span class="weather-btn-face no-weather" id="diaryWeatherFace"></span>
               <span id="diaryWeatherLabel">天气</span>
             </button>
+            <button class="mood-btn one-line-btn" id="diaryOneLine" type="button" aria-label="写一句话说明今天">
+              <span class="ol-ic" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M10 7.2H6.6c-1 0-1.8.8-1.8 1.8v2.7c0 1 .8 1.8 1.8 1.8h1.7c0 1.9-1 3.1-2.6 3.7M19.2 7.2h-3.4c-1 0-1.8.8-1.8 1.8v2.7c0 1 .8 1.8 1.8 1.8h1.7c0 1.9-1 3.1-2.6 3.7" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+              <span class="ol-label" id="diaryOneLineLabel">一句话</span>
+            </button>
           </div>
           <button class="wall-btn" id="diaryWallBtn" type="button" aria-haspopup="dialog" aria-label="设置日记背景壁纸">
             <svg class="ic" viewBox="0 0 24 24"><rect x="4" y="5.5" width="16" height="13" rx="3" fill="none" stroke="currentColor" stroke-width="1.7"/><circle cx="9" cy="10.2" r="1.4" fill="currentColor"/><path d="m5.5 17 4.4-4.2 3.1 2.8 2.6-2.3 3 3" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>
             <span>背景</span>
           </button>
         </div>
+        <button class="diary-oneline-show hidden" id="diaryOneLineShow" type="button" aria-label="修改一句话说明"></button>
         <textarea id="diaryText" placeholder="今天有什么好事呢…" spellcheck="false" autocapitalize="off" autocomplete="off"></textarea>
         <div class="diary-media hidden" id="diaryMedia"></div>
         <div class="diary-tools" id="diaryTools">
@@ -1224,7 +1252,7 @@
                 <span class="switch sm on" id="swMerge" aria-hidden="true"></span>
               </button>
               <button class="island-test" id="btnIslandTest" type="button">测试灵动岛（示例，弹 15 秒）</button>
-              <p class="opt-tip">滑块先按住约半秒（会轻轻震一下）再左右拖动，避免上下滑动页面时误改。灵动岛的宽度和高度统一在「在屏幕上拖动缩放」里调：点开后在屏幕顶部显示卡片预览，拖右下角圆点随意改宽高，点「完成」保存。测试会按当前设置弹一条示例提醒，到点自动收起；弹出时点「稍后提醒」会按上面选的时长再弹一次。</p>
+              <p class="opt-tip">滑块按住约半秒再拖，避免误触；宽高在「在屏幕上拖动缩放」里拖圆点调整。测试会按当前设置弹一条示例。</p>
             </div>
           </div>
         </div>
@@ -1247,7 +1275,7 @@
               <span class="row-ic acc">
                 <svg class="ic" viewBox="0 0 24 24"><path d="M12 4v11m0 0 4.2-4.2M12 15l-4.2-4.2M5 19.5h14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
               </span>
-              <span class="row-main"><b>导出日记（按天）</b><small>每天一个 txt 文件，只导出日记，不再带待办和日程</small></span>
+              <span class="row-main"><b>导出日记（按天）</b><small>每天一个 txt，只导日记，不含待办和日程</small></span>
               <span class="row-arrow">
                 <svg class="ic" viewBox="0 0 24 24"><path d="m9.5 6 6 6-6 6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
               </span>
@@ -1258,7 +1286,7 @@
               <span class="row-ic tea">
                 <svg class="ic" viewBox="0 0 24 24"><path d="M12 15V4m0 0L7.8 8.2M12 4l4.2 4.2M5 19.5h14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
               </span>
-              <span class="row-main"><b>从导出文件导入</b><small>把导出的日记 txt 搬回来，可一次选多个；旧版 json 备份也能导入</small></span>
+              <span class="row-main"><b>从导出文件导入</b><small>选导出的 txt（可多选）；旧版 json 备份也能导</small></span>
               <span class="row-arrow">
                 <svg class="ic" viewBox="0 0 24 24"><path d="m9.5 6 6 6-6 6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
               </span>
@@ -1267,7 +1295,7 @@
               <span class="row-ic gry">
                 <svg class="ic" viewBox="0 0 24 24"><rect x="6" y="4.5" width="12" height="16" rx="2.2" fill="none" stroke="currentColor" stroke-width="1.7"/><path d="M9.5 9.5h5m-5 3.5h5m-5 3.5h3" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>
               </span>
-              <span class="row-main"><b>粘贴文本导入</b><small>文件选不了时的备用办法：把导出的内容整段粘进来</small></span>
+              <span class="row-main"><b>粘贴文本导入</b><small>文件选不了时，把导出内容粘进来</small></span>
               <span class="row-arrow">
                 <svg class="ic" viewBox="0 0 24 24"><path d="m9.5 6 6 6-6 6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
               </span>
@@ -1284,7 +1312,7 @@
               </span>
             </button>
           </div>
-          <p class="mine-pane-note">导出日记：每天一个 txt，带心情、天气和正文；图片、音频和自定义壁纸只存本机，不在 txt 里。导入日记：按天合并，只更新文件里的那几天，不动其他日记和日程；旧版 json 备份会整机覆盖。检查更新：只读取线上版本号，网页版发现新版一键刷新，APK 跳浏览器下载。</p>
+          <p class="mine-pane-note">导出：每天一个 txt（图片、音频不导）。导入：按天合并，旧版 json 整机覆盖。更新：只查线上版本号。</p>
         </div>
 
         <!-- 关于 -->
@@ -1297,10 +1325,9 @@
                 <small>每日计划与日记 · 只存在本机</small>
               </div>
             </div>
-            <p class="mine-pane-note">所有日程、日记、心情、天气、图片音频和背景壁纸都只存在这台设备里：没有账号、没有服务器，也不会上传。</p>
-            <p class="mine-pane-note">只有两处会联网：点「检查更新」时的版本查询，以及天气面板里点「自动获取」；其余时间完全不联网。</p>
-            <p class="mine-pane-note">换手机或清数据前，记得先在「导出日记」里留一份 txt；图片、音频和壁纸不随 txt 导出。</p>
-            <p class="ver">日迹 · v0.1.27 · 本机版</p>
+            <p class="mine-pane-note">数据只存本机，没有账号和服务器；只有「检查更新」和天气「自动获取」会联网。</p>
+            <p class="mine-pane-note">换设备前先导出 txt；图片、音频、壁纸不随 txt 导出。</p>
+            <p class="ver">日迹 · v0.1.28 · 本机版</p>
           </div>
         </div>
       </div>
@@ -1409,12 +1436,12 @@
         </button>
       </div>
       <div class="wall-sub">
-        <div class="wall-sub-l"><b>自动轮播</b><small>勾选多张壁纸时，按间隔自动切换</small></div>
+        <div class="wall-sub-l"><b>自动轮播</b><small>多选壁纸时按间隔切换</small></div>
         <button class="switch" id="wallRotate" type="button" role="switch" aria-checked="false" aria-label="自动轮播"></button>
       </div>
       <div class="wall-intervals" id="wallIntervals"></div>
       <div class="wall-grid" id="wallGrid"></div>
-      <p class="wall-tip">勾选的壁纸会作为日记页背景，可以多选；勾多张并打开轮播就会自动切换。壁纸只存在这台设备里，不上传、不随 txt 导出。</p>
+      <p class="wall-tip">勾选即用，多选可轮播；只存本机，不随 txt 导出。</p>
       <button class="sheet-cancel" id="wallDone" type="button">完成</button>
     </div>
   </section>
@@ -1430,7 +1457,7 @@
         </button>
       </div>
       <div class="font-list" id="fontList"></div>
-      <p class="wall-tip">「跟随系统」会直接使用手机 / 电脑当前的系统字体（标题和正文都跟着变）；其余字体如果设备上没有安装，会自动退回相近字体。字体设置只存在这台设备里。</p>
+      <p class="wall-tip">「跟随系统」用设备当前字体；缺字体会自动替换。设置只存本机。</p>
       <button class="sheet-cancel" id="fontDone" type="button">完成</button>
     </div>
   </section>
@@ -2565,6 +2592,9 @@
       rec.onresult = null; rec.onend = null; rec.onerror = null;
       try { rec.abort(); } catch (e) { try { rec.stop(); } catch (e2) {} }
     }
+    if (quickVoice.active && window.AndroidBridge && typeof window.AndroidBridge.cancelVoiceClick === 'function') {
+      try { window.AndroidBridge.cancelVoiceClick(); } catch (e) {}
+    }
     setQuickMicState(false);
   }
 
@@ -2801,6 +2831,10 @@
     if (voiceHold.started && voiceHold.native) {
       var t = String(text || '').trim();
       if (t) { voiceHold.lastText = t; setVoiceHudTranscript(t); }
+    } else if (!voiceHold.started) {
+      // 弹窗麦克风点击说话：边识别边填进输入框
+      var t2 = String(text || '').trim();
+      if (t2 && el.dlg.open && $('#quickInput')) applyVoiceText(t2);
     }
   };
 
@@ -3039,6 +3073,7 @@
     if (isRecording()) cancelRec();
     stopAudio();
     updateDiaryMoodUI();
+    updateDiaryOneLineUI();
     updateDiaryMeta();
     renderDiaryMedia();
     syncWallDisplay(false);
@@ -4011,14 +4046,16 @@
     if (!rec) return '';
     var m = getMood(rec.mood);
     var w = getWeather(rec.weather);
+    var ol = rec.oneline && typeof rec.oneline === 'string' ? rec.oneline.trim() : '';
     var text = (rec.text || '').replace(/\r\n/g, '\n').replace(/^\n+|\n+$/g, '');
-    if (!m && !w && !text) return '';
+    if (!m && !w && !ol && !text) return '';
     var parts = [];
     if (m) parts.push('心情：' + m.name);
     if (w) {
       var wb = weatherBriefLine(rec);
       parts.push('天气：' + w.name + (wb ? '（' + wb + '）' : ''));
     }
+    if (ol) parts.push('一句话：' + ol);
     if (text) parts.push(text);
     return '━━━━━━━ ' + diaryDateTitle(key) + ' ━━━━━━━\n\n' + parts.join('\n\n') + '\n';
   }
@@ -4061,7 +4098,7 @@
     el.dlg.innerHTML =
       '<div class="dlg-body">' +
         '<h3>导出到本机</h3>' +
-        '<div class="dlg-text">这个浏览器不能直接下载文件。点“复制全文”，粘贴到备忘录、微信或任意笔记里都行；也可以试试下载。</div>' +
+        '<div class="dlg-text">这个浏览器不能直接下载。点「复制全文」粘到备忘录或微信里，或试试下载。</div>' +
         '<textarea class="paste-area export-area" id="exportArea" readonly spellcheck="false"></textarea>' +
         '<div class="dlg-note" id="exportNote"></div>' +
       '</div>' +
@@ -4100,7 +4137,7 @@
 
   function exportDiaryDay(key) {
     var text = buildDayDiaryText(key);
-    if (!text) { toast('这一天没有可写进 txt 的文字、心情或天气（图片/音频不导出）'); return; }
+    if (!text) { toast('这一天没有可导出的文字、心情、天气或一句话'); return; }
     var name = '日迹-' + key + '.txt';
     var content = '\uFEFF' + text; // 带 BOM，Windows 记事本打开不乱码
     if (el.dlg.open) el.dlg.close();
@@ -4144,7 +4181,7 @@
     if (!days.length) { toast('还没有日记可以导出'); return; }
     var rows = days.map(function (k) {
       var rec = diary[k];
-      var preview = (rec.text || '').replace(/\s+/g, ' ').trim();
+      var preview = (rec.text || rec.oneline || '').replace(/\s+/g, ' ').trim();
       if (preview.length > 16) preview = preview.slice(0, 16) + '…';
       var mo = getMood(rec.mood);
       var wth = getWeather(rec.weather);
@@ -4159,7 +4196,7 @@
     }).join('');
     el.dlg.innerHTML =
       '<div class="dlg-body"><h3>导出日记（按天）</h3>' +
-      '<div class="dlg-text">点哪一天，就导出那一天的 txt 文件；每天一个文件，含心情、天气和正文。图片、音频和自定义壁纸只存在本机，不随 txt 导出。</div>' +
+      '<div class="dlg-text">点哪一天，导出哪一天的 txt（心情、天气、一句话和正文）；图片、音频、壁纸不导出。</div>' +
       '<div class="day-list" id="dayList">' + rows + '</div></div>' +
       '<div class="dlg-actions"><button type="button" class="btn ghost" data-act="cancel">关闭</button></div>';
     function close() { if (el.dlg.open) el.dlg.close(); }
@@ -4200,10 +4237,12 @@
       var txt = typeof r.text === 'string' ? r.text : '';
       var md = getMood(r.mood);
       var wd = getWeather(r.weather);
-      if (!txt.trim() && !md && !wd) return;
+      var ol = typeof r.oneline === 'string' ? r.oneline.trim().slice(0, 60) : '';
+      if (!txt.trim() && !md && !wd && !ol) return;
       var rec = { text: txt, updatedAt: +r.updatedAt || Date.now() };
       if (md) rec.mood = md.id;
       if (wd) rec.weather = wd.id;
+      if (ol) rec.oneline = ol;
       outDiary[k] = rec;
     });
     return { notes: outNotes, diary: outDiary };
@@ -4213,16 +4252,19 @@
   var RE_FILE_DATE = /(\d{4}-\d{2}-\d{2})/;
   var RE_MOOD_LINE = /^心情\s*[：:]\s*(\S+)\s*$/;
   var RE_WEATHER_LINE = /^天气\s*[：:]\s*([^\s（(]+)/;
+  var RE_ONELINE_LINE = /^一句话\s*[：:]\s*(.+?)\s*$/;
 
-  /** 从一段按天导出文本开头拆出「心情：XX」「天气：XX（…）」行；不认识的写法原样当正文 */
+  /** 从一段按天导出文本开头拆出「心情：XX」「天气：XX（…）」「一句话：…」行；不认识的写法原样当正文 */
   function extractMoodFromText(text) {
     var src = String(text || '').replace(/\r\n?/g, '\n');
     var lines = src.split('\n');
     var i = 0;
     while (i < lines.length && !lines[i].trim()) i++;
-    var md = null, wd = null;
+    var md = null, wd = null, ol = '';
     while (i < lines.length) {
       var ln = lines[i].trim();
+      // 导出格式里 心情 / 天气 / 一句话 之间隔着空行：已识别出元数据后跳过空行继续找下一行
+      if (!ln && (md || wd || ol)) { i++; continue; }
       if (!md) {
         var mm = ln.match(RE_MOOD_LINE);
         if (mm) {
@@ -4237,14 +4279,18 @@
           if (wd) { i++; continue; }
         }
       }
+      if (!ol) {
+        var om = ln.match(RE_ONELINE_LINE);
+        if (om) { ol = om[1].trim().slice(0, 60); i++; continue; }
+      }
       break;
     }
-    if (md || wd) {
+    if (md || wd || ol) {
       var rest = lines.slice(i);
       while (rest.length && !rest[0].trim()) rest.shift();
-      return { mood: md ? md.id : '', weather: wd ? wd.id : '', text: rest.join('\n').replace(/^\n+|\n+$/g, '') };
+      return { mood: md ? md.id : '', weather: wd ? wd.id : '', oneline: ol, text: rest.join('\n').replace(/^\n+|\n+$/g, '') };
     }
-    return { mood: '', weather: '', text: src.replace(/^\n+|\n+$/g, '') };
+    return { mood: '', weather: '', oneline: '', text: src.replace(/^\n+|\n+$/g, '') };
   }
 
   function parseTxtBlocks(text) {
@@ -4262,7 +4308,7 @@
         cur = null;
         section = '';
         if (mo >= 1 && mo <= 12 && da >= 1 && da <= 31) {
-          cur = { key: m[1] + '-' + pad(mo) + '-' + pad(da), diaryLines: [], todoLines: [], preLines: [], hasDiaryHead: false, hasTodoHead: false, section: '', diary: '', mood: '', weather: '' };
+          cur = { key: m[1] + '-' + pad(mo) + '-' + pad(da), diaryLines: [], todoLines: [], preLines: [], hasDiaryHead: false, hasTodoHead: false, section: '', diary: '', mood: '', weather: '', oneline: '' };
           blocks.push(cur);
         }
         continue;
@@ -4283,6 +4329,7 @@
         var ex = extractMoodFromText(raw);
         b.mood = ex.mood;
         b.weather = ex.weather || '';
+        b.oneline = ex.oneline || '';
         b.diary = ex.text;
       } else {
         b.diary = raw.replace(/^\n+|\n+$/g, '');
@@ -4343,7 +4390,7 @@
 
   function confirmMergeDiaries(entries) {
     // 新的按天日记：只更新文件里那几天的日记（含心情），其他内容不动
-    // entries: { 'YYYY-MM-DD': { text: '...', mood: 'calm' | '', weather: 'rain' | '' } }
+    // entries: { 'YYYY-MM-DD': { text: '...', mood: 'calm' | '', weather: 'rain' | '', oneline: '...' } }
     var keys = Object.keys(entries).sort().reverse();
     if (!keys.length) { toast('没有可导入的日记'); return; }
     var names = keys.slice(0, 3).map(function (k) {
@@ -4352,8 +4399,7 @@
     }).join('、') + (keys.length > 3 ? ' 等' : '');
     openDialog({
       title: '导入日记',
-      body: '文件里有 <b>' + keys.length + '</b> 篇日记：' + names + '。<br><br>' +
-            '导入后会用文件里的内容<b>更新这几天的日记</b>，其他日期和所有待办、日程都不受影响。',
+      body: '文件里有 <b>' + keys.length + '</b> 篇日记：' + names + '。<br>只更新这几天，其他日记和日程不动。',
       okText: '导入日记',
       onOk: function () {
         if (diaryTimer) { clearTimeout(diaryTimer); diaryTimer = null; }
@@ -4363,11 +4409,13 @@
           var e = entries[k] || {};
           var m = getMood(e.mood);
           var w = getWeather(e.weather);
+          var ol = typeof e.oneline === 'string' ? e.oneline.trim().slice(0, 60) : '';
           var text = e.text || '';
-          if (text.trim() || m || w) {
+          if (text.trim() || m || w || ol) {
             var rec = { text: text, updatedAt: now + i };
             if (m) rec.mood = m.id;
             if (w) rec.weather = w.id;
+            if (ol) rec.oneline = ol;
             var oldRec = diary[k];
             if (oldRec && oldRec.media && oldRec.media.length) rec.media = oldRec.media;
             diary[k] = rec;
@@ -4409,10 +4457,11 @@
         var stamp = Date.now();
         var full = { notes: todosFromBlocks(blocks, stamp), diary: {} };
         blocks.forEach(function (b, bi) {
-          if ((b.diary && b.diary.trim()) || b.mood || b.weather) {
+          if ((b.diary && b.diary.trim()) || b.mood || b.weather || b.oneline) {
             var rec = { text: b.diary || '', updatedAt: stamp + bi };
             if (b.mood) rec.mood = b.mood;
             if (b.weather) rec.weather = b.weather;
+            if (b.oneline) rec.oneline = b.oneline;
             full.diary[b.key] = rec;
           }
         });
@@ -4425,7 +4474,7 @@
         // 3) 新的按天日记：合并导入（含心情行）
         var entries = {};
         blocks.forEach(function (b) {
-          if ((b.diary && b.diary.trim()) || b.mood || b.weather) entries[b.key] = { text: b.diary || '', mood: b.mood || '', weather: b.weather || '' };
+          if ((b.diary && b.diary.trim()) || b.mood || b.weather || b.oneline) entries[b.key] = { text: b.diary || '', mood: b.mood || '', weather: b.weather || '', oneline: b.oneline || '' };
         });
         if (Object.keys(entries).length) { confirmMergeDiaries(entries); return; }
       }
@@ -4436,9 +4485,9 @@
       var fm = String(fileName).match(RE_FILE_DATE);
       if (fm) {
         var dayText = extractMoodFromText(rawText);
-        if (dayText.text.trim() || dayText.mood || dayText.weather) {
+        if (dayText.text.trim() || dayText.mood || dayText.weather || dayText.oneline) {
           var one = {};
-          one[fm[1]] = { text: dayText.text, mood: dayText.mood, weather: dayText.weather };
+          one[fm[1]] = { text: dayText.text, mood: dayText.mood, weather: dayText.weather, oneline: dayText.oneline };
           confirmMergeDiaries(one);
           return;
         }
@@ -4472,13 +4521,13 @@
         var added = false;
         if (blocks && !blocks.some(function (b) { return b.hasTodoHead; })) {
           blocks.forEach(function (b) {
-            if ((b.diary && b.diary.trim()) || b.mood || b.weather) { entries[b.key] = { text: b.diary || '', mood: b.mood || '', weather: b.weather || '' }; added = true; }
+            if ((b.diary && b.diary.trim()) || b.mood || b.weather || b.oneline) { entries[b.key] = { text: b.diary || '', mood: b.mood || '', weather: b.weather || '', oneline: b.oneline || '' }; added = true; }
           });
         } else if (!blocks) {
           var fm = file.name.match(RE_FILE_DATE);
           if (fm && txt) {
             var ex = extractMoodFromText(txt);
-            if (ex.text.trim() || ex.mood || ex.weather) { entries[fm[1]] = { text: ex.text, mood: ex.mood, weather: ex.weather }; added = true; }
+            if (ex.text.trim() || ex.mood || ex.weather || ex.oneline) { entries[fm[1]] = { text: ex.text, mood: ex.mood, weather: ex.weather, oneline: ex.oneline }; added = true; }
           }
         }
         if (!added) bad++;
@@ -4496,7 +4545,7 @@
   $('#btnImportPaste').addEventListener('click', function () {
     openDialog({
       title: '粘贴导出的内容',
-      body: '把导出文件的全部内容粘贴到下面：<textarea class="paste-area" id="pasteArea" placeholder="把导出的 txt 全部内容粘贴到这里&#10;（一天一篇的日记，或旧版备份都可以）" spellcheck="false"></textarea>',
+      body: '把导出的内容粘贴到下面：<textarea class="paste-area" id="pasteArea" placeholder="粘贴导出的 txt（一天一篇或旧版备份）" spellcheck="false"></textarea>',
       okText: '下一步',
       onOk: function () {
         var v = ($('#pasteArea') && $('#pasteArea').value || '').trim();
@@ -4521,7 +4570,7 @@
       body: '会删掉本机上的 <b>' + c.notes + '</b> 条待办与日程、<b>' + c.diary + '</b> 篇日记' +
         (mediaN ? '、<b>' + mediaN + '</b> 个图片/音频' : '') +
         (wallN ? '、<b>' + wallN + '</b> 张自定义壁纸' : '') +
-        (picN ? '、<b>' + picN + '</b> 张自定义心情图' : '') + '，删了就找不回来。<br>建议先把导出的 txt 留一份。',
+        (picN ? '、<b>' + picN + '</b> 张自定义心情图' : '') + '，删了就找不回来。建议先导出 txt。',
       okText: '确认清空',
       danger: true,
       onOk: function () {
@@ -5036,12 +5085,66 @@
   }
   function diaryHasContent(rec) {
     if (!rec) return false;
-    return !!((rec.text && rec.text.trim()) || getMood(rec.mood) || getWeather(rec.weather) || (rec.media && rec.media.length));
+    return !!((rec.text && rec.text.trim()) || getMood(rec.mood) || getWeather(rec.weather) || (rec.oneline && String(rec.oneline).trim()) || (rec.media && rec.media.length));
   }
   function diaryHasTextMeta(rec) {
     if (!rec) return false;
-    return !!((rec.text && rec.text.trim()) || getMood(rec.mood) || getWeather(rec.weather));
+    return !!((rec.text && rec.text.trim()) || getMood(rec.mood) || getWeather(rec.weather) || (rec.oneline && String(rec.oneline).trim()));
   }
+  function updateDiaryOneLineUI() {
+    var btn = document.getElementById('diaryOneLine');
+    var lab = document.getElementById('diaryOneLineLabel');
+    var show = document.getElementById('diaryOneLineShow');
+    if (!btn || !lab) return;
+    var rec = diary[sel];
+    var txt = rec && typeof rec.oneline === 'string' ? rec.oneline.trim() : '';
+    lab.textContent = '一句话';
+    if (txt) {
+      btn.classList.add('set');
+      btn.setAttribute('aria-label', '修改一句话说明：' + txt);
+      btn.title = txt;
+      if (show) { show.textContent = '“' + txt + '”'; show.classList.remove('hidden'); }
+    } else {
+      btn.classList.remove('set');
+      btn.setAttribute('aria-label', '写一句话说明今天');
+      btn.removeAttribute('title');
+      if (show) { show.textContent = ''; show.classList.add('hidden'); }
+    }
+  }
+  function openOneLineDialog() {
+    var rec = diary[sel];
+    var cur = rec && typeof rec.oneline === 'string' ? rec.oneline : '';
+    openDialog({
+      title: '一句话说明',
+      body: '<input class="one-line-input" id="oneLineInput" type="text" maxlength="60" placeholder="用一句话概括今天，比如：终于把论文交了" autocomplete="off" spellcheck="false" value="' + esc(cur) + '">',
+      okText: '保存',
+      onOk: function () {
+        var inp = document.getElementById('oneLineInput');
+        var val = inp ? inp.value.replace(/\s+/g, ' ').trim() : '';
+        if (val.length > 60) val = val.slice(0, 60);
+        writeDiaryField(sel, 'oneline', val, null);
+        updateDiaryOneLineUI();
+        toast(val ? '已记下一句话' : '已清除一句话');
+      }
+    });
+    var inp = document.getElementById('oneLineInput');
+    if (inp) {
+      inp.addEventListener('keydown', function (e) {
+        if (e.key === 'Enter') {
+          e.preventDefault();
+          var ok = el.dlg.querySelector('[data-act="ok"]');
+          if (ok) ok.click();
+        }
+      });
+      setTimeout(function () { try { inp.focus(); inp.select(); } catch (e) {} }, 60);
+    }
+  }
+  (function bindOneLineUI() {
+    var b = document.getElementById('diaryOneLine');
+    if (b) b.addEventListener('click', openOneLineDialog);
+    var sh = document.getElementById('diaryOneLineShow');
+    if (sh) sh.addEventListener('click', openOneLineDialog);
+  })();
   var weatherPick = { key: '', fetching: false };
 
   function updateDiaryWeatherUI() {
