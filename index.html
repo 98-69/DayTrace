@@ -921,6 +921,9 @@
     content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; z-index: 4;
     box-shadow: inset 0 0 44px 12px var(--wx-edge, rgba(40, 52, 70, 0.25));
   }
+  /* 顶部空开：自定义照片壁纸 + 天气时，在卡片顶部留一块只给天气的空白窗口（不放文字、不垫纸） */
+  .diary-wx-gap { display: none; flex: none; pointer-events: none; }
+  .diary-card.wall-photo.wx-on > .diary-wx-gap { display: block; height: var(--wx-gap-h, 156px); }
   .wx-scene { position: absolute; inset: 0; }
   .diary-card.wx-anim .wx-scene { animation: wxFadeIn 0.9s ease both; }
   @keyframes wxFadeIn { from { opacity: 0; } to { opacity: 1; } }
@@ -1513,6 +1516,7 @@
         <div class="wall-pages" id="wallPages" aria-hidden="true"></div>
         <div class="diary-page-marks" id="diaryPageMarks" aria-hidden="true"></div>
         <div class="diary-wx" id="diaryWx" aria-hidden="true"></div>
+        <div class="diary-wx-gap" id="diaryWxGap" aria-hidden="true"></div>
         <div class="diary-top">
           <div class="diary-chips">
             <button class="mood-btn" id="diaryMood" type="button" aria-haspopup="dialog" aria-label="选择这一天的心情">
@@ -1756,7 +1760,7 @@
             </div>
             <p class="mine-pane-note">数据只存本机，没有账号和服务器；只有「检查更新」和天气「自动获取」会联网。</p>
             <p class="mine-pane-note">换设备前先导出 txt；图片、音频、壁纸不随 txt 导出。</p>
-<p class="ver">日迹 · v0.1.38 · 本机版</p>
+<p class="ver">日迹 · v0.1.39 · 本机版</p>
           </div>
         </div>
       </div>
@@ -6946,7 +6950,8 @@
     if (wid) card.setAttribute('data-wx', wid); else card.removeAttribute('data-wx');
     card.classList.toggle('wx-on', on);
     card.classList.toggle('wx-anim', !!(on && wxState.anim && !prefersReducedMotion()));
-    syncWxScenes();
+    // 顶部空开会改变卡片高度和分页，重新拟合一次壁纸/页码；updateWallFit 里也会同步天气场景
+    if (typeof updateWallFit === 'function') updateWallFit(); else syncWxScenes();
     syncWxSample();
     syncWxControls();
     updateWxSummary();
