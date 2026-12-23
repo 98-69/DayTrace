@@ -314,11 +314,6 @@
   }
   .diary-img.dragging { box-shadow: 0 8px 22px rgba(60, 40, 20, 0.26); z-index: 3; cursor: grabbing; }
   .diary-img img { width: 100%; height: 100%; object-fit: cover; display: block; pointer-events: none; -webkit-user-drag: none; user-select: none; }
-  .diary-img-x {
-    position: absolute; right: 4px; top: 4px; width: 22px; height: 22px; padding: 0; border: 0; border-radius: 50%;
-    background: rgba(43, 37, 32, 0.62); color: #fff; display: flex; align-items: center; justify-content: center;
-  }
-  .diary-img-x svg { width: 11px; height: 11px; }
   .diary-img-resize {
     position: absolute; right: 0; bottom: 0; width: 28px; height: 28px; display: flex; align-items: flex-end; justify-content: flex-end;
     padding: 4px; color: rgba(255, 255, 255, 0.95); touch-action: none; cursor: nwse-resize;
@@ -328,8 +323,6 @@
     border-radius: 0 0 3px 0; filter: drop-shadow(0 1px 1px rgba(0, 0, 0, 0.45));
   }
   @media (pointer: coarse) {
-    .diary-img-x { width: 26px; height: 26px; right: 5px; top: 5px; }
-    .diary-img-x svg { width: 12px; height: 12px; }
     .diary-img-resize { width: 36px; height: 36px; padding: 5px; }
     .diary-img-resize i { width: 13px; height: 13px; }
   }
@@ -850,16 +843,25 @@
   /* 大图查看 */
   .img-viewer {
     position: absolute; inset: 0; z-index: 90; display: flex; align-items: center; justify-content: center;
-    padding: 18px; background: rgba(20, 15, 10, 0.93);
+    padding: calc(env(safe-area-inset-top, 0px) + 64px) 18px calc(env(safe-area-inset-bottom, 0px) + 92px);
+    background: rgba(20, 15, 10, 0.93);
     opacity: 0; visibility: hidden; pointer-events: none; transition: opacity 0.2s ease, visibility 0s linear 0.2s;
   }
   .img-viewer.open { opacity: 1; visibility: visible; pointer-events: auto; transition: opacity 0.2s ease; }
-  .img-viewer img { max-width: 100%; max-height: 100%; object-fit: contain; border-radius: 10px; box-shadow: 0 16px 44px rgba(0, 0, 0, 0.45); }
+  .img-viewer img { max-width: 100%; max-height: 100%; min-width: 0; min-height: 0; object-fit: contain; border-radius: 10px; box-shadow: 0 16px 44px rgba(0, 0, 0, 0.45); }
   .img-viewer-close {
     position: absolute; right: 14px; top: calc(env(safe-area-inset-top, 0px) + 14px); width: 38px; height: 38px; border-radius: 50%;
     background: rgba(255, 255, 255, 0.18); color: #fff; display: flex; align-items: center; justify-content: center;
   }
   .img-viewer-close svg { width: 18px; height: 18px; }
+  .img-viewer-del {
+    position: absolute; left: 50%; bottom: calc(env(safe-area-inset-bottom, 0px) + 24px); transform: translateX(-50%);
+    display: inline-flex; align-items: center; gap: 7px; padding: 11px 22px; border-radius: 999px;
+    background: rgba(255, 255, 255, 0.16); border: 1px solid rgba(255, 255, 255, 0.22); color: #fff;
+    font-size: 14px; letter-spacing: 0.5px; white-space: nowrap; transition: background 0.15s, transform 0.12s;
+  }
+  .img-viewer-del svg { width: 16px; height: 16px; flex: none; }
+  .img-viewer-del:active { background: rgba(255, 255, 255, 0.28); transform: translateX(-50%) scale(0.96); }
 
   /* ---------- 日记背景壁纸 ---------- */
   .diary-card { position: relative; transition: background-color 0.35s ease; }
@@ -889,7 +891,7 @@
     background: rgba(253, 250, 245, 0.78); font-size: 11px; line-height: 1.3; letter-spacing: 0.5px;
     color: rgba(43, 37, 32, 0.55); font-variant-numeric: tabular-nums;
   }
-  .diary-card > *:not(.wall-layer):not(.wall-pages):not(.diary-page-marks) { position: relative; z-index: 1; }
+  .diary-card > *:not(.wall-layer):not(.wall-pages):not(.diary-page-marks):not(.diary-wx) { position: relative; z-index: 1; }
   .diary-card.has-wall { border-color: rgba(255, 255, 255, 0.6); }
   .diary-card.has-wall .diary-foot { border-top-color: rgba(233, 224, 211, 0.6); }
   /* 自定义照片壁纸：不给整张图盖白纱（保留原图颜色、不模糊背景），只在文字区垫一层轻薄纸色 */
@@ -909,6 +911,255 @@
   }
   .diary-card.wall-photo .media-add { background: rgba(253, 250, 245, 0.86); }
   .diary-card.wall-photo .wall-btn { background: rgba(253, 250, 245, 0.88); }
+
+  /* ---------- 天气滤镜：只作用在日记卡片里 ---------- */
+  .diary-card { --wx-k: 0.78; --wx-anim: paused; }
+  .diary-card[data-wx-level="light"] { --wx-k: 0.5; }
+  .diary-card[data-wx-level="medium"] { --wx-k: 0.78; }
+  .diary-card[data-wx-level="strong"] { --wx-k: 1; }
+  .diary-card.wx-anim { --wx-anim: running; }
+  .diary-wx {
+    position: absolute; inset: 0; z-index: 0; border-radius: inherit; overflow: hidden; pointer-events: none;
+    opacity: 0; visibility: hidden; transition: opacity 0.9s ease, visibility 0s linear 0.9s;
+  }
+  .diary-card.wx-on .diary-wx { opacity: var(--wx-k); visibility: visible; transition: opacity 0.9s ease; }
+  .wx-scene { position: absolute; inset: 0; }
+  .diary-card.wx-anim .wx-scene { animation: wxFadeIn 0.9s ease both; }
+  @keyframes wxFadeIn { from { opacity: 0; } to { opacity: 1; } }
+  .diary-wx *, .diary-wx *::before, .diary-wx *::after { animation-play-state: var(--wx-anim, paused) !important; }
+  .diary-card:not(.wx-anim) .wx-anim-only { display: none !important; }
+  .wx-wash { position: absolute; inset: 0; }
+  /* 背景照片跟着天气一起调色（只动照片层，文字不跟着变色） */
+  .diary-card .wall-layer { transition: opacity 0.9s ease, filter 0.8s ease; }
+  .diary-card .wall-page { transition: filter 0.8s ease; }
+  .diary-card.wx-on.wx-photo.wall-photo .wall-layer,
+  .diary-card.wx-on.wx-photo.wall-photo .wall-page { filter: var(--wx-photo-filter, none); }
+  .diary-card[data-wx="sunny"] { --wx-photo-filter: saturate(1.14) brightness(1.06) sepia(0.10); }
+  .diary-card[data-wx="cloudy"] { --wx-photo-filter: saturate(0.92) brightness(1.02); }
+  .diary-card[data-wx="overcast"] { --wx-photo-filter: saturate(0.72) brightness(0.9) contrast(0.96); }
+  .diary-card[data-wx="rain"] { --wx-photo-filter: saturate(0.76) brightness(0.9) hue-rotate(-6deg); }
+  .diary-card[data-wx="thunder"] { --wx-photo-filter: saturate(0.68) brightness(0.78) contrast(1.06) hue-rotate(-8deg); }
+  .diary-card[data-wx="snow"] { --wx-photo-filter: saturate(0.72) brightness(1.08); }
+  .diary-card[data-wx="wind"] { --wx-photo-filter: saturate(1.08) hue-rotate(12deg) brightness(1.02); }
+  .diary-card[data-wx="haze"] { --wx-photo-filter: saturate(0.76) sepia(0.26) brightness(1.02); }
+  .diary-card[data-wx="rainbow"] { --wx-photo-filter: saturate(1.28) brightness(1.05); }
+  .diary-card[data-wx="meteor"] { --wx-photo-filter: saturate(0.86) brightness(0.84) contrast(1.04) hue-rotate(14deg); }
+
+  /* 晴 */
+  .diary-card[data-wx="sunny"] .wx-wash {
+    background:
+      radial-gradient(85% 70% at 92% -6%, rgba(255, 196, 110, 0.62) 0%, rgba(255, 221, 164, 0.30) 38%, rgba(255, 243, 220, 0) 68%),
+      linear-gradient(180deg, rgba(255, 231, 189, 0.34) 0%, rgba(255, 244, 224, 0.10) 46%, rgba(255, 250, 240, 0) 82%);
+  }
+  .wx-sun {
+    position: absolute; right: 26px; top: 70px; width: 78px; height: 78px; border-radius: 50%;
+    background: radial-gradient(circle, #FFF6D8 0%, #FFD98A 42%, rgba(255, 200, 105, 0) 72%);
+    box-shadow: 0 0 46px 14px rgba(255, 205, 118, 0.5);
+  }
+  .diary-card.wx-anim[data-wx="sunny"] .wx-sun { animation: wxSunPulse 7s ease-in-out infinite alternate; }
+  @keyframes wxSunPulse { from { transform: scale(0.92); opacity: 0.82; } to { transform: scale(1.07); opacity: 1; } }
+  .wx-dust { position: absolute; inset: 0; }
+  .wx-dust i {
+    position: absolute; left: var(--x); top: var(--y); width: var(--s); height: var(--s); border-radius: 50%;
+    background: rgba(255, 238, 197, 0.95); box-shadow: 0 0 8px rgba(255, 214, 140, 0.9); opacity: 0.25;
+    animation: wxDust var(--d) ease-in-out var(--dl) infinite alternate;
+  }
+  @keyframes wxDust { from { transform: translate(0, 6px); opacity: 0.15; } to { transform: translate(10px, -14px); opacity: 0.9; } }
+  /* 云：多云 / 阴 / 雷雨共用 */
+  .wx-clouds { position: absolute; inset: 0; }
+  .wx-cloud { position: absolute; border-radius: 50%; filter: blur(14px); background: radial-gradient(closest-side, rgba(255, 255, 255, 0.95), rgba(255, 255, 255, 0)); }
+  .wx-cloud.c1 { width: 64%; height: 30%; left: 40%; top: -8%; opacity: 0.9; animation: wxCloudA 38s ease-in-out infinite alternate; }
+  .wx-cloud.c2 { width: 58%; height: 26%; left: -12%; top: 12%; opacity: 0.68; animation: wxCloudB 46s ease-in-out infinite alternate; }
+  .wx-cloud.c3 { width: 50%; height: 22%; left: 54%; top: 34%; opacity: 0.42; animation: wxCloudA 54s ease-in-out -10s infinite alternate; }
+  @keyframes wxCloudA { from { transform: translateX(-5%); } to { transform: translateX(6%); } }
+  @keyframes wxCloudB { from { transform: translateX(2%); } to { transform: translateX(9%); } }
+  .diary-card[data-wx="cloudy"] .wx-wash {
+    background:
+      linear-gradient(180deg, rgba(166, 197, 222, 0.46) 0%, rgba(202, 222, 237, 0.28) 38%, rgba(226, 239, 247, 0.10) 68%, rgba(255, 255, 255, 0) 88%),
+      radial-gradient(70% 55% at 85% 0%, rgba(255, 255, 255, 0.55), rgba(255, 255, 255, 0) 70%);
+  }
+  .diary-card[data-wx="overcast"] .wx-wash {
+    background:
+      linear-gradient(180deg, rgba(122, 134, 154, 0.46) 0%, rgba(155, 165, 181, 0.32) 34%, rgba(191, 198, 208, 0.14) 64%, rgba(220, 224, 230, 0) 88%),
+      radial-gradient(80% 60% at 10% 0%, rgba(108, 122, 143, 0.35), rgba(255, 255, 255, 0) 70%);
+  }
+  .diary-card[data-wx="overcast"] .wx-cloud { background: radial-gradient(closest-side, rgba(77, 91, 112, 0.52), rgba(77, 91, 112, 0)); filter: blur(22px); }
+  /* 雨：两层斜雨丝 + 底部水汽，雷雨共用 */
+  .wx-rain {
+    position: absolute; inset: -20% -15%; overflow: hidden;
+    -webkit-mask-image: linear-gradient(to bottom, rgba(0, 0, 0, 0.95) 0%, rgba(0, 0, 0, 0.7) 55%, rgba(0, 0, 0, 0) 92%);
+    mask-image: linear-gradient(to bottom, rgba(0, 0, 0, 0.95) 0%, rgba(0, 0, 0, 0.7) 55%, rgba(0, 0, 0, 0) 92%);
+  }
+  .wx-rain i { position: absolute; inset: 0; display: block; }
+  .wx-r1 {
+    background-image: repeating-linear-gradient(101deg, transparent 0 26px, rgba(255, 255, 255, 0.62) 26px 27px, transparent 27px 46px);
+    background-size: 46px 120px; animation: wxRainA 0.9s linear infinite;
+  }
+  .wx-r2 {
+    background-image: repeating-linear-gradient(101deg, transparent 0 36px, rgba(57, 84, 112, 0.42) 36px 37.4px, transparent 37.4px 74px);
+    background-size: 74px 180px; animation: wxRainB 0.68s linear infinite;
+  }
+  @keyframes wxRainA { from { background-position: 0 0; } to { background-position: 0 120px; } }
+  @keyframes wxRainB { from { background-position: 0 0; } to { background-position: 0 180px; } }
+  .wx-mist { position: absolute; left: 0; right: 0; bottom: 0; height: 32%; background: linear-gradient(to top, rgba(244, 248, 251, 0.42), rgba(244, 248, 251, 0)); filter: blur(4px); }
+  .diary-card[data-wx="rain"] .wx-wash {
+    background:
+      linear-gradient(180deg, rgba(98, 128, 158, 0.50) 0%, rgba(130, 157, 181, 0.34) 40%, rgba(169, 191, 209, 0.16) 68%, rgba(207, 221, 232, 0) 90%),
+      radial-gradient(70% 50% at 85% 0%, rgba(84, 112, 142, 0.30), rgba(255, 255, 255, 0) 70%);
+  }
+  .diary-card[data-wx="thunder"] .wx-wash {
+    background:
+      linear-gradient(180deg, rgba(64, 76, 104, 0.54) 0%, rgba(92, 104, 132, 0.36) 38%, rgba(140, 149, 172, 0.16) 66%, rgba(200, 205, 220, 0) 90%),
+      radial-gradient(75% 55% at 80% 0%, rgba(45, 55, 86, 0.36), rgba(255, 255, 255, 0) 70%);
+  }
+  .diary-card[data-wx="thunder"] .wx-cloud { background: radial-gradient(closest-side, rgba(49, 58, 82, 0.62), rgba(49, 58, 82, 0)); filter: blur(18px); }
+  .wx-flash {
+    position: absolute; inset: 0; opacity: 0;
+    background: radial-gradient(95% 75% at 74% 0%, rgba(255, 250, 228, 0.95), rgba(205, 220, 255, 0.45) 42%, rgba(255, 255, 255, 0) 78%);
+    animation: wxFlash 9s linear infinite;
+  }
+  .wx-bolt { position: absolute; right: 13%; top: 14%; width: 58px; height: 98px; filter: drop-shadow(0 0 10px rgba(255, 240, 180, 0.9)); opacity: 0; animation: wxFlash 9s linear infinite; }
+  @keyframes wxFlash {
+    0%, 86%, 100% { opacity: 0; }
+    87% { opacity: 0.95; }
+    88% { opacity: 0.18; }
+    89% { opacity: 0.8; }
+    90% { opacity: 0.12; }
+    91.5% { opacity: 0; }
+  }
+  /* 雪 */
+  .diary-card[data-wx="snow"] .wx-wash {
+    background:
+      linear-gradient(180deg, rgba(167, 202, 228, 0.50) 0%, rgba(202, 225, 241, 0.30) 40%, rgba(231, 242, 250, 0.14) 70%, rgba(255, 255, 255, 0) 92%),
+      radial-gradient(70% 50% at 20% 0%, rgba(255, 255, 255, 0.55), rgba(255, 255, 255, 0) 70%);
+  }
+  .wx-snow { position: absolute; inset: 0; }
+  .wx-flake {
+    position: absolute; top: -14px; left: var(--x); width: var(--s); height: var(--s); border-radius: 50%;
+    background: rgba(255, 255, 255, 0.95); box-shadow: 0 0 6px rgba(255, 255, 255, 0.85); opacity: 0;
+    animation: wxSnow var(--d) linear var(--dl) infinite;
+  }
+  @keyframes wxSnow {
+    0% { top: -14px; transform: translateX(0); opacity: 0; }
+    8% { opacity: var(--o, 0.8); }
+    55% { transform: translateX(16px); }
+    100% { top: 102%; transform: translateX(-8px); opacity: 0; }
+  }
+  /* 风 */
+  .diary-card[data-wx="wind"] .wx-wash {
+    background:
+      linear-gradient(120deg, rgba(154, 201, 190, 0.44) 0%, rgba(192, 224, 212, 0.26) 38%, rgba(233, 244, 236, 0.10) 68%, rgba(255, 255, 255, 0) 88%),
+      radial-gradient(80% 50% at 100% 100%, rgba(245, 225, 190, 0.22), rgba(255, 255, 255, 0) 70%);
+  }
+  .wx-gust { position: absolute; left: -12%; width: 124%; color: rgba(63, 113, 105, 0.42); opacity: 0; animation: wxGust var(--d, 11s) ease-in-out var(--dl, 0s) infinite; }
+  .wx-gust svg { display: block; width: 100%; height: auto; }
+  .wx-gust.g1 { top: 8%; }
+  .wx-gust.g2 { top: 36%; --d: 14s; --dl: -4s; color: rgba(63, 113, 105, 0.30); }
+  .wx-gust.g3 { top: 64%; --d: 17s; --dl: -8s; color: rgba(63, 113, 105, 0.22); }
+  @keyframes wxGust {
+    0% { opacity: 0; transform: translateX(-8%) translateY(4px); }
+    18% { opacity: 0.9; }
+    60% { opacity: 0.72; }
+    100% { opacity: 0; transform: translateX(12%) translateY(-6px); }
+  }
+  .wx-leaves { position: absolute; inset: 0; }
+  .wx-leaf { position: absolute; top: var(--y); left: -6%; width: 10px; height: 5px; border-radius: 70% 30% 65% 35%; background: var(--c, #7DAE9C); opacity: 0; animation: wxLeaf var(--d) linear var(--dl) infinite; }
+  .wx-leaf.a { --c: #7DAE9C; }
+  .wx-leaf.b { --c: #D9B77C; }
+  .wx-leaf.c { --c: #A9CBC0; }
+  @keyframes wxLeaf {
+    0% { left: -6%; transform: translateY(0) rotate(0deg); opacity: 0; }
+    12% { opacity: 0.8; }
+    50% { transform: translateY(-18px) rotate(140deg); }
+    100% { left: 104%; transform: translateY(-8px) rotate(320deg); opacity: 0; }
+  }
+  /* 雾霾 */
+  .diary-card[data-wx="haze"] .wx-wash {
+    background:
+      linear-gradient(180deg, rgba(181, 165, 137, 0.50) 0%, rgba(209, 196, 170, 0.36) 38%, rgba(232, 221, 200, 0.16) 68%, rgba(255, 255, 255, 0) 90%),
+      radial-gradient(55% 40% at 82% 6%, rgba(255, 236, 198, 0.55), rgba(255, 255, 255, 0) 70%);
+  }
+  .wx-haze-sun { position: absolute; right: 38px; top: 72px; width: 54px; height: 54px; border-radius: 50%; background: rgba(255, 241, 212, 0.6); filter: blur(7px); }
+  .wx-fog { position: absolute; inset: 0; }
+  .wx-fog i {
+    position: absolute; left: -20%; width: 75%; height: 34%; border-radius: 50%;
+    background: radial-gradient(closest-side, rgba(255, 249, 234, 0.9), rgba(255, 249, 234, 0)); filter: blur(18px); opacity: 0.68;
+    animation: wxFog var(--d, 30s) ease-in-out var(--dl, 0s) infinite alternate;
+  }
+  .wx-fog i:nth-child(1) { top: 8%; }
+  .wx-fog i:nth-child(2) { top: 36%; left: 18%; --d: 38s; --dl: -12s; }
+  .wx-fog i:nth-child(3) { top: 64%; left: -10%; --d: 46s; --dl: -24s; opacity: 0.55; }
+  @keyframes wxFog { from { transform: translateX(-4%); } to { transform: translateX(10%); } }
+  /* 彩虹：粉彩底 + 六色弧 + 闪光点 */
+  .diary-card[data-wx="rainbow"] .wx-wash {
+    background:
+      linear-gradient(115deg, rgba(255, 179, 171, 0.30) 0%, rgba(255, 219, 164, 0.28) 20%, rgba(255, 246, 190, 0.24) 36%, rgba(180, 234, 204, 0.26) 52%, rgba(170, 214, 244, 0.30) 68%, rgba(200, 184, 240, 0.30) 84%, rgba(255, 255, 255, 0) 100%),
+      radial-gradient(70% 60% at 90% 0%, rgba(255, 255, 255, 0.45), rgba(255, 255, 255, 0) 70%);
+  }
+  .wx-rainbow {
+    position: absolute; left: 0; top: -2%; width: 100%; opacity: 0.62; filter: blur(1.4px);
+    -webkit-mask-image: linear-gradient(to bottom, #000 40%, transparent 96%); mask-image: linear-gradient(to bottom, #000 40%, transparent 96%);
+  }
+  .wx-rainbow svg { display: block; width: 100%; height: auto; }
+  .diary-card.wx-anim[data-wx="rainbow"] .wx-rainbow { animation: wxBow 9s ease-in-out infinite alternate; }
+  @keyframes wxBow { from { transform: translateY(-3px); opacity: 0.5; } to { transform: translateY(6px); opacity: 0.74; } }
+  .wx-glints { position: absolute; inset: 0; }
+  .wx-glint {
+    position: absolute; left: var(--x); top: var(--y); width: var(--s); height: var(--s); border-radius: 50%;
+    background: rgba(255, 255, 255, 0.95); box-shadow: 0 0 8px 2px rgba(255, 255, 255, 0.8); opacity: 0.2;
+    animation: wxTwinkle var(--d) ease-in-out var(--dl) infinite alternate;
+  }
+  @keyframes wxTwinkle { from { opacity: 0.12; transform: scale(0.7); } to { opacity: var(--o, 0.95); transform: scale(1.15); } }
+  /* 流星：夜空底 + 星星 + 月牙 + 流星 */
+  .diary-card[data-wx="meteor"] .wx-wash {
+    background:
+      linear-gradient(180deg, rgba(39, 51, 92, 0.50) 0%, rgba(72, 85, 128, 0.32) 34%, rgba(120, 121, 160, 0.14) 62%, rgba(200, 196, 212, 0) 86%),
+      radial-gradient(60% 42% at 82% 4%, rgba(124, 132, 200, 0.42), rgba(255, 255, 255, 0) 70%),
+      radial-gradient(45% 35% at 6% 60%, rgba(160, 120, 170, 0.20), rgba(255, 255, 255, 0) 70%);
+  }
+  .wx-stars { position: absolute; inset: 0; }
+  .wx-star {
+    position: absolute; left: var(--x); top: var(--y); width: var(--s); height: var(--s); border-radius: 50%;
+    background: rgba(255, 249, 228, 0.95); box-shadow: 0 0 5px rgba(255, 245, 210, 0.85); opacity: var(--o, 0.8);
+    animation: wxTwinkle var(--d, 3s) ease-in-out var(--dl, 0s) infinite alternate;
+  }
+  .wx-moon {
+    position: absolute; right: 34px; top: 74px; width: 46px; height: 46px; border-radius: 50%;
+    box-shadow: inset -13px 3px 0 0 #FFF1CD; transform: rotate(-18deg); filter: drop-shadow(0 0 12px rgba(255, 236, 186, 0.55));
+  }
+  .wx-shoot {
+    position: absolute; width: var(--len, 86px); height: 1.8px; border-radius: 999px;
+    background: linear-gradient(90deg, rgba(255, 255, 255, 0), rgba(255, 248, 225, 0.95));
+    box-shadow: 0 0 6px rgba(255, 246, 220, 0.6); transform-origin: right center; opacity: 0;
+    animation: wxShoot 9s ease-out var(--dl, 0s) infinite;
+  }
+  .wx-shoot.s1 { left: 52%; top: 14%; --dl: 0s; }
+  .wx-shoot.s2 { left: 70%; top: 8%; --len: 64px; --dl: 3.2s; }
+  .wx-shoot.s3 { left: 36%; top: 32%; --len: 100px; --dl: 6.1s; }
+  @keyframes wxShoot {
+    0%, 70% { opacity: 0; transform: translate(0, 0) rotate(155deg); }
+    72% { opacity: 1; transform: translate(-6px, 2.5px) rotate(155deg); }
+    85% { opacity: 0; transform: translate(-150px, 62px) rotate(155deg); }
+    100% { opacity: 0; transform: translate(-150px, 62px) rotate(155deg); }
+  }
+
+  /* ---------- 天气滤镜设置 ---------- */
+  .wx-fx-lead { margin: 2px 2px 10px; font-size: 12.5px; line-height: 1.7; color: var(--ink2); }
+  .wx-fx-row { display: flex; align-items: center; gap: 12px; padding: 11px 13px; border: 1px solid var(--line2); border-radius: 14px; background: #FFFDF9; }
+  .wx-fx-row + .wx-fx-row { margin-top: 8px; }
+  .wx-fx-row-l { flex: 1; min-width: 0; }
+  .wx-fx-row-l b { display: block; font-size: 13.5px; font-weight: 600; color: var(--ink); }
+  .wx-fx-row-l small { display: block; margin-top: 1px; font-size: 11px; line-height: 1.5; color: var(--ink3); }
+  .wx-fx-row .font-tune-seg { flex: none; width: 150px; }
+  .wx-switch { position: relative; flex: none; width: 46px; height: 27px; padding: 0; border: 0; border-radius: 999px; background: #DDD3C6; transition: background 0.18s; }
+  .wx-switch i { position: absolute; top: 3px; left: 3px; width: 21px; height: 21px; border-radius: 50%; background: #fff; box-shadow: 0 1px 3px rgba(60, 40, 20, 0.25); transition: transform 0.18s; }
+  .wx-switch.on { background: var(--accent); }
+  .wx-switch.on i { transform: translateX(19px); }
+  .wx-fx-tip { margin: 10px 2px 0; font-size: 11.5px; line-height: 1.65; color: var(--ink3); }
+  .weather-fx-link-wrap { text-align: center; }
+  .weather-fx-link { display: inline-flex; align-items: center; gap: 4px; margin: 8px auto 0; padding: 7px 14px; border-radius: 999px; border: 1px solid var(--line2); background: #FFFDF9; color: var(--ink2); font-size: 12px; letter-spacing: 0.2px; }
+  .weather-fx-link svg { width: 13px; height: 13px; flex: none; }
+  .weather-fx-link:active { background: var(--line2); }
   .wall-sub {
     display: flex; align-items: center; justify-content: space-between; gap: 10px;
     margin-top: 12px; padding: 11px 14px; background: #FFFDF9; border: 1px solid var(--line2); border-radius: 14px;
@@ -1134,6 +1385,7 @@
         <div class="wall-layer" id="wallB" aria-hidden="true"></div>
         <div class="wall-pages" id="wallPages" aria-hidden="true"></div>
         <div class="diary-page-marks" id="diaryPageMarks" aria-hidden="true"></div>
+        <div class="diary-wx" id="diaryWx" aria-hidden="true"></div>
         <div class="diary-top">
           <div class="diary-chips">
             <button class="mood-btn" id="diaryMood" type="button" aria-haspopup="dialog" aria-label="选择这一天的心情">
@@ -1310,6 +1562,17 @@
             </button>
           </div>
           <div class="card">
+            <button class="row-btn" id="btnWx" type="button">
+              <span class="row-ic tea">
+                <svg class="ic" viewBox="0 0 24 24"><circle cx="8.4" cy="8.2" r="2.5" fill="none" stroke="currentColor" stroke-width="1.7"/><path d="M8.4 3.6v1.3M3.8 8.2h1.3M5.1 4.9l.9.9M11.5 4.9l-.9.9" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/><path d="M7.6 18h8.7a2.9 2.9 0 0 0 .5-5.8 4 4 0 0 0-7.7.7A2.5 2.5 0 0 0 7.6 18z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>
+              </span>
+              <span class="row-main"><b>天气滤镜</b><small id="wxFxSub">中 · 动效开 · 照片调色开</small></span>
+              <span class="row-arrow">
+                <svg class="ic" viewBox="0 0 24 24"><path d="m9.5 6 6 6-6 6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+              </span>
+            </button>
+          </div>
+          <div class="card">
             <button class="row-btn" id="btnExport" type="button">
               <span class="row-ic acc">
                 <svg class="ic" viewBox="0 0 24 24"><path d="M12 4v11m0 0 4.2-4.2M12 15l-4.2-4.2M5 19.5h14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
@@ -1366,7 +1629,7 @@
             </div>
             <p class="mine-pane-note">数据只存本机，没有账号和服务器；只有「检查更新」和天气「自动获取」会联网。</p>
             <p class="mine-pane-note">换设备前先导出 txt；图片、音频、壁纸不随 txt 导出。</p>
-            <p class="ver">日迹 · v0.1.33 · 本机版</p>
+            <p class="ver">日迹 · v0.1.34 · 本机版</p>
           </div>
         </div>
       </div>
@@ -1432,6 +1695,7 @@
       </div>
       <div class="weather-grid" id="weatherGrid"></div>
       <div class="weather-auto-tip" id="weatherAutoTip"></div>
+      <div class="weather-fx-link-wrap"><button class="weather-fx-link" id="weatherFxLink" type="button">天气滤镜设置<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9.5 6 6 6-6 6" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></svg></button></div>
       <button class="sheet-cancel" id="weatherCancel" type="button">取消</button>
     </div>
   </section>
@@ -1526,11 +1790,51 @@
     </div>
   </section>
 
+  <!-- 天气滤镜 -->
+  <section class="sheet-layer" id="wxLayer" aria-hidden="true">
+    <div class="sheet-panel" role="dialog" aria-modal="true" aria-labelledby="wxTitle">
+      <div class="sheet-head">
+        <span class="sheet-side left"></span>
+        <h2 class="sheet-title" id="wxTitle">天气滤镜</h2>
+        <button class="sheet-close" id="wxClose" type="button" aria-label="关闭天气滤镜设置">
+          <svg viewBox="0 0 24 24"><path d="M6.5 6.5l11 11M17.5 6.5l-11 11" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+        </button>
+      </div>
+      <p class="wx-fx-lead">选了天气之后，日记会染上当天的一层色调和天气动效。</p>
+      <div class="wx-fx-row">
+        <div class="wx-fx-row-l"><b>天气滤镜</b><small>关掉后只留原来的日记纸面</small></div>
+        <button class="wx-switch" id="wxOnToggle" type="button" role="switch" aria-checked="true" aria-label="天气滤镜开关"><i></i></button>
+      </div>
+      <div class="wx-fx-row">
+        <span class="wx-fx-row-l"><b>强度</b><small>颜色和动效的浓淡</small></span>
+        <div class="font-tune-seg" id="wxLevelSeg" role="group" aria-label="天气滤镜强度">
+          <button type="button" data-wxl="0">轻</button>
+          <button type="button" data-wxl="1">中</button>
+          <button type="button" data-wxl="2">浓</button>
+        </div>
+      </div>
+      <div class="wx-fx-row">
+        <div class="wx-fx-row-l"><b>飘动效果</b><small>雨丝、雪花、云和流星慢慢动</small></div>
+        <button class="wx-switch" id="wxAnimToggle" type="button" role="switch" aria-checked="true" aria-label="天气动效开关"><i></i></button>
+      </div>
+      <div class="wx-fx-row">
+        <div class="wx-fx-row-l"><b>照片调色</b><small>有背景照片时，跟着天气一起变色</small></div>
+        <button class="wx-switch" id="wxPhotoToggle" type="button" role="switch" aria-checked="true" aria-label="照片调色开关"><i></i></button>
+      </div>
+      <p class="wx-fx-tip">只作用在日记卡片里，设置只存本机。选天气时也能从天气面板底部进来。</p>
+      <button class="sheet-cancel" id="wxDone" type="button">完成</button>
+    </div>
+  </section>
+
   <div class="img-viewer" id="imgViewer" aria-hidden="true">
     <button class="img-viewer-close" id="imgViewerClose" type="button" aria-label="关闭大图">
       <svg viewBox="0 0 24 24"><path d="M6.5 6.5l11 11M17.5 6.5l-11 11" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/></svg>
     </button>
     <img id="imgViewerPic" alt="">
+    <button class="img-viewer-del" id="imgViewerDel" type="button" aria-label="删除这张图片">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4.5 7h15M9.5 7V5.2c0-.7.5-1.2 1.2-1.2h2.6c.7 0 1.2.5 1.2 1.2V7M6.5 7l.8 11.2c.1.9.8 1.6 1.7 1.6h6c.9 0 1.6-.7 1.7-1.6L17.5 7M10.2 10.8v5.4M13.8 10.8v5.4" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      <span>删除图片</span>
+    </button>
   </div>
 
   <input type="file" id="diaryImgInput" class="hidden" accept="image/png,image/jpeg,image/webp,image/gif" multiple>
@@ -3047,7 +3351,6 @@
       var m = list[j];
       html += '<div class="diary-img" data-iid="' + esc(m.id) + '" style="left:' + Math.round(g.padL + m.x) + 'px;top:' + Math.round(g.padT + m.y) + 'px;width:' + Math.round(m.w) + 'px;height:' + Math.round(m.h) + 'px">' +
         '<img src="' + mediaData[m.id] + '" alt="" draggable="false">' +
-        '<button class="diary-img-x" type="button" data-imgdel="' + esc(m.id) + '" aria-label="删除图片">' + IC_X + '</button>' +
         '<span class="diary-img-resize" data-imgresize="' + esc(m.id) + '" role="button" aria-label="拖动调整图片大小"><i></i></span>' +
       '</div>';
     }
@@ -3061,7 +3364,6 @@
     if (e.pointerType === 'mouse' && e.button !== 0) return;
     var t = e.target;
     if (!t || !t.closest) return;
-    if (t.closest('[data-imgdel]')) return; // 删除按钮走点击
     var card = t.closest('.diary-img');
     if (!card) return;
     var id = card.getAttribute('data-iid');
@@ -3121,7 +3423,7 @@
       if (!ed.moved) {
         if (ed.mode === 'move') {
           var src = mediaData[ed.meta.id];
-          if (src) openImageViewer(src);
+          if (src) openImageViewer(src, ed.meta.id);
         }
         return;
       }
@@ -3457,10 +3759,12 @@
     if (recState.native) cleanupRec();
     toast(msg || '录音保存失败');
   };
-  function openImageViewer(src) {
+  var viewerImgId = '';
+  function openImageViewer(src, id) {
     var v = document.getElementById('imgViewer');
     var pic = document.getElementById('imgViewerPic');
     if (!v || !pic) return;
+    viewerImgId = id || '';
     pic.src = src;
     v.setAttribute('aria-hidden', 'false');
     v.classList.add('open');
@@ -3470,6 +3774,7 @@
     if (!v || !v.classList.contains('open')) return;
     v.classList.remove('open');
     v.setAttribute('aria-hidden', 'true');
+    viewerImgId = '';
     var pic = document.getElementById('imgViewerPic');
     if (pic) pic.src = '';
   }
@@ -3559,16 +3864,27 @@
     });
     var imgLayer = document.getElementById('diaryImgs');
     if (imgLayer) {
-      imgLayer.addEventListener('click', function (e) {
-        var del = e.target.closest ? e.target.closest('[data-imgdel]') : null;
-        if (del) { e.stopPropagation(); deleteDiaryMedia(del.getAttribute('data-imgdel')); }
-      });
       imgLayer.addEventListener('pointerdown', onDiaryImgPointerDown);
     }
     var viewer = document.getElementById('imgViewer');
     if (viewer) viewer.addEventListener('click', function (e) { if (e.target === viewer) closeImageViewer(); });
     var vClose = document.getElementById('imgViewerClose');
     if (vClose) vClose.addEventListener('click', closeImageViewer);
+    var vDel = document.getElementById('imgViewerDel');
+    if (vDel) vDel.addEventListener('click', function () {
+      var id = viewerImgId;
+      if (!id || !mediaData[id]) return;
+      openDialog({
+        title: '删除这张图片？',
+        body: '只删这一张。日记文字、其他图片和音频都会保留。',
+        okText: '删除', danger: true,
+        onOk: function () {
+          closeImageViewer();
+          deleteDiaryMedia(id);
+          toast('已删除这张图片');
+        }
+      });
+    });
   })();
 
   /* ================= 日记背景壁纸（预设 + 自定义，可轮播） ================= */
@@ -4423,6 +4739,8 @@
       var iv = document.getElementById('imgViewer');
       if (iv && iv.classList.contains('open')) { closeImageViewer(); return true; }
       if (moodPick.open) { closeMoodPicker(); return true; }
+      var wxL = document.getElementById('wxLayer');
+      if (wxL && wxL.classList.contains('open')) { closeWxSheet(); return true; }
       var wl = document.getElementById('weatherLayer');
       if (wl && wl.classList.contains('open')) { closeWeatherSheet(); return true; }
       var wallL = document.getElementById('wallLayer');
@@ -6050,6 +6368,7 @@
       btn.style.background = '';
       btn.style.borderColor = '';
     }
+    applyWeatherFx();
   }
 
   function renderWeatherSheet() {
@@ -6208,6 +6527,220 @@
       toast('已记下天气：' + w.name);
       closeWeatherSheet();
     });
+  })();
+
+  /* ================= 天气滤镜（只作用在日记卡片里） ================= */
+  var LS_WEATHER_FX = 'riji.weatherfx.v1';
+  var WX_LEVEL_NAMES = ['轻', '中', '浓'];
+  var WX_LEVEL_KEYS = ['light', 'medium', 'strong'];
+  var WX_PHOTO_FILTER = {
+    sunny: 'saturate(1.14) brightness(1.06) sepia(0.10)',
+    cloudy: 'saturate(0.92) brightness(1.02)',
+    overcast: 'saturate(0.72) brightness(0.9) contrast(0.96)',
+    rain: 'saturate(0.76) brightness(0.9) hue-rotate(-6deg)',
+    thunder: 'saturate(0.68) brightness(0.78) contrast(1.06) hue-rotate(-8deg)',
+    snow: 'saturate(0.72) brightness(1.08)',
+    wind: 'saturate(1.08) hue-rotate(12deg) brightness(1.02)',
+    haze: 'saturate(0.76) sepia(0.26) brightness(1.02)',
+    rainbow: 'saturate(1.28) brightness(1.05)',
+    meteor: 'saturate(0.86) brightness(0.84) contrast(1.04) hue-rotate(14deg)'
+  };
+  var wxState = { on: true, level: 1, anim: true, photo: true };
+  var wxSceneId = '';
+  (function loadWxState() {
+    try {
+      var raw = JSON.parse(localStorage.getItem(LS_WEATHER_FX) || 'null');
+      if (raw && typeof raw === 'object') {
+        if (typeof raw.on === 'boolean') wxState.on = raw.on;
+        if (typeof raw.anim === 'boolean') wxState.anim = raw.anim;
+        if (typeof raw.photo === 'boolean') wxState.photo = raw.photo;
+        if (isFinite(raw.level)) wxState.level = Math.max(0, Math.min(2, Math.round(+raw.level)));
+      }
+    } catch (e) {}
+  })();
+  function saveWxState() {
+    try { localStorage.setItem(LS_WEATHER_FX, JSON.stringify(wxState)); } catch (e) {}
+  }
+  // 固定种子的小随机数：同一种天气每次生成同样的粒子位置，不闪、不抖
+  function wxRand(seed) {
+    var s = seed % 2147483647;
+    if (s <= 0) s += 2147483646;
+    return function () { s = s * 16807 % 2147483647; return (s - 1) / 2147483646; };
+  }
+  function wxRainHTML() {
+    return '<div class="wx-rain"><i class="wx-r1"></i><i class="wx-r2"></i></div><div class="wx-mist"></div>';
+  }
+  function wxSceneHTML(id) {
+    var rnd = wxRand(id.length * 977 + id.charCodeAt(0) * 131 + 17);
+    var i, x, y, s, d, dl, o, r, paths, cols;
+    var html = '<div class="wx-scene">';
+    if (id === 'sunny') {
+      html += '<div class="wx-wash"></div><div class="wx-sun"></div><div class="wx-dust">';
+      for (i = 0; i < 14; i++) {
+        x = (rnd() * 100).toFixed(1); y = (28 + rnd() * 68).toFixed(1); s = (2 + rnd() * 4).toFixed(1);
+        d = (5 + rnd() * 6).toFixed(1); dl = (-rnd() * 9).toFixed(1);
+        html += '<i style="--x:' + x + '%;--y:' + y + '%;--s:' + s + 'px;--d:' + d + 's;--dl:' + dl + 's"></i>';
+      }
+      html += '</div>';
+    } else if (id === 'cloudy' || id === 'overcast' || id === 'thunder') {
+      html += '<div class="wx-wash"></div><div class="wx-clouds"><i class="wx-cloud c1"></i><i class="wx-cloud c2"></i><i class="wx-cloud c3"></i></div>';
+      if (id === 'thunder') {
+        html += wxRainHTML() +
+          '<div class="wx-flash wx-anim-only"></div>' +
+          '<svg class="wx-bolt wx-anim-only" viewBox="0 0 64 108" aria-hidden="true"><path d="M39 3 13 50h18L21 105l33-62H35L48 3z" fill="#FFF6D6"/></svg>';
+      }
+    } else if (id === 'rain') {
+      html += '<div class="wx-wash"></div>' + wxRainHTML();
+    } else if (id === 'snow') {
+      html += '<div class="wx-wash"></div><div class="wx-snow">';
+      for (i = 0; i < 20; i++) {
+        x = (rnd() * 100).toFixed(1); s = (2.4 + rnd() * 4.2).toFixed(1);
+        d = (9 + rnd() * 10).toFixed(1); dl = (-rnd() * 20).toFixed(1); o = (0.45 + rnd() * 0.5).toFixed(2);
+        html += '<i class="wx-flake" style="--x:' + x + '%;--s:' + s + 'px;--d:' + d + 's;--dl:' + dl + 's;--o:' + o + '"></i>';
+      }
+      html += '</div>';
+    } else if (id === 'wind') {
+      html += '<div class="wx-wash"></div>';
+      for (i = 1; i <= 3; i++) {
+        html += '<div class="wx-gust wx-anim-only g' + i + '"><svg viewBox="0 0 400 90" aria-hidden="true"><path d="M2 24 C 76 2, 132 48, 206 24 S 334 6, 398 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/><path d="M34 60 C 106 38, 172 80, 250 57 S 350 40, 396 56" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" opacity=".7"/></svg></div>';
+      }
+      html += '<div class="wx-leaves wx-anim-only">';
+      for (i = 0; i < 5; i++) {
+        y = (20 + rnd() * 58).toFixed(1); d = (9 + rnd() * 7).toFixed(1); dl = (-rnd() * 12).toFixed(1);
+        html += '<i class="wx-leaf ' + ['a', 'b', 'c'][i % 3] + '" style="--y:' + y + '%;--d:' + d + 's;--dl:' + dl + 's"></i>';
+      }
+      html += '</div>';
+    } else if (id === 'haze') {
+      html += '<div class="wx-wash"></div><div class="wx-haze-sun"></div><div class="wx-fog"><i></i><i></i><i></i></div><div class="wx-dust">';
+      for (i = 0; i < 9; i++) {
+        x = (rnd() * 100).toFixed(1); y = (32 + rnd() * 62).toFixed(1); s = (2 + rnd() * 3.4).toFixed(1);
+        d = (6 + rnd() * 6).toFixed(1); dl = (-rnd() * 10).toFixed(1);
+        html += '<i style="--x:' + x + '%;--y:' + y + '%;--s:' + s + 'px;--d:' + d + 's;--dl:' + dl + 's"></i>';
+      }
+      html += '</div>';
+    } else if (id === 'rainbow') {
+      cols = ['#F2A0A0', '#F5BE93', '#F6DFA2', '#A9DCBF', '#9BCFEC', '#B7ADE8'];
+      paths = '';
+      for (i = 0; i < 6; i++) {
+        r = 154 - i * 13;
+        paths += '<path d="M' + (160 - r) + ' 178 A' + r + ' ' + r + ' 0 0 1 ' + (160 + r) + ' 178" fill="none" stroke="' + cols[i] + '" stroke-width="7" stroke-linecap="round" opacity="' + (0.62 - i * 0.03).toFixed(2) + '"/>';
+      }
+      html += '<div class="wx-wash"></div><div class="wx-rainbow"><svg viewBox="0 0 320 184" aria-hidden="true">' + paths + '</svg></div><div class="wx-glints">';
+      for (i = 0; i < 12; i++) {
+        x = (6 + rnd() * 88).toFixed(1); y = (8 + rnd() * 76).toFixed(1); s = (3 + rnd() * 5).toFixed(1);
+        d = (2.4 + rnd() * 3.5).toFixed(1); dl = (-rnd() * 5).toFixed(1);
+        html += '<i class="wx-glint" style="--x:' + x + '%;--y:' + y + '%;--s:' + s + 'px;--d:' + d + 's;--dl:' + dl + 's"></i>';
+      }
+      html += '</div>';
+    } else if (id === 'meteor') {
+      html += '<div class="wx-wash"></div><div class="wx-stars">';
+      for (i = 0; i < 26; i++) {
+        x = (2 + rnd() * 96).toFixed(1); y = (4 + rnd() * 62).toFixed(1); s = (1.4 + rnd() * 2.6).toFixed(1);
+        d = (2 + rnd() * 3.2).toFixed(1); dl = (-rnd() * 5).toFixed(1); o = (0.45 + rnd() * 0.5).toFixed(2);
+        html += '<i class="wx-star" style="--x:' + x + '%;--y:' + y + '%;--s:' + s + 'px;--d:' + d + 's;--dl:' + dl + 's;--o:' + o + '"></i>';
+      }
+      html += '</div><div class="wx-moon"></div><div class="wx-shoot wx-anim-only s1"></div><div class="wx-shoot wx-anim-only s2"></div><div class="wx-shoot wx-anim-only s3"></div>';
+    }
+    return html + '</div>';
+  }
+  function updateWxSummary() {
+    var sub = document.getElementById('wxFxSub');
+    if (!sub) return;
+    if (!wxState.on) { sub.textContent = '已关闭，只留原来的纸面'; return; }
+    sub.textContent = (WX_LEVEL_NAMES[wxState.level] || '中') + ' · 动效' + (wxState.anim ? '开' : '关') + ' · 照片调色' + (wxState.photo ? '开' : '关');
+  }
+  function syncWxControls() {
+    var toggles = [['wxOnToggle', 'on'], ['wxAnimToggle', 'anim'], ['wxPhotoToggle', 'photo']];
+    for (var i = 0; i < toggles.length; i++) {
+      var el = document.getElementById(toggles[i][0]);
+      if (!el) continue;
+      var v = !!wxState[toggles[i][1]];
+      el.classList.toggle('on', v);
+      el.setAttribute('aria-checked', v ? 'true' : 'false');
+    }
+    var seg = document.querySelectorAll('#wxLevelSeg [data-wxl]');
+    for (var j = 0; j < seg.length; j++) {
+      var on = +seg[j].getAttribute('data-wxl') === wxState.level;
+      seg[j].classList.toggle('on', on);
+      seg[j].setAttribute('aria-pressed', on ? 'true' : 'false');
+    }
+  }
+  function applyWeatherFx() {
+    if (!wxState) return;
+    var card = document.getElementById('diaryCard');
+    var box = document.getElementById('diaryWx');
+    if (!card || !box) return;
+    var rec = diary[sel];
+    var w = rec && getWeather(rec.weather);
+    var wid = w ? w.id : '';
+    var lv = Math.max(0, Math.min(2, Math.round(+wxState.level || 0)));
+    var on = !!(wxState.on && wid);
+    card.setAttribute('data-wx-level', WX_LEVEL_KEYS[lv]);
+    if (wid) card.setAttribute('data-wx', wid); else card.removeAttribute('data-wx');
+    card.classList.toggle('wx-on', on);
+    card.classList.toggle('wx-anim', !!(on && wxState.anim && !prefersReducedMotion()));
+    card.classList.toggle('wx-photo', !!wxState.photo);
+    if (on) {
+      if (wxSceneId !== wid || !box.firstChild) {
+        box.innerHTML = wxSceneHTML(wid);
+        wxSceneId = wid;
+      }
+    } else if (wxSceneId || box.firstChild) {
+      box.innerHTML = '';
+      wxSceneId = '';
+    }
+    syncWxControls();
+    updateWxSummary();
+  }
+  function setWxSetting(key, val) {
+    if (key === 'level') {
+      val = +val;
+      if (isNaN(val) || val < 0 || val > 2) return;
+      wxState.level = Math.round(val);
+    } else if (key === 'on' || key === 'anim' || key === 'photo') {
+      wxState[key] = !!val;
+    } else return;
+    saveWxState();
+    applyWeatherFx();
+  }
+  function openWxSheet() {
+    if (moodPick.open) return;
+    syncWxControls();
+    updateWxSummary();
+    var layer = document.getElementById('wxLayer');
+    if (!layer) return;
+    layer.classList.remove('open');
+    void layer.offsetWidth;
+    layer.setAttribute('aria-hidden', 'false');
+    layer.classList.add('open');
+  }
+  function closeWxSheet() {
+    var layer = document.getElementById('wxLayer');
+    if (!layer || !layer.classList.contains('open')) return;
+    layer.classList.remove('open');
+    layer.setAttribute('aria-hidden', 'true');
+  }
+  (function bindWxUI() {
+    var btn = document.getElementById('btnWx');
+    if (btn) btn.addEventListener('click', openWxSheet);
+    var layer = document.getElementById('wxLayer');
+    if (layer) layer.addEventListener('click', function (e) { if (e.target === layer) closeWxSheet(); });
+    var closeBtn = document.getElementById('wxClose');
+    if (closeBtn) closeBtn.addEventListener('click', closeWxSheet);
+    var done = document.getElementById('wxDone');
+    if (done) done.addEventListener('click', closeWxSheet);
+    var toggles = [['wxOnToggle', 'on'], ['wxAnimToggle', 'anim'], ['wxPhotoToggle', 'photo']];
+    toggles.forEach(function (it) {
+      var el = document.getElementById(it[0]);
+      if (el) el.addEventListener('click', function () { setWxSetting(it[1], !wxState[it[1]]); });
+    });
+    var seg = document.getElementById('wxLevelSeg');
+    if (seg) seg.addEventListener('click', function (e) {
+      var b = e.target.closest ? e.target.closest('[data-wxl]') : null;
+      if (b) setWxSetting('level', b.getAttribute('data-wxl'));
+    });
+    var link = document.getElementById('weatherFxLink');
+    if (link) link.addEventListener('click', function () { closeWeatherSheet(); openWxSheet(); });
   })();
 
   (function buildMoodDial() {
@@ -6623,6 +7156,8 @@
     if (e.key !== 'Escape') return;
     var iv = document.getElementById('imgViewer');
     if (iv && iv.classList.contains('open')) { closeImageViewer(); return; }
+    var wxL = document.getElementById('wxLayer');
+    if (wxL && wxL.classList.contains('open')) { e.preventDefault(); closeWxSheet(); return; }
     var wl = document.getElementById('weatherLayer');
     if (wl && wl.classList.contains('open')) { e.preventDefault(); closeWeatherSheet(); return; }
     var wallL = document.getElementById('wallLayer');
