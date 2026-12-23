@@ -117,7 +117,8 @@
     .day .num { width: 38px; height: 38px; font-size: 15.5px; }
     #view-diary > *:not(.brand-row),
     #view-data > *:not(.brand-row) { max-width: 720px; margin-left: auto; margin-right: auto; }
-    #diaryText { min-height: 50vh; }
+    .diary-flow { min-height: 50vh; }
+    .diary-editor { min-height: calc(50vh - 28px); }
     .brand-row { padding-top: 22px; }
   }
 
@@ -159,6 +160,12 @@
   .pill-btn.quick-open.holding { background: var(--accent-soft); border-color: var(--accent); color: var(--accent-deep); }
   .pill-btn.quick-open.listening { background: var(--accent); border-color: var(--accent); color: #FFF9F4; animation: micPulse 1.1s ease-in-out infinite; }
   .pill-btn:active { background: var(--accent-soft); color: var(--accent-deep); }
+  .brand-search {
+    margin-left: 2px; width: 32px; height: 32px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center;
+    color: var(--ink2); transition: background 0.15s, color 0.15s;
+  }
+  .brand-search svg { width: 19px; height: 19px; display: block; }
+  .brand-search:active { background: var(--line2); color: var(--ink); }
 
   .month-row { display: flex; align-items: center; justify-content: space-between; padding: 2px 0 6px; }
   .month-title { margin: 0; font-family: var(--serif); font-size: 22px; font-weight: 600; letter-spacing: 0.5px; }
@@ -302,12 +309,42 @@
     display: flex; flex-direction: column; overflow: hidden;
     box-shadow: 0 6px 20px rgba(80, 55, 30, 0.05);
   }
-  #diaryText {
-    width: 100%; min-height: 46vh; resize: none; border: 0; outline: none; background: transparent;
-    padding: 20px 20px 10px; font-family: var(--serif); font-size: 16.5px; line-height: 1.95;
-    letter-spacing: 0.2px; color: var(--ink);
+  .diary-flow { position: relative; display: block; padding: 18px 20px 10px; min-height: 46vh; }
+  .diary-wrap { display: contents; }
+  .diary-float { float: left; margin: 0; padding: 0; border: 0; pointer-events: none; }
+  .diary-editor {
+    min-height: calc(46vh - 28px); outline: none; white-space: pre-wrap; word-break: break-word; overflow-wrap: anywhere;
+    font-family: var(--serif); font-size: 16.5px; line-height: 1.95;
+    letter-spacing: 0.2px; color: var(--ink); -webkit-user-select: text; user-select: text;
   }
-  #diaryText::placeholder { color: #BDB1A2; }
+  .diary-editor:empty::before { content: attr(data-placeholder); color: #BDB1A2; pointer-events: none; }
+  .diary-imgs { position: absolute; left: 0; top: 0; right: 0; bottom: 0; z-index: 2; pointer-events: none; }
+  .diary-img {
+    position: absolute; border-radius: 14px; overflow: hidden; pointer-events: auto; touch-action: none;
+    background: #EFE7DB; box-shadow: 0 3px 12px rgba(60, 40, 20, 0.16);
+    -webkit-user-select: none; user-select: none; cursor: grab;
+  }
+  .diary-img.dragging { box-shadow: 0 8px 22px rgba(60, 40, 20, 0.26); z-index: 3; cursor: grabbing; }
+  .diary-img img { width: 100%; height: 100%; object-fit: cover; display: block; pointer-events: none; -webkit-user-drag: none; user-select: none; }
+  .diary-img-x {
+    position: absolute; right: 4px; top: 4px; width: 22px; height: 22px; padding: 0; border: 0; border-radius: 50%;
+    background: rgba(43, 37, 32, 0.62); color: #fff; display: flex; align-items: center; justify-content: center;
+  }
+  .diary-img-x svg { width: 11px; height: 11px; }
+  .diary-img-resize {
+    position: absolute; right: 0; bottom: 0; width: 28px; height: 28px; display: flex; align-items: flex-end; justify-content: flex-end;
+    padding: 4px; color: rgba(255, 255, 255, 0.95); touch-action: none; cursor: nwse-resize;
+  }
+  .diary-img-resize i {
+    display: block; width: 11px; height: 11px; border-right: 2.2px solid currentColor; border-bottom: 2.2px solid currentColor;
+    border-radius: 0 0 3px 0; filter: drop-shadow(0 1px 1px rgba(0, 0, 0, 0.45));
+  }
+  @media (pointer: coarse) {
+    .diary-img-x { width: 26px; height: 26px; right: 5px; top: 5px; }
+    .diary-img-x svg { width: 12px; height: 12px; }
+    .diary-img-resize { width: 36px; height: 36px; padding: 5px; }
+    .diary-img-resize i { width: 13px; height: 13px; }
+  }
   .diary-foot {
     display: flex; justify-content: space-between; align-items: center; gap: 10px;
     padding: 10px 18px 13px; border-top: 1px solid var(--line2);
@@ -784,6 +821,33 @@
   }
   .sheet-cancel:active { background: #F6EFE5; }
 
+  /* 查找日记 */
+  .search-bar {
+    display: flex; align-items: center; gap: 8px; margin-top: 12px; padding: 0 10px 0 12px; height: 44px;
+    background: #FFFDF9; border: 1px solid var(--line2); border-radius: 14px;
+  }
+  .search-bar:focus-within { border-color: var(--accent); }
+  .search-bar > svg { flex: none; width: 18px; height: 18px; color: var(--ink3); }
+  .search-bar input {
+    flex: 1; min-width: 0; height: 100%; border: 0; outline: none; background: transparent;
+    font-family: inherit; font-size: 15px; color: var(--ink);
+  }
+  .search-bar input::placeholder { color: var(--ink3); font-size: 13px; }
+  .search-clear { flex: none; width: 28px; height: 28px; border-radius: 50%; display: none; align-items: center; justify-content: center; color: var(--ink3); }
+  .search-clear.show { display: flex; }
+  .search-clear:active { background: var(--line2); }
+  .search-meta { margin: 10px 2px 6px; min-height: 16px; font-size: 12px; color: var(--ink3); }
+  .search-list { display: flex; flex-direction: column; gap: 8px; padding-bottom: 2px; }
+  .search-row {
+    display: block; width: 100%; text-align: left; padding: 11px 13px; border-radius: 14px;
+    background: #FFFDF9; border: 1px solid var(--line2); transition: background 0.15s;
+  }
+  .search-row:active { background: #F8F1E7; }
+  .search-row b { display: block; font-family: var(--serif); font-size: 14.5px; font-weight: 600; letter-spacing: 0.3px; color: var(--ink); }
+  .search-row em { display: block; margin-top: 3px; font-style: normal; font-size: 12.5px; line-height: 1.65; color: var(--ink2); overflow-wrap: anywhere; }
+  .search-row em mark { background: #FBE3B8; color: #5A3A14; border-radius: 3px; padding: 0 2px; }
+  .search-empty { padding: 26px 0 12px; text-align: center; font-size: 13px; color: var(--ink3); }
+
   /* 天气选择 */
   .weather-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px 2px; padding: 12px 0 2px; }
   .weather-item {
@@ -802,17 +866,6 @@
   /* ---------- 日记附件：图片 / 音频 ---------- */
   .diary-media { padding: 0 18px; display: flex; flex-direction: column; gap: 9px; }
   .diary-media:not(.hidden) { padding-top: 2px; padding-bottom: 10px; }
-  .media-imgs { display: flex; flex-wrap: wrap; gap: 8px; }
-  .media-thumb {
-    position: relative; width: 76px; height: 76px; border-radius: 12px; overflow: hidden; flex: none;
-    background: #F1EAE0; border: 1px solid var(--line2); display: block;
-  }
-  .media-thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
-  .media-x {
-    position: absolute; right: 3px; top: 3px; width: 21px; height: 21px; border-radius: 50%;
-    background: rgba(43, 37, 32, 0.62); color: #fff; display: flex; align-items: center; justify-content: center;
-  }
-  .media-x svg { width: 11px; height: 11px; }
   .media-audios { display: flex; flex-direction: column; gap: 6px; }
   .audio-pill {
     display: flex; align-items: center; gap: 8px; padding: 5px 7px 5px 5px;
@@ -890,14 +943,14 @@
   .diary-card.has-wall .diary-foot { border-top-color: rgba(233, 224, 211, 0.6); }
   /* 自定义照片壁纸：不给整张图盖白纱（保留原图颜色、不模糊背景），只在文字区垫一层轻薄纸色 */
   .diary-card.wall-photo .wall-layer::after { content: none; }
-  .diary-card.wall-photo #diaryText {
-    width: auto; margin: 8px 12px 0; padding: 15px 14px 10px;
+  .diary-card.wall-photo .diary-flow {
+    margin: 8px 12px 0; padding: 15px 14px 10px;
     background: rgba(253, 250, 245, 0.5);
     border-radius: 16px;
     box-shadow: 0 2px 12px rgba(60, 40, 20, 0.05);
     text-shadow: 0 1px 0 rgba(255, 252, 247, 0.75), 0 0 12px rgba(255, 250, 243, 0.55);
   }
-  .diary-card.wall-photo #diaryText::placeholder { color: #96897C; }
+  .diary-card.wall-photo .diary-editor:empty::before { color: #96897C; }
   .diary-card.wall-photo .diary-foot {
     margin: 10px 12px 11px; padding: 9px 13px; border-top-color: transparent;
     background: rgba(253, 250, 245, 0.58); border-radius: 12px;
@@ -915,10 +968,20 @@
   .switch::after { content: ""; position: absolute; top: 3px; left: 3px; width: 21px; height: 21px; border-radius: 50%; background: #fff; box-shadow: 0 1px 3px rgba(60, 40, 20, 0.25); transition: transform 0.18s; }
   .switch.on { background: var(--accent); }
   .switch.on::after { transform: translateX(19px); }
-  .wall-intervals { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 8px; padding: 0 2px; }
-  .wall-int { padding: 6px 12px; border-radius: 999px; border: 1px solid var(--line); background: #FFFDF9; font-size: 12px; color: var(--ink2); transition: background 0.15s, color 0.15s, border-color 0.15s; }
-  .wall-int.on { background: var(--accent-soft); border-color: var(--accent); color: var(--accent-deep); font-weight: 600; }
-  .wall-ints-off { opacity: 0.5; }
+  .wall-when { display: flex; gap: 8px; margin-top: 10px; padding: 0 2px; }
+  .wall-when.disabled { opacity: 0.45; }
+  .wall-when-btn {
+    flex: 1; height: 34px; border-radius: 999px; border: 1px solid var(--line); background: #FFFDF9;
+    font-size: 12.5px; color: var(--ink2); letter-spacing: 0.3px; transition: background 0.15s, color 0.15s, border-color 0.15s;
+  }
+  .wall-when-btn.on { background: var(--accent-soft); border-color: var(--accent); color: var(--accent-deep); font-weight: 600; }
+  .wall-when-btn:disabled { color: var(--ink3); }
+  .wall-interval-row { display: flex; align-items: center; gap: 10px; margin-top: 8px; padding: 2px 4px 0; }
+  .wall-interval-row.off { opacity: 0.42; }
+  .wall-int-label { flex: none; font-size: 12.5px; color: var(--ink2); }
+  .wall-int-range { flex: 1; min-width: 0; height: 30px; accent-color: var(--accent); }
+  .wall-int-range:disabled { opacity: 0.7; }
+  .wall-int-val { flex: none; min-width: 62px; text-align: right; font-size: 12.5px; font-weight: 600; color: var(--accent-deep); font-variant-numeric: tabular-nums; }
   .wall-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px 8px; margin-top: 12px; }
   .wall-item { position: relative; display: flex; flex-direction: column; gap: 5px; min-width: 0; }
   .wall-thumb {
@@ -1019,23 +1082,9 @@
   .font-opt-sample { flex: 1; min-width: 0; font-size: 15px; color: var(--ink2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .font-check { flex: none; width: 20px; height: 20px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 12px; color: #fff; background: transparent; }
   .font-opt.on .font-check { background: var(--accent); }
-  /* ---------- 一句话说明 ---------- */
+  /* ---------- 弹窗里的单行输入框（重命名录音等） ---------- */
   .diary-top { align-items: flex-start; }
   .diary-top .diary-chips { flex-wrap: wrap; row-gap: 6px; align-content: flex-start; }
-  .diary-top .mood-btn.one-line-btn { flex: none; padding: 0 11px 0 4px; }
-  .one-line-btn .ol-ic { width: 26px; height: 26px; flex: none; display: flex; align-items: center; justify-content: center; border-radius: 50%; background: var(--line2); color: var(--ink3); }
-  .one-line-btn .ol-ic svg { width: 15px; height: 15px; display: block; }
-  .one-line-btn .ol-label { white-space: nowrap; }
-  .diary-oneline-show {
-    display: block; width: auto; margin: 10px 16px 0; padding: 8px 12px; text-align: left;
-    font-family: var(--serif); font-size: 14.5px; line-height: 1.6; color: var(--ink2);
-    background: rgba(251, 242, 226, 0.72); border-left: 3px solid var(--accent); border-radius: 4px 10px 10px 4px;
-    overflow-wrap: anywhere; white-space: normal; word-break: break-word;
-  }
-  .diary-oneline-show:active { background: var(--accent-soft); }
-  .diary-card.wall-photo .diary-oneline-show { background: rgba(253, 250, 245, 0.64); }
-  .one-line-btn.set { background: #FBF2E2; border-color: #E6D2B5; color: var(--ink); }
-  .one-line-btn.set .ol-ic { background: rgba(192, 83, 58, 0.16); color: var(--accent-deep); }
   .one-line-input {
     width: 100%; margin-top: 10px; padding: 11px 13px; border-radius: 12px; border: 1px solid var(--line);
     background: #FFFDF9; font-size: 15px; outline: none; color: var(--ink);
@@ -1096,7 +1145,9 @@
     <!-- ============ 日记 ============ -->
     <section class="view" id="view-diary">
       <div class="brand-row">
-        <div class="brand">日记</div>
+        <div class="brand">日记<button class="brand-search" id="diarySearchBtn" type="button" aria-label="查找日记" title="查找日记">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.2" fill="none" stroke="currentColor" stroke-width="1.9"/><path d="m15.8 15.8 4.2 4.2" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/></svg>
+        </button></div>
         <div class="brand-actions">
           <button class="pill-btn" id="diaryExportPdf" type="button">导出 PDF</button>
           <button class="pill-btn" id="diaryExport" type="button">导出这一天</button>
@@ -1128,18 +1179,17 @@
               <span class="weather-btn-face no-weather" id="diaryWeatherFace"></span>
               <span id="diaryWeatherLabel">天气</span>
             </button>
-            <button class="mood-btn one-line-btn" id="diaryOneLine" type="button" aria-label="写一句话说明今天">
-              <span class="ol-ic" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M10 7.2H6.6c-1 0-1.8.8-1.8 1.8v2.7c0 1 .8 1.8 1.8 1.8h1.7c0 1.9-1 3.1-2.6 3.7M19.2 7.2h-3.4c-1 0-1.8.8-1.8 1.8v2.7c0 1 .8 1.8 1.8 1.8h1.7c0 1.9-1 3.1-2.6 3.7" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
-              <span class="ol-label" id="diaryOneLineLabel">一句话</span>
-            </button>
           </div>
           <button class="wall-btn" id="diaryWallBtn" type="button" aria-haspopup="dialog" aria-label="设置日记背景壁纸">
             <svg class="ic" viewBox="0 0 24 24"><rect x="4" y="5.5" width="16" height="13" rx="3" fill="none" stroke="currentColor" stroke-width="1.7"/><circle cx="9" cy="10.2" r="1.4" fill="currentColor"/><path d="m5.5 17 4.4-4.2 3.1 2.8 2.6-2.3 3 3" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>
             <span>背景</span>
           </button>
         </div>
-        <button class="diary-oneline-show hidden" id="diaryOneLineShow" type="button" aria-label="修改一句话说明"></button>
-        <textarea id="diaryText" placeholder="今天有什么好事呢…" spellcheck="false" autocapitalize="off" autocomplete="off"></textarea>
+        <div class="diary-flow" id="diaryFlow">
+          <div class="diary-wrap" id="diaryWrap" aria-hidden="true"></div>
+          <div id="diaryText" class="diary-editor" contenteditable="plaintext-only" role="textbox" aria-multiline="true" aria-label="日记正文" data-placeholder="今天有什么好事呢…" spellcheck="false" autocapitalize="off" autocomplete="off"></div>
+          <div class="diary-imgs" id="diaryImgs"></div>
+        </div>
         <div class="diary-media hidden" id="diaryMedia"></div>
         <div class="diary-tools" id="diaryTools">
           <button class="media-add" id="addDiaryImg" type="button" aria-label="添加图片">
@@ -1351,7 +1401,7 @@
             </div>
             <p class="mine-pane-note">数据只存本机，没有账号和服务器；只有「检查更新」和天气「自动获取」会联网。</p>
             <p class="mine-pane-note">换设备前先导出 txt；图片、音频、壁纸不随 txt 导出。</p>
-            <p class="ver">日迹 · v0.1.31 · 本机版</p>
+            <p class="ver">日迹 · v0.1.32 · 本机版</p>
           </div>
         </div>
       </div>
@@ -1449,6 +1499,28 @@
     </div>
   </section>
 
+  <!-- 查找日记 -->
+  <section class="sheet-layer" id="searchLayer" aria-hidden="true">
+    <div class="sheet-panel" role="dialog" aria-modal="true" aria-labelledby="searchTitle">
+      <div class="sheet-head">
+        <span class="sheet-side left"></span>
+        <h2 class="sheet-title" id="searchTitle">查找日记</h2>
+        <button class="sheet-close" id="searchClose" type="button" aria-label="关闭查找">
+          <svg viewBox="0 0 24 24"><path d="M6.5 6.5l11 11M17.5 6.5l-11 11" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+        </button>
+      </div>
+      <div class="search-bar">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.2" fill="none" stroke="currentColor" stroke-width="1.9"/><path d="m15.8 15.8 4.2 4.2" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/></svg>
+        <input id="diarySearchInput" type="text" inputmode="search" enterkeyhint="search" placeholder="输入关键词：正文、心情、天气、录音名" autocomplete="off" spellcheck="false">
+        <button class="search-clear" id="diarySearchClear" type="button" aria-label="清空关键词">
+          <svg viewBox="0 0 24 24" width="14" height="14"><path d="M6.5 6.5l11 11M17.5 6.5l-11 11" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+        </button>
+      </div>
+      <div class="search-meta" id="diarySearchMeta"></div>
+      <div class="search-list" id="diarySearchList"></div>
+    </div>
+  </section>
+
   <!-- 日记背景 -->
   <section class="sheet-layer" id="wallLayer" aria-hidden="true">
     <div class="sheet-panel" role="dialog" aria-modal="true" aria-labelledby="wallTitle">
@@ -1460,12 +1532,20 @@
         </button>
       </div>
       <div class="wall-sub">
-        <div class="wall-sub-l"><b>自动轮播</b><small>打开后可多选壁纸，按间隔切换</small></div>
+        <div class="wall-sub-l"><b>自动轮播</b><small>打开后可多选壁纸，按时机切换</small></div>
         <button class="switch" id="wallRotate" type="button" role="switch" aria-checked="false" aria-label="自动轮播"></button>
       </div>
-      <div class="wall-intervals" id="wallIntervals"></div>
+      <div class="wall-when" id="wallWhen" role="group" aria-label="换壁纸的时机">
+        <button class="wall-when-btn" type="button" data-wmode="open">每次打开</button>
+        <button class="wall-when-btn" type="button" data-wmode="interval">按间隔</button>
+      </div>
+      <div class="wall-interval-row" id="wallIntervalRow">
+        <span class="wall-int-label">间隔</span>
+        <input type="range" class="wall-int-range" id="wallIntervalRange" min="5" max="1200" step="5" value="10" aria-label="壁纸切换间隔（5 秒到 20 分钟）">
+        <b class="wall-int-val" id="wallIntervalVal">10 秒</b>
+      </div>
       <div class="wall-grid" id="wallGrid"></div>
-      <p class="wall-tip">点一张就换上；打开「自动轮播」后可多选几张切换。只存本机，不随 txt 导出。</p>
+      <p class="wall-tip">点一张就换上；打开「自动轮播」后可多选几张。只存本机，不随 txt 导出。</p>
       <button class="sheet-cancel" id="wallDone" type="button">完成</button>
     </div>
   </section>
@@ -1535,6 +1615,23 @@
   }
   var notes = readStore(LS_NOTES);   // { 'YYYY-MM-DD': [{id,text,time,done,createdAt}] }
   var diary = readStore(LS_DIARY);   // { 'YYYY-MM-DD': {text, updatedAt} }
+  // 旧版「一句话说明」已移除：把以前记下的一句话并入日记正文开头，再删掉旧字段
+  (function foldLegacyOneline() {
+    var changed = false;
+    for (var k in diary) {
+      if (!Object.prototype.hasOwnProperty.call(diary, k)) continue;
+      var r = diary[k];
+      if (!r || typeof r.oneline !== 'string') continue;
+      var ol = r.oneline.replace(/\s+/g, ' ').trim();
+      if (ol) {
+        var t = typeof r.text === 'string' ? r.text : '';
+        r.text = t.trim() ? (ol + '\n' + t) : ol;
+      }
+      delete r.oneline;
+      changed = true;
+    }
+    if (changed) { try { localStorage.setItem(LS_DIARY, JSON.stringify(diary)); } catch (e) {} }
+  })();
 
   function persistNotes() {
     try {
@@ -3064,9 +3161,25 @@
       sub: d.getFullYear() + '年'
     };
   }
+  /** 日记编辑区（contenteditable）读文字：统一换行并去掉浏览器末尾自带的多余换行 */
+  function getDiaryEditorText() {
+    var ed = el.diaryText;
+    if (!ed) return '';
+    var t = '';
+    try { t = ed.innerText; } catch (e) { t = ''; }
+    if (t == null || t === '') t = ed.textContent || '';
+    t = String(t).replace(/\r\n?/g, '\n');
+    t = t.replace(/\n+$/, '');
+    return t;
+  }
+  function setDiaryEditorText(text) {
+    var ed = el.diaryText;
+    if (!ed) return;
+    ed.textContent = text || '';
+  }
 
   function updateDiaryMeta(finished) {
-    var text = el.diaryText.value;
+    var text = getDiaryEditorText();
     var count = text.replace(/\s/g, '').length;
     el.diaryCount.textContent = count + ' 字';
     var rec = diary[sel];
@@ -3091,13 +3204,12 @@
     el.diarySub.textContent = head.sub;
     $('#diaryToday').classList.toggle('hidden', key === todayKey);
     var rec = diary[key];
-    el.diaryText.value = rec ? rec.text : '';
-    diaryDirty = false;
-    el.diaryText.scrollTop = 0;
     if (isRecording()) cancelRec();
     stopAudio();
+    setDiaryEditorText(rec ? rec.text : '');
+    diaryDirty = false;
+    if (el.content) el.content.scrollTop = 0;
     updateDiaryMoodUI();
-    updateDiaryOneLineUI();
     updateDiaryMeta();
     renderDiaryMedia();
     syncWallDisplay(false);
@@ -3105,7 +3217,7 @@
 
   function saveDiaryNow() {
     diaryTimer = null;
-    var text = el.diaryText.value;
+    var text = getDiaryEditorText();
     var prev = diary[sel];
     var rec = {};
     if (prev) for (var k in prev) if (Object.prototype.hasOwnProperty.call(prev, k)) rec[k] = prev[k];
@@ -3130,8 +3242,19 @@
   el.diaryText.addEventListener('input', function () {
     diaryDirty = true;
     updateDiaryMeta();
+    if (typeof layoutDiaryImageWrap === 'function') layoutDiaryImageWrap();
+    if (typeof updateWallFit === 'function') updateWallFit();
     if (diaryTimer) clearTimeout(diaryTimer);
     diaryTimer = setTimeout(saveDiaryNow, 500);
+  });
+  // 粘贴只收纯文本（防止外部富文本样式带进日记）
+  el.diaryText.addEventListener('paste', function (e) {
+    try {
+      var cd = e.clipboardData || window.clipboardData;
+      var txt = cd ? cd.getData('text/plain') : '';
+      if (e.preventDefault) e.preventDefault();
+      if (txt && document.execCommand) document.execCommand('insertText', false, txt);
+    } catch (err) {}
   });
   el.diaryText.addEventListener('focus', function () { updateDiaryMeta(); });
   el.diaryText.addEventListener('blur', function () { flushDiary(); updateDiaryMeta(true); });
@@ -3139,7 +3262,7 @@
   document.addEventListener('visibilitychange', function () { if (document.hidden) flushDiary(); });
   // 兜底：个别内置浏览器点别处时不一定派发 blur，等焦点落定后再刷新一次“已保存”
   document.addEventListener('pointerdown', function (e) {
-    if (el.diaryText && e.target !== el.diaryText) {
+    if (el.diaryText && !el.diaryText.contains(e.target)) {
       setTimeout(function () { flushDiary(); updateDiaryMeta(); }, 0);
     }
   }, true);
@@ -3170,9 +3293,9 @@
     var tracking = false, pid = null, sx = 0, sy = 0, swiping = false;
     function skipTarget(target, pointerType) {
       if (!target || !target.closest) return false;
-      if (target.closest('button, a, input, select, .audio-pill, .media-thumb')) return true;
+      if (target.closest('button, a, input, select, .audio-pill, .diary-img')) return true;
       // 电脑上用鼠标在正文里拖是选字，不当成翻页；手机触摸可以滑
-      if (pointerType === 'mouse' && target.closest('textarea, [contenteditable="true"]')) return true;
+      if (pointerType === 'mouse' && target.closest('textarea, [contenteditable]')) return true;
       return false;
     }
     view.addEventListener('pointerdown', function (e) {
@@ -3254,54 +3377,272 @@
     });
     updateAudioBtns();
   }
-  function renderDiaryMedia() {
-    var box = document.getElementById('diaryMedia');
-    if (!box) return;
+  var DIARY_IMG_MIN = 48;
+  function diaryFlowGeom() {
+    var flow = document.getElementById('diaryFlow');
+    if (!flow || !flow.clientWidth) return null;
+    var cs = getComputedStyle(flow);
+    var padL = parseFloat(cs.paddingLeft) || 0, padT = parseFloat(cs.paddingTop) || 0, padR = parseFloat(cs.paddingRight) || 0;
+    var w = flow.clientWidth - padL - padR;
+    return { flow: flow, w: Math.max(120, Math.round(w)), padL: padL, padT: padT };
+  }
+  function diaryImageList() {
     var rec = diary[sel];
-    var list = (rec && rec.media) ? rec.media : [];
-    var imgs = [], audios = [];
-    for (var i = 0; i < list.length; i++) {
-      var m = list[i];
-      if (!m || !m.id || !mediaData[m.id]) continue;
-      if (m.type === 'image') imgs.push(m);
-      else if (m.type === 'audio') audios.push(m);
+    var out = [];
+    if (rec && rec.media) {
+      for (var i = 0; i < rec.media.length; i++) {
+        var m = rec.media[i];
+        if (m && m.type === 'image' && m.id && mediaData[m.id]) out.push(m);
+      }
     }
-    if (!imgs.length && !audios.length) {
-      box.innerHTML = '';
-      box.classList.add('hidden');
-      if (typeof updateWallFit === 'function') updateWallFit();
-      return;
+    return out;
+  }
+  function findDiaryImageMeta(id) {
+    var rec = diary[sel];
+    if (!rec || !rec.media) return null;
+    for (var i = 0; i < rec.media.length; i++) {
+      if (rec.media[i] && rec.media[i].id === id) return rec.media[i];
+    }
+    return null;
+  }
+  /** 旧版图片没有位置/尺寸，给个合理的默认值；并保证图片不超出编辑区宽度 */
+  function ensureDiaryImageRects(m, W) {
+    var changed = false;
+    if (!(m.w > 0) || !(m.h > 0)) {
+      var dw = Math.min(150, Math.round(W * 0.45));
+      m.w = dw; m.h = Math.round(dw * 0.72); changed = true;
+    }
+    if (m.w > W) { var k = W / m.w; m.w = W; m.h = Math.max(DIARY_IMG_MIN, Math.round(m.h * k)); changed = true; }
+    if (m.h > 1600) { m.h = 1600; changed = true; }
+    if (typeof m.x !== 'number' || isNaN(m.x) || m.x < 0) { m.x = Math.max(0, W - m.w - 8); changed = true; }
+    if (m.x + m.w > W) { m.x = Math.max(0, W - m.w); changed = true; }
+    if (typeof m.y !== 'number' || isNaN(m.y) || m.y < 0) { m.y = 10; changed = true; }
+    if (changed) m.fw = W;
+    return changed;
+  }
+  /** 新加的图片：默认靠右往下排，避开已有图片 */
+  function diaryDefaultImagePos(m, W, existing) {
+    var x = Math.max(0, W - m.w - 8);
+    var y = 10, guard = 0;
+    while (guard++ < 80) {
+      var hit = false;
+      for (var i = 0; i < existing.length; i++) {
+        var o = existing[i];
+        if (!o || !(o.w > 0) || !(o.h > 0)) continue;
+        var ox = typeof o.x === 'number' ? o.x : Math.max(0, W - o.w - 8);
+        var oy = typeof o.y === 'number' ? o.y : 10;
+        var overlapX = x < ox + o.w + 6 && x + m.w + 6 > ox;
+        var overlapY = y < oy + o.h + 8 && y + m.h + 8 > oy;
+        if (overlapX && overlapY) { y = Math.round(oy + o.h + 10); hit = true; break; }
+      }
+      if (!hit) break;
+    }
+    return { x: x, y: y };
+  }
+  /** 选一条从顶部贯穿到底的分界线 S：图片被分到左半（文字绕到右边）或右半（文字绕到左边），尽量不切开图片 */
+  function diarySplitForRects(rects, W) {
+    var lo = Math.round(W * 0.22), hi = Math.round(W * 0.78), target = W / 2;
+    var best = -1, bestD = 1e9;
+    for (var x = lo; x <= hi; x += 2) {
+      var blocked = false;
+      for (var i = 0; i < rects.length; i++) {
+        var r = rects[i];
+        if (x > r.x - 2 && x < r.x + r.w + 2) { blocked = true; break; }
+      }
+      if (blocked) continue;
+      var d = Math.abs(x - target);
+      if (d < bestD) { bestD = d; best = x; }
+    }
+    return best > 0 ? best : Math.round(target);
+  }
+  /** 把图片位置换算成两个不可见的浮动形状：左浮动的形状挡住文字行首，右浮动的形状挡住行尾，于是文字自动绕开图片 */
+  function layoutDiaryImageWrap() {
+    var wrap = document.getElementById('diaryWrap');
+    var g = diaryFlowGeom();
+    if (!wrap || !g) return;
+    var rects = diaryImageList();
+    if (!rects.length) { wrap.innerHTML = ''; return; }
+    var W = g.w;
+    var S = diarySplitForRects(rects, W);
+    var left = [], right = [];
+    for (var i = 0; i < rects.length; i++) {
+      var r = rects[i];
+      var rx = Math.max(0, Math.min(r.x, W - r.w));
+      if (rx + r.w <= S + 0.5) left.push({ x: rx, y: r.y, w: r.w, h: r.h });
+      else if (rx >= S - 0.5) right.push({ x: rx, y: r.y, w: r.w, h: r.h });
+      else {
+        // 横跨中线的图片：左右两半各占一块，这一段文字被整个挤到图片下面
+        left.push({ x: rx, y: r.y, w: Math.max(1, S - rx), h: r.h });
+        right.push({ x: S, y: r.y, w: Math.max(1, rx + r.w - S), h: r.h });
+      }
+    }
+    var bottom = 0;
+    for (var b = 0; b < rects.length; b++) bottom = Math.max(bottom, rects[b].y + rects[b].h);
+    bottom = Math.round(bottom + 28);
+    function pathOf(arr, offX) {
+      var segs = [];
+      for (var k = 0; k < arr.length; k++) {
+        var q = arr[k];
+        var x1 = Math.round(q.x - offX), x2 = Math.round(q.x + q.w - offX);
+        var y1 = Math.round(q.y), y2 = Math.round(q.y + q.h);
+        if (x2 <= x1) x2 = x1 + 1;
+        segs.push('M ' + x1 + ' ' + y1 + ' H ' + x2 + ' V ' + y2 + ' H ' + x1 + ' Z');
+      }
+      return segs.join(' ');
+    }
+    function floatStyle(side, width, path) {
+      return 'float:' + side + ';width:' + width + 'px;height:' + bottom + 'px;shape-outside:path(\'' + path + '\');shape-margin:8px;';
     }
     var html = '';
-    if (imgs.length) {
-      html += '<div class="media-imgs">' + imgs.map(function (m) {
-        return '<button class="media-thumb" type="button" data-img="' + esc(m.id) + '" aria-label="查看图片">' +
-          '<img src="' + mediaData[m.id] + '" alt="">' +
-          '<span class="media-x" data-del="' + esc(m.id) + '" role="button" aria-label="删除图片">' + IC_X + '</span>' +
-        '</button>';
-      }).join('') + '</div>';
+    if (left.length) html += '<span class="diary-float" style="' + floatStyle('left', S, pathOf(left, 0)) + '"></span>';
+    if (right.length) html += '<span class="diary-float" style="' + floatStyle('right', W - S, pathOf(right, S)) + '"></span>';
+    wrap.innerHTML = html;
+  }
+  function renderDiaryImages() {
+    var layer = document.getElementById('diaryImgs');
+    var g = diaryFlowGeom();
+    if (!layer || !g || !g.flow.clientWidth) return;
+    var list = diaryImageList();
+    var W = g.w, changed = false;
+    for (var i = 0; i < list.length; i++) {
+      if (ensureDiaryImageRects(list[i], W)) changed = true;
     }
-    if (audios.length) {
-      html += '<div class="media-audios">' + audios.map(function (m) {
-        var on = !!(curAudioId === m.id && curAudio && !curAudio.paused && !curAudio.ended);
-        return '<div class="audio-pill">' +
-          '<button class="audio-play" type="button" data-play="' + esc(m.id) + '" aria-label="' + (on ? '暂停' : '播放') + '">' + (on ? IC_PAUSE : IC_PLAY) + '</button>' +
-          (function () {
-            var nm = m.name || '音频';
-            return '<button class="audio-name" type="button" data-rename="' + esc(m.id) + '" title="点名字重命名" aria-label="重命名音频：' + esc(nm) + '">' +
-              '<span class="audio-name-txt">' + esc(nm) + '</span>' +
-              '<svg class="audio-edit" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4.2L19 9.2 14.8 5 4 15.8V20zM12.6 7.2l4.2 4.2" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>' +
-            '</button>';
-          })() +
-          (m.dur ? '<span class="audio-dur">' + fmtDur(m.dur) + '</span>' : '') +
-          '<button class="audio-x" type="button" data-del="' + esc(m.id) + '" aria-label="删除音频">' + IC_X + '</button>' +
-        '</div>';
-      }).join('') + '</div>';
+    var html = '';
+    for (var j = 0; j < list.length; j++) {
+      var m = list[j];
+      html += '<div class="diary-img" data-iid="' + esc(m.id) + '" style="left:' + Math.round(g.padL + m.x) + 'px;top:' + Math.round(g.padT + m.y) + 'px;width:' + Math.round(m.w) + 'px;height:' + Math.round(m.h) + 'px">' +
+        '<img src="' + mediaData[m.id] + '" alt="" draggable="false">' +
+        '<button class="diary-img-x" type="button" data-imgdel="' + esc(m.id) + '" aria-label="删除图片">' + IC_X + '</button>' +
+        '<span class="diary-img-resize" data-imgresize="' + esc(m.id) + '" role="button" aria-label="拖动调整图片大小"><i></i></span>' +
+      '</div>';
     }
-    box.innerHTML = html;
-    box.classList.remove('hidden');
+    layer.innerHTML = html;
+    layoutDiaryImageWrap();
+    if (changed) { try { persistDiary(); } catch (e) {} }
     if (typeof updateWallFit === 'function') updateWallFit();
   }
+  var diaryWrapRaf = 0;
+  function onDiaryImgPointerDown(e) {
+    if (e.pointerType === 'mouse' && e.button !== 0) return;
+    var t = e.target;
+    if (!t || !t.closest) return;
+    if (t.closest('[data-imgdel]')) return; // 删除按钮走点击
+    var card = t.closest('.diary-img');
+    if (!card) return;
+    var id = card.getAttribute('data-iid');
+    var meta = findDiaryImageMeta(id);
+    var g = diaryFlowGeom();
+    if (!meta || !g) return;
+    ensureDiaryImageRects(meta, g.w);
+    var isResize = !!t.closest('[data-imgresize]');
+    e.preventDefault();
+    e.stopPropagation();
+    try { card.setPointerCapture(e.pointerId); } catch (err) {}
+    var ed = { id: id, card: card, meta: meta, g: g, mode: isResize ? 'resize' : 'move',
+      pid: e.pointerId, sx: e.clientX, sy: e.clientY,
+      ox: meta.x, oy: meta.y, ow: meta.w, oh: meta.h, moved: false };
+    imgEdit = ed;
+    card.classList.add('dragging');
+    function applyLive() {
+      ed.card.style.left = Math.round(ed.g.padL + ed.meta.x) + 'px';
+      ed.card.style.top = Math.round(ed.g.padT + ed.meta.y) + 'px';
+      ed.card.style.width = Math.round(ed.meta.w) + 'px';
+      ed.card.style.height = Math.round(ed.meta.h) + 'px';
+      if (!diaryWrapRaf) {
+        diaryWrapRaf = requestAnimationFrame(function () {
+          diaryWrapRaf = 0;
+          layoutDiaryImageWrap();
+          if (typeof updateWallFit === 'function') updateWallFit();
+        });
+      }
+    }
+    function onMove(ev) {
+      if (imgEdit !== ed || ev.pointerId !== ed.pid) return;
+      var dx = ev.clientX - ed.sx, dy = ev.clientY - ed.sy;
+      if (!ed.moved && Math.abs(dx) + Math.abs(dy) < 4) return;
+      ed.moved = true;
+      var W = ed.g.w, m = ed.meta;
+      if (ed.mode === 'move') {
+        m.x = Math.max(0, Math.min(W - m.w, Math.round(ed.ox + dx)));
+        m.y = Math.max(0, Math.round(ed.oy + dy));
+      } else {
+        var maxW = Math.max(DIARY_IMG_MIN, W - m.x);
+        m.w = Math.max(DIARY_IMG_MIN, Math.min(maxW, Math.round(ed.ow + dx)));
+        m.h = Math.max(DIARY_IMG_MIN, Math.min(1600, Math.round(ed.oh + dy)));
+      }
+      m.fw = W;
+      applyLive();
+    }
+    function cleanup() {
+      ed.card.classList.remove('dragging');
+      window.removeEventListener('pointermove', onMove);
+      window.removeEventListener('pointerup', onUp);
+      window.removeEventListener('pointercancel', onCancel);
+      if (imgEdit === ed) imgEdit = null;
+    }
+    function onUp(ev) {
+      if (imgEdit !== ed || ev.pointerId !== ed.pid) return;
+      cleanup();
+      if (!ed.moved) {
+        if (ed.mode === 'move') {
+          var src = mediaData[ed.meta.id];
+          if (src) openImageViewer(src);
+        }
+        return;
+      }
+      flushDiary();
+      ed.meta.updatedAt = Date.now();
+      var rec = diary[sel];
+      if (rec) { rec.updatedAt = Date.now(); persistDiary(); }
+      layoutDiaryImageWrap();
+      if (typeof updateWallFit === 'function') updateWallFit();
+    }
+    function onCancel(ev) {
+      if (imgEdit !== ed || ev.pointerId !== ed.pid) return;
+      cleanup();
+      ed.meta.x = ed.ox; ed.meta.y = ed.oy; ed.meta.w = ed.ow; ed.meta.h = ed.oh;
+      renderDiaryImages();
+    }
+    window.addEventListener('pointermove', onMove);
+    window.addEventListener('pointerup', onUp);
+    window.addEventListener('pointercancel', onCancel);
+  }
+  function renderDiaryMedia() {
+    var box = document.getElementById('diaryMedia');
+    if (box) {
+      var rec = diary[sel];
+      var list = (rec && rec.media) ? rec.media : [];
+      var audios = [];
+      for (var i = 0; i < list.length; i++) {
+        var m = list[i];
+        if (m && m.id && mediaData[m.id] && m.type === 'audio') audios.push(m);
+      }
+      if (!audios.length) {
+        box.innerHTML = '';
+        box.classList.add('hidden');
+      } else {
+        box.innerHTML = '<div class="media-audios">' + audios.map(function (m) {
+          var on = !!(curAudioId === m.id && curAudio && !curAudio.paused && !curAudio.ended);
+          return '<div class="audio-pill">' +
+            '<button class="audio-play" type="button" data-play="' + esc(m.id) + '" aria-label="' + (on ? '暂停' : '播放') + '">' + (on ? IC_PAUSE : IC_PLAY) + '</button>' +
+            (function () {
+              var nm = m.name || '音频';
+              return '<button class="audio-name" type="button" data-rename="' + esc(m.id) + '" title="点名字重命名" aria-label="重命名音频：' + esc(nm) + '">' +
+                '<span class="audio-name-txt">' + esc(nm) + '</span>' +
+                '<svg class="audio-edit" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4.2L19 9.2 14.8 5 4 15.8V20zM12.6 7.2l4.2 4.2" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>' +
+              '</button>';
+            })() +
+            (m.dur ? '<span class="audio-dur">' + fmtDur(m.dur) + '</span>' : '') +
+            '<button class="audio-x" type="button" data-del="' + esc(m.id) + '" aria-label="删除音频">' + IC_X + '</button>' +
+          '</div>';
+        }).join('') + '</div>';
+        box.classList.remove('hidden');
+      }
+    }
+    renderDiaryImages();
+    if (typeof updateWallFit === 'function') updateWallFit();
+  }
+  var imgEdit = null;
   function renameDiaryMedia(id, isNew) {
     var rec = diary[sel];
     if (!rec || !rec.media) return;
@@ -3352,7 +3693,7 @@
   function addDiaryMedia(meta) {
     flushDiary();
     var rec = diary[sel];
-    if (!rec) rec = { text: el.diaryText.value || '', updatedAt: Date.now() };
+    if (!rec) rec = { text: getDiaryEditorText() || '', updatedAt: Date.now() };
     if (meta) {
       if (!rec.media) rec.media = [];
       rec.media.push(meta);
@@ -3408,7 +3749,7 @@
           var png = type === 'image/png';
           if (!png) { ctx.fillStyle = '#ffffff'; ctx.fillRect(0, 0, cw, ch); }
           ctx.drawImage(img, 0, 0, cw, ch);
-          cb(null, { dataUrl: cv.toDataURL(png ? 'image/png' : 'image/jpeg', 0.85), mime: png ? 'image/png' : 'image/jpeg' });
+          cb(null, { dataUrl: cv.toDataURL(png ? 'image/png' : 'image/jpeg', 0.85), mime: png ? 'image/png' : 'image/jpeg', nw: w, nh: h });
         } catch (e) { cb(null, { dataUrl: raw, mime: type }); }
       };
       img.onerror = function () { cb('这张图读不出来'); };
@@ -3612,7 +3953,15 @@
           var f = files[i];
           readDiaryImage(f, function (err, out) {
             if (err || !out) { if (err) toast(err); next(i + 1); return; }
-            var meta = { id: 'm_' + uid(), type: 'image', mime: out.mime, name: f.name || '图片', size: out.dataUrl.length, createdAt: Date.now() };
+            var g = diaryFlowGeom();
+            var W = g ? g.w : 320;
+            var ratio = (out.nw > 0 && out.nh > 0) ? (out.nh / out.nw) : 0.75;
+            var dw = Math.min(150, Math.round(W * 0.45));
+            var dh = Math.max(DIARY_IMG_MIN, Math.min(420, Math.round(dw * ratio)));
+            if (dw > W) dw = W;
+            var meta = { id: 'm_' + uid(), type: 'image', mime: out.mime, name: f.name || '图片', size: out.dataUrl.length, createdAt: Date.now(), w: dw, h: dh, x: 0, y: 0, fw: W };
+            var pos = diaryDefaultImagePos(meta, W, diaryImageList());
+            meta.x = pos.x; meta.y = pos.y;
             AttachStore.put(meta.id, out.dataUrl).then(function (ok) {
               if (!ok) { toast('图片保存失败：本机空间不足'); next(i + 1); return; }
               mediaData[meta.id] = out.dataUrl;
@@ -3672,12 +4021,15 @@
       if (renameEl) { e.stopPropagation(); renameDiaryMedia(renameEl.getAttribute('data-rename')); return; }
       var playEl = e.target.closest ? e.target.closest('[data-play]') : null;
       if (playEl) { toggleAudio(playEl.getAttribute('data-play')); return; }
-      var imgEl = e.target.closest ? e.target.closest('[data-img]') : null;
-      if (imgEl) {
-        var src = mediaData[imgEl.getAttribute('data-img')];
-        if (src) openImageViewer(src);
-      }
     });
+    var imgLayer = document.getElementById('diaryImgs');
+    if (imgLayer) {
+      imgLayer.addEventListener('click', function (e) {
+        var del = e.target.closest ? e.target.closest('[data-imgdel]') : null;
+        if (del) { e.stopPropagation(); deleteDiaryMedia(del.getAttribute('data-imgdel')); }
+      });
+      imgLayer.addEventListener('pointerdown', onDiaryImgPointerDown);
+    }
     var viewer = document.getElementById('imgViewer');
     if (viewer) viewer.addEventListener('click', function (e) { if (e.target === viewer) closeImageViewer(); });
     var vClose = document.getElementById('imgViewerClose');
@@ -3694,20 +4046,32 @@
     { id: 'sun', name: '暖阳', css: 'linear-gradient(165deg,#FDF5E4 0%,#F8E5BD 55%,#F1D29D 100%)' },
     { id: 'lilac', name: '暮紫', css: 'linear-gradient(165deg,#F4EFF8 0%,#E3D8EF 55%,#D2C3E4 100%)' }
   ];
-  var WALL_INTERVALS = [
-    { sec: 5, label: '5 秒' }, { sec: 10, label: '10 秒' }, { sec: 30, label: '30 秒' }, { sec: 60, label: '1 分钟' }
-  ];
+  var WALL_INT_MIN = 5, WALL_INT_MAX = 1200; // 轮播间隔：5 秒 ~ 20 分钟（1200 秒）
+  function clampWallInterval(v) {
+    var n = Math.round(Number(v) || 0);
+    if (!isFinite(n)) n = 10;
+    return Math.max(WALL_INT_MIN, Math.min(WALL_INT_MAX, n));
+  }
+  /** 秒数 → 人话：5 秒 / 1 分钟 / 1 分 30 秒 / 20 分钟 */
+  function fmtWallInterval(sec) {
+    sec = clampWallInterval(sec);
+    if (sec < 60) return sec + ' 秒';
+    var m = Math.floor(sec / 60), s = sec % 60;
+    return s ? (m + ' 分 ' + s + ' 秒') : (m + ' 分钟');
+  }
   function getWallPreset(id) { for (var i = 0; i < WALL_PRESETS.length; i++) if (WALL_PRESETS[i].id === id) return WALL_PRESETS[i]; return null; }
-  var wallState = { v: 2, on: false, interval: 10, active: [] };
+  var wallState = { v: 3, on: false, interval: 10, onOpen: false, lastId: '', active: [] };
   (function loadWallSettings() {
     try {
       var raw = JSON.parse(localStorage.getItem(LS_WALL) || 'null');
       if (raw && typeof raw === 'object') {
-        var v2 = raw.v === 2;
+        var v2 = raw.v === 2 || raw.v === 3;
         // 默认改成单选：旧版（v1）默认开了轮播、点选会累加多张，升级时改为关闭并只保留最后选中的一张
         wallState.on = v2 ? raw.on !== false : false;
+        wallState.onOpen = raw.onOpen === true;
+        wallState.lastId = (typeof raw.lastId === 'string') ? raw.lastId : '';
         var iv = +raw.interval;
-        wallState.interval = (iv === 5 || iv === 10 || iv === 30 || iv === 60) ? iv : 10;
+        wallState.interval = (isFinite(iv) && iv >= WALL_INT_MIN && iv <= WALL_INT_MAX) ? Math.round(iv) : 10;
         if (Array.isArray(raw.active)) {
           var cleaned = raw.active.filter(function (id, idx, arr) {
             return typeof id === 'string' && id !== 'paper' && arr.indexOf(id) === idx;
@@ -3715,15 +4079,18 @@
           if (!v2 && cleaned.length > 1) cleaned = [cleaned[cleaned.length - 1]];
           wallState.active = cleaned;
         }
-        wallState.v = 2;
+        wallState.v = 3;
       }
     } catch (e) {}
   })();
-  function saveWallSettings() { wallState.v = 2; try { localStorage.setItem(LS_WALL, JSON.stringify(wallState)); } catch (e) {} }
+  function saveWallSettings() { wallState.v = 3; wallState.interval = clampWallInterval(wallState.interval); try { localStorage.setItem(LS_WALL, JSON.stringify(wallState)); } catch (e) {} }
   function activeWallIds() {
     return wallState.active.filter(function (id) { return !!getWallPreset(id) || !!wallData[id]; });
   }
   var wallShownId = null, wallFront = 'A', wallTimer = null, wallIdx = 0, wallReady = false;
+  // 「每次打开」用：页面刚打开时已经换过一张，第一次进日记页就别再跳一次
+  var wallBootSkip = false, wallBootId = '', wallBootAt = 0;
+  function wallClock() { try { return (window.performance && performance.now) ? performance.now() : Date.now(); } catch (e) { return Date.now(); } }
   function stopWallTimer() { if (wallTimer) { clearTimeout(wallTimer); wallTimer = null; } }
   function prefersReducedMotion() {
     try { return !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches); } catch (e) { return false; }
@@ -3782,8 +4149,11 @@
     var h = card.offsetHeight;
     var media = document.getElementById('diaryMedia');
     if (media && !media.classList.contains('hidden')) h -= media.offsetHeight;
-    var ol = document.getElementById('diaryOneLineShow');
-    if (ol && !ol.classList.contains('hidden')) h -= (ol.offsetHeight + 10);
+    var flow = document.getElementById('diaryFlow');
+    if (flow) {
+      var minH = parseFloat(getComputedStyle(flow).minHeight) || 0;
+      if (flow.offsetHeight > minH) h -= (flow.offsetHeight - minH);
+    }
     return Math.max(200, Math.round(h));
   }
   function updateWallFit() {
@@ -3805,6 +4175,7 @@
       a.classList.remove('on'); b.classList.remove('on');
       card.classList.remove('has-wall', 'wall-photo', 'wall-fade');
       card.style.backgroundColor = '';
+      if (wallState.lastId) { wallState.lastId = ''; saveWallSettings(); }
       return;
     }
     var nextLayer = wallFront === 'A' ? b : a;
@@ -3818,6 +4189,8 @@
     nextLayer.classList.add('on');
     prevLayer.classList.remove('on');
     wallFront = wallFront === 'A' ? 'B' : 'A';
+    wallState.lastId = id;
+    saveWallSettings();
     card.classList.add('has-wall');
     var preset = getWallPreset(id);
     card.classList.toggle('wall-photo', !preset && !!wallData[id]);
@@ -3846,8 +4219,8 @@
     if (wallIdx >= ids.length) wallIdx = 0;
     applyWall(ids[wallIdx]);
     stopWallTimer();
-    if (tab === 'diary' && wallState.on && ids.length > 1 && !prefersReducedMotion()) {
-      var delay = wallState.interval * 1000;
+    if (tab === 'diary' && wallState.on && !wallState.onOpen && ids.length > 1 && !prefersReducedMotion()) {
+      var delay = clampWallInterval(wallState.interval) * 1000;
       var tick = function () {
         wallTimer = null;
         if (tab !== 'diary' || document.hidden || !wallState.on) return;
@@ -3861,19 +4234,65 @@
       wallTimer = setTimeout(tick, delay);
     }
   }
+  /** 「每次打开」模式：每次进入日记页时切到下一张壁纸（方向顺序轮换） */
+  function rotateWallOnOpen() {
+    if (!wallReady) return;
+    if (!wallState.on || !wallState.onOpen) return;
+    var ids = activeWallIds();
+    if (ids.length < 2) return;
+    if (wallBootSkip) {
+      wallBootSkip = false;
+      // 页面刚打开时已经换过一张了；只要之后没人再动过壁纸（显示的还是启动那张），这次就不再跳
+      if (!wallBootId || wallShownId === wallBootId) return;
+    }
+    var pos = wallShownId ? ids.indexOf(wallShownId) : -1;
+    wallIdx = (pos + 1) % ids.length;
+    applyWall(ids[wallIdx]);
+  }
+  /** 页面刚打开时先把壁纸摆好：「每次打开」模式下直接从上次那张往后换一张 */
+  function bootWallDisplay() {
+    var ids = activeWallIds();
+    if (!ids.length) { stopWallTimer(); applyWall('paper'); return; }
+    if (wallState.on && wallState.onOpen && ids.length > 1) {
+      var pos = wallState.lastId ? ids.indexOf(wallState.lastId) : -1;
+      wallIdx = pos >= 0 ? (pos + 1) % ids.length : 0;
+      stopWallTimer();
+      applyWall(ids[wallIdx]);
+      wallBootSkip = true;
+      wallBootId = wallShownId || '';
+      wallBootAt = wallClock();
+      return;
+    }
+    syncWallDisplay(true);
+  }
   function wallIsOn(id) { return wallState.active.indexOf(id) >= 0; }
   function renderWallSheet() {
     var grid = document.getElementById('wallGrid');
     if (!grid) return;
     var sw = document.getElementById('wallRotate');
     if (sw) { sw.classList.toggle('on', !!wallState.on); sw.setAttribute('aria-checked', wallState.on ? 'true' : 'false'); }
-    var ints = document.getElementById('wallIntervals');
-    if (ints) {
-      ints.innerHTML = WALL_INTERVALS.map(function (it) {
-        return '<button class="wall-int' + (wallState.interval === it.sec ? ' on' : '') + '" type="button" data-wint="' + it.sec + '">' + it.label + '</button>';
-      }).join('');
-      ints.classList.toggle('wall-ints-off', !wallState.on);
+    var when = document.getElementById('wallWhen');
+    if (when) {
+      when.classList.toggle('disabled', !wallState.on);
+      var wbs = when.querySelectorAll('[data-wmode]');
+      for (var wi = 0; wi < wbs.length; wi++) {
+        var mode = wbs[wi].getAttribute('data-wmode');
+        var mon = (mode === 'open') ? !!wallState.onOpen : !wallState.onOpen;
+        wbs[wi].classList.toggle('on', mon);
+        wbs[wi].setAttribute('aria-pressed', mon ? 'true' : 'false');
+        wbs[wi].disabled = !wallState.on;
+      }
     }
+    var row = document.getElementById('wallIntervalRow');
+    var rng = document.getElementById('wallIntervalRange');
+    var ivOff = !wallState.on || wallState.onOpen;
+    if (row) row.classList.toggle('off', ivOff);
+    if (rng) {
+      if (+rng.value !== wallState.interval) rng.value = String(wallState.interval);
+      rng.disabled = ivOff;
+    }
+    var ivVal = document.getElementById('wallIntervalVal');
+    if (ivVal) ivVal.textContent = fmtWallInterval(wallState.interval);
     var customIds = Object.keys(wallData);
     var html = '';
     html += '<div class="wall-item' + (activeWallIds().length === 0 ? ' on' : '') + '">' +
@@ -3962,18 +4381,33 @@
       renderWallSheet();
       syncWallDisplay(false);
     });
-    var ints = document.getElementById('wallIntervals');
-    if (ints) ints.addEventListener('click', function (e) {
-      var b = e.target.closest ? e.target.closest('[data-wint]') : null;
-      if (!b) return;
-      var v = +b.getAttribute('data-wint');
-      if (v === 5 || v === 10 || v === 30 || v === 60) {
-        wallState.interval = v;
+    var when = document.getElementById('wallWhen');
+    if (when) when.addEventListener('click', function (e) {
+      var b = e.target.closest ? e.target.closest('[data-wmode]') : null;
+      if (!b || b.disabled || !wallState.on) return;
+      var open = b.getAttribute('data-wmode') === 'open';
+      if (wallState.onOpen === open) return;
+      wallState.onOpen = open;
+      saveWallSettings();
+      renderWallSheet();
+      syncWallDisplay(false);
+      toast(open ? '以后每次打开日记页换一张壁纸' : '按间隔自动切换壁纸');
+    });
+    var rng = document.getElementById('wallIntervalRange');
+    if (rng) {
+      rng.addEventListener('input', function () {
+        wallState.interval = clampWallInterval(this.value);
+        var ivVal = document.getElementById('wallIntervalVal');
+        if (ivVal) ivVal.textContent = fmtWallInterval(wallState.interval);
+        saveWallSettings();
+      });
+      rng.addEventListener('change', function () {
+        wallState.interval = clampWallInterval(this.value);
         saveWallSettings();
         renderWallSheet();
         syncWallDisplay(false);
-      }
-    });
+      });
+    }
     var grid = document.getElementById('wallGrid');
     if (grid) grid.addEventListener('click', function (e) {
       var delBtn = e.target.closest ? e.target.closest('[data-wdel]') : null;
@@ -4076,6 +4510,145 @@
     });
   })();
 
+  /* ================= 日记检索 ================= */
+  var searchTimer = null;
+  function searchNorm(s) { return String(s || '').toLowerCase().replace(/\s+/g, ' ').trim(); }
+  function searchSnippet(text, q) {
+    var lower = text.toLowerCase();
+    var idx = lower.indexOf(q);
+    if (idx < 0) return '';
+    var start = Math.max(0, idx - 16), end = Math.min(text.length, idx + q.length + 26);
+    return (start > 0 ? '…' : '') + text.slice(start, end) + (end < text.length ? '…' : '');
+  }
+  function searchHighlight(snippet, q) {
+    var out = '', pos = 0;
+    if (!q) return esc(snippet);
+    var lower = snippet.toLowerCase(), ql = q.toLowerCase();
+    while (true) {
+      var at = lower.indexOf(ql, pos);
+      if (at < 0) { out += esc(snippet.slice(pos)); break; }
+      out += esc(snippet.slice(pos, at)) + '<mark>' + esc(snippet.slice(at, at + q.length)) + '</mark>';
+      pos = at + q.length;
+      if (pos >= snippet.length) break;
+    }
+    return out;
+  }
+  function diarySearchRows(qRaw) {
+    var q = searchNorm(qRaw);
+    var keys = Object.keys(diary).sort().reverse();
+    var rows = [], total = 0;
+    for (var i = 0; i < keys.length; i++) {
+      var k = keys[i], rec = diary[k];
+      if (!rec) continue;
+      var text = String(rec.text || '');
+      var plain = text.replace(/\s+/g, ' ').trim();
+      var mood = getMood(rec.mood), weather = getWeather(rec.weather);
+      var audioNames = [];
+      if (rec.media) for (var j = 0; j < rec.media.length; j++) {
+        var m = rec.media[j];
+        if (m && m.type === 'audio' && m.id) audioNames.push(m.name || '录音');
+      }
+      if (!plain && !mood && !weather && !audioNames.length) continue;
+      total++;
+      if (!q) {
+        var preview = plain || (mood ? '心情：' + mood.name : '') || (weather ? '天气：' + weather.name : '') || ('录音：' + audioNames.join('、'));
+        if (rows.length < 20) rows.push({ key: k, title: diaryDateTitle(k), html: esc(preview.length > 60 ? preview.slice(0, 60) + '…' : preview) });
+        continue;
+      }
+      var title = diaryDateTitle(k);
+      var hitTitle = searchNorm(title).indexOf(q) >= 0 || k.indexOf(q) >= 0;
+      var hitText = plain.toLowerCase().indexOf(q) >= 0;
+      var hitMood = !!(mood && searchNorm(mood.name).indexOf(q) >= 0);
+      var hitWeather = !!(weather && searchNorm(weather.name).indexOf(q) >= 0);
+      var hitAudios = [];
+      for (var a = 0; a < audioNames.length; a++) if (searchNorm(audioNames[a]).indexOf(q) >= 0) hitAudios.push(audioNames[a]);
+      if (!hitText && !hitMood && !hitWeather && !hitTitle && !hitAudios.length) continue;
+      var parts = [];
+      if (hitText) parts.push(searchHighlight(searchSnippet(plain, q), q));
+      if (hitMood && !hitText) parts.push('心情：' + searchHighlight(mood.name, q));
+      if (hitWeather && !hitText) parts.push('天气：' + searchHighlight(weather.name, q));
+      if (hitAudios.length) parts.push('录音：' + searchHighlight(hitAudios.join('、'), q));
+      if (hitTitle && !hitText) parts.push('日期：' + searchHighlight(title, q));
+      if (!hitText && plain) parts.push(esc(plain.length > 36 ? plain.slice(0, 36) + '…' : plain));
+      if (rows.length < 60) rows.push({ key: k, title: title, html: parts.join('　·　') || '…' });
+    }
+    return { rows: rows, total: total };
+  }
+  function renderDiarySearch() {
+    var inp = document.getElementById('diarySearchInput');
+    var listEl = document.getElementById('diarySearchList');
+    var metaEl = document.getElementById('diarySearchMeta');
+    var clearEl = document.getElementById('diarySearchClear');
+    if (!inp || !listEl || !metaEl) return;
+    var q = inp.value.replace(/\s+/g, ' ').trim();
+    if (clearEl) clearEl.classList.toggle('show', !!inp.value);
+    var res = diarySearchRows(q);
+    if (q) metaEl.textContent = res.rows.length ? ('找到 ' + res.rows.length + ' 篇相关日记') : '没有找到相关日记';
+    else metaEl.textContent = res.total ? ('共 ' + res.total + ' 篇日记，输入关键词筛选') : '还没有日记';
+    if (!res.rows.length) {
+      listEl.innerHTML = q ? '<div class="search-empty">换个词试试：正文、心情、天气、录音名都能搜</div>' : '<div class="search-empty">写下第一篇日记后，这里就能搜到</div>';
+      return;
+    }
+    listEl.innerHTML = res.rows.map(function (r) {
+      return '<button class="search-row" type="button" data-skey="' + esc(r.key) + '"><b>' + esc(r.title) + '</b><em>' + r.html + '</em></button>';
+    }).join('');
+  }
+  function openDiarySearch() {
+    var layer = document.getElementById('searchLayer');
+    if (!layer) return;
+    var inp = document.getElementById('diarySearchInput');
+    if (inp) inp.value = '';
+    renderDiarySearch();
+    layer.classList.remove('open');
+    void layer.offsetWidth;
+    layer.setAttribute('aria-hidden', 'false');
+    layer.classList.add('open');
+    setTimeout(function () { try { if (inp) inp.focus(); } catch (e) {} }, 240);
+  }
+  function closeDiarySearch() {
+    var layer = document.getElementById('searchLayer');
+    if (!layer || !layer.classList.contains('open')) return;
+    layer.classList.remove('open');
+    layer.setAttribute('aria-hidden', 'true');
+  }
+  function jumpToSearchKey(key) {
+    closeDiarySearch();
+    if (tab !== 'diary') switchTab('diary');
+    selectDate(key);
+  }
+  (function bindDiarySearch() {
+    var btn = document.getElementById('diarySearchBtn');
+    if (btn) btn.addEventListener('click', openDiarySearch);
+    var layer = document.getElementById('searchLayer');
+    if (layer) layer.addEventListener('click', function (e) { if (e.target === layer) closeDiarySearch(); });
+    var closeBtn = document.getElementById('searchClose');
+    if (closeBtn) closeBtn.addEventListener('click', closeDiarySearch);
+    var inp = document.getElementById('diarySearchInput');
+    if (inp) {
+      inp.addEventListener('input', function () {
+        if (searchTimer) clearTimeout(searchTimer);
+        searchTimer = setTimeout(function () { searchTimer = null; renderDiarySearch(); }, 90);
+      });
+      inp.addEventListener('keydown', function (e) {
+        if (e.key === 'Enter') {
+          e.preventDefault();
+          var first = document.querySelector('#diarySearchList .search-row');
+          if (first) first.click();
+        }
+      });
+    }
+    var clearEl = document.getElementById('diarySearchClear');
+    if (clearEl) clearEl.addEventListener('click', function () {
+      var i2 = document.getElementById('diarySearchInput');
+      if (i2) { i2.value = ''; renderDiarySearch(); try { i2.focus(); } catch (e) {} }
+    });
+    var listEl = document.getElementById('diarySearchList');
+    if (listEl) listEl.addEventListener('click', function (e) {
+      var row = e.target.closest ? e.target.closest('[data-skey]') : null;
+      if (row) jumpToSearchKey(row.getAttribute('data-skey'));
+    });
+  })();
+
   /* ================= 字体设置 ================= */
   var LS_FONT = 'riji.font.v1';
   var FONTS = [
@@ -4170,7 +4743,7 @@
     el.addbar.classList.toggle('hidden', name !== 'cal');
     if (name !== 'diary') { stopWallTimer(); stopAudio(); }
     el.content.scrollTop = 0;
-    if (name === 'diary') openDiaryFor(sel);
+    if (name === 'diary') { openDiaryFor(sel); rotateWallOnOpen(); }
     if (name === 'data') { mineGoHome(); renderData(); }
   }
   $$('.tab').forEach(function (b) {
@@ -4220,6 +4793,8 @@
       if (wl && wl.classList.contains('open')) { closeWeatherSheet(); return true; }
       var wallL = document.getElementById('wallLayer');
       if (wallL && wallL.classList.contains('open')) { closeWallSheet(); return true; }
+      var searchL = document.getElementById('searchLayer');
+      if (searchL && searchL.classList.contains('open')) { closeDiarySearch(); return true; }
       var fontL = document.getElementById('fontLayer');
       if (fontL && fontL.classList.contains('open')) { closeFontSheet(); return true; }
       if (isRecording()) { cancelRec(); return true; }
@@ -4275,16 +4850,14 @@
     if (!rec) return '';
     var m = getMood(rec.mood);
     var w = getWeather(rec.weather);
-    var ol = rec.oneline && typeof rec.oneline === 'string' ? rec.oneline.trim() : '';
     var text = (rec.text || '').replace(/\r\n/g, '\n').replace(/^\n+|\n+$/g, '');
-    if (!m && !w && !ol && !text) return '';
+    if (!m && !w && !text) return '';
     var parts = [];
     if (m) parts.push('心情：' + m.name);
     if (w) {
       var wb = weatherBriefLine(rec);
       parts.push('天气：' + w.name + (wb ? '（' + wb + '）' : ''));
     }
-    if (ol) parts.push('一句话：' + ol);
     if (text) parts.push(text);
     return '━━━━━━━ ' + diaryDateTitle(key) + ' ━━━━━━━\n\n' + parts.join('\n\n') + '\n';
   }
@@ -4366,7 +4939,7 @@
 
   function exportDiaryDay(key) {
     var text = buildDayDiaryText(key);
-    if (!text) { toast('这一天没有可导出的文字、心情、天气或一句话'); return; }
+    if (!text) { toast('这一天没有可导出的文字、心情或天气'); return; }
     var name = '日迹-' + key + '.txt';
     var content = '\uFEFF' + text; // 带 BOM，Windows 记事本打开不乱码
     if (el.dlg.open) el.dlg.close();
@@ -4622,7 +5195,6 @@
     if (!rec) return false;
     if (rec.text && rec.text.trim()) return true;
     if (getMood(rec.mood) || getWeather(rec.weather)) return true;
-    if (rec.oneline && String(rec.oneline).trim()) return true;
     if (rec.media && rec.media.length) {
       for (var i = 0; i < rec.media.length; i++) {
         var it = rec.media[i];
@@ -4634,13 +5206,12 @@
   async function buildDiaryPdf(key) {
     var rec = diary[key] || {};
     var m = getMood(rec.mood), w = getWeather(rec.weather);
-    var ol = rec.oneline && String(rec.oneline).trim();
     var text = String(rec.text || '').replace(/\r\n?/g, '\n').replace(/^\n+|\n+$/g, '');
     var paper = pdfCurrentWallpaper();
     var wallImg = (paper && paper.kind === 'photo') ? await pdfLoadImage(paper.src) : null;
     var moodImg = m ? await pdfLoadImage(pdfMoodImageUrl(m)) : null;
     var weatherImg = w ? await pdfLoadImage(pdfSvgUrl(weatherSVG(w.id), 96)) : null;
-    var imgs = [];
+    var imgItems = [];
     if (rec.media && rec.media.length) {
       for (var mi = 0; mi < rec.media.length; mi++) {
         var it = rec.media[mi];
@@ -4648,7 +5219,7 @@
         var src = mediaData[it.id];
         if (!src) continue;
         var im = await pdfLoadImage(src);
-        if (im) imgs.push(im);
+        if (im) imgItems.push({ img: im, x: it.x, y: it.y, w: it.w, h: it.h, fw: it.fw || 0 });
       }
     }
     var dateTitle = diaryDateTitle(key);
@@ -4695,60 +5266,132 @@
     ctx.lineWidth = 2;
     ctx.beginPath(); ctx.moveTo(X, y); ctx.lineTo(X + CW, y); ctx.stroke();
     y += 38;
-    if (ol) {
-      ctx.font = '400 30px ' + PDF_FONT_SERIF;
-      var qLines = pdfWrap(ctx, '“' + ol + '”', CW - 52);
-      var qLineH = 50, qPad = 22;
-      var qH = qPad * 2 + Math.max(1, qLines.length) * qLineH;
-      if (y + qH > contentBottom) newPage(false);
-      pdfRoundRect(ctx, X, y, CW, qH, 18);
-      ctx.fillStyle = 'rgba(247,228,220,0.62)'; ctx.fill();
-      ctx.fillStyle = '#C0533A'; ctx.fillRect(X, y + 14, 6, qH - 28);
-      ctx.fillStyle = '#3A3129';
-      ctx.font = '400 30px ' + PDF_FONT_SERIF;
-      for (var qi = 0; qi < qLines.length; qi++) ctx.fillText(qLines[qi], X + 26, y + qPad + qi * qLineH);
-      y += qH + 34;
+
+    /* ---------- 正文 + 自由放置的图片：按编辑区里的相对位置换算到 PDF，文字自动绕开图片 ---------- */
+    var EDITOR_LINE_H = 16.5 * 1.95, PDF_LINE_H = 64, PDF_FONT_PX = 36;
+    var sfY = PDF_LINE_H / EDITOR_LINE_H;
+    var sfFont = PDF_FONT_PX / 16.5;
+    var flowRef = diaryFlowGeom();
+    var FW = flowRef ? flowRef.w : 320;
+    for (var fi = 0; fi < imgItems.length; fi++) if (imgItems[fi].fw > 0) { FW = imgItems[fi].fw; break; }
+    FW = Math.max(120, FW);
+    var obstacles = [];
+    for (var oi = 0; oi < imgItems.length; oi++) {
+      var o = imgItems[oi];
+      var ow = Math.max(40, +o.w || 140), oh = Math.max(40, +o.h || 105);
+      var ox = (typeof o.x === 'number' && o.x >= 0) ? o.x : Math.max(0, FW - ow - 8);
+      var oy = (typeof o.y === 'number' && o.y >= 0) ? o.y : 10;
+      ox = Math.max(0, Math.min(FW - ow, ox));
+      var pw = Math.min(CW * 0.92, ow * sfFont);
+      var ph = Math.min(PDF_H * 0.85, oh * sfFont);
+      var pxx = X + Math.min(CW - pw, ox * (CW / FW));
+      obstacles.push({ img: o.img, x: pxx, y: oy * sfY, w: pw, h: ph, left: (pxx + pw / 2) < (X + CW / 2) });
     }
+    var flowPages = [{ ctx: pages[0].ctx, start: 0, cap: contentBottom - y, top: y }];
+    function ensureFlowEnd(endY) {
+      var last = flowPages[flowPages.length - 1];
+      var guardP = 0;
+      while (last.start + last.cap < endY && guardP++ < 200) {
+        newPage(false);
+        var nextStart = last.start + last.cap;
+        var capNext = contentBottom - 210;
+        var pg = { ctx: pages[pages.length - 1].ctx, start: nextStart, cap: capNext, top: 210 };
+        flowPages.push(pg);
+        last = pg;
+      }
+    }
+    function pageOfFlow(fy) {
+      ensureFlowEnd(fy + 1);
+      for (var k = 0; k < flowPages.length; k++) {
+        var pg = flowPages[k];
+        if (fy < pg.start + pg.cap) return { pg: pg, y: pg.top + (fy - pg.start) };
+      }
+      var lp = flowPages[flowPages.length - 1];
+      return { pg: lp, y: lp.top + (fy - lp.start) };
+    }
+    function flowAvail(fy) {
+      var left = 0, right = CW;
+      for (var k = 0; k < obstacles.length; k++) {
+        var ob = obstacles[k];
+        if (ob.y < fy + PDF_LINE_H * 0.92 && ob.y + ob.h > fy + 8) {
+          if (ob.left) left = Math.max(left, (ob.x - X) + ob.w + 20);
+          else right = Math.min(right, (ob.x - X) - 20);
+        }
+      }
+      return { left: left, right: right };
+    }
+    var textEndFlow = 0;
     if (text.trim()) {
-      ctx.font = '400 36px ' + PDF_FONT_SERIF;
-      ctx.fillStyle = '#2B2520';
-      var lines = pdfWrap(ctx, text, CW);
-      var lineH = 64;
-      for (var li = 0; li < lines.length; li++) {
-        var ln = lines[li];
-        if (!ln) { y += Math.round(lineH * 0.55); continue; }
-        if (y + lineH > contentBottom) {
-          newPage(false);
-          ctx.font = '400 36px ' + PDF_FONT_SERIF;
-          ctx.fillStyle = '#2B2520';
-        }
-        ctx.fillText(ln, X, y);
-        y += lineH;
+      ctx.font = '400 ' + PDF_FONT_PX + 'px ' + PDF_FONT_SERIF;
+      var widthCache = {};
+      function pdfChW(ch) {
+        var v = widthCache[ch];
+        if (v == null) { v = ctx.measureText(ch).width; widthCache[ch] = v; }
+        return v;
       }
-      y += 12;
-    }
-    if (imgs.length) {
-      if (y + 40 > contentBottom) newPage(false);
-      y += 20;
-      var cols = imgs.length === 1 ? 1 : 2;
-      var gap = 26;
-      var cellW = cols === 1 ? CW : (CW - gap) / 2;
-      var cellH = cols === 1 ? Math.min(760, Math.round(cellW * 0.72)) : 470;
-      for (var ii = 0; ii < imgs.length; ii++) {
-        if (cols === 1) {
-          if (y + cellH > contentBottom) newPage(false);
-          pdfDrawPhoto(ctx, imgs[ii], X, y, cellW, cellH);
-          y += cellH + 24;
-        } else {
-          var col = ii % 2;
-          if (col === 0) {
-            if (y + cellH > contentBottom) newPage(false);
+      var fy = 0, guardL = 0;
+      var paras = text.split('\n');
+      for (var pi = 0; pi < paras.length && guardL++ < 4000; pi++) {
+        var para = paras[pi];
+        if (!para) { fy += Math.round(PDF_LINE_H * 0.55); continue; }
+        var idx = 0;
+        while (idx < para.length && guardL++ < 12000) {
+          var band = flowAvail(fy);
+          var limit = band.right - band.left;
+          if (limit < 120) { fy += PDF_LINE_H; continue; }
+          var line = '', lw = 0;
+          while (idx < para.length) {
+            var ch = para.charAt(idx);
+            var wch = pdfChW(ch);
+            if (lw + wch > limit && line) {
+              // 行尾放不下的如果是收尾标点，就挂在行尾，避免下一行以标点开头
+              if (/^[，。、；：！？）》」』”’…～,.;:!?)]$/.test(ch)) { line += ch; lw += wch; idx++; }
+              break;
+            }
+            line += ch; lw += wch; idx++;
           }
-          var ix = X + col * (cellW + gap);
-          pdfDrawPhoto(ctx, imgs[ii], ix, y, cellW, cellH);
-          if (col === 1 || ii === imgs.length - 1) y += cellH + 26;
+          ensureFlowEnd(fy + PDF_LINE_H);
+          var pos = pageOfFlow(fy);
+          var pc0 = pos.pg.ctx;
+          pc0.font = '400 ' + PDF_FONT_PX + 'px ' + PDF_FONT_SERIF;
+          pc0.fillStyle = '#2B2520';
+          pc0.textBaseline = 'top';
+          pc0.textAlign = 'left';
+          pc0.fillText(line, X + band.left, pos.y);
+          fy += PDF_LINE_H;
         }
       }
+      textEndFlow = fy + 12;
+    }
+    var maxFlow = textEndFlow;
+    for (var mk = 0; mk < obstacles.length; mk++) maxFlow = Math.max(maxFlow, obstacles[mk].y + obstacles[mk].h + 24);
+    if (maxFlow > 0) ensureFlowEnd(maxFlow);
+    // 图片按页裁剪绘制（在文字下面一层）
+    for (var pgI = 0; pgI < flowPages.length; pgI++) {
+      var fp = flowPages[pgI];
+      var fpCtx = fp.ctx;
+      var clipTop = fp.top - 6, clipBot = fp.top + fp.cap + 2;
+      fpCtx.save();
+      fpCtx.beginPath();
+      fpCtx.rect(X - 24, clipTop, CW + 48, clipBot - clipTop);
+      fpCtx.clip();
+      for (var ok = 0; ok < obstacles.length; ok++) {
+        var ob2 = obstacles[ok];
+        if (ob2.y + ob2.h <= fp.start || ob2.y >= fp.start + fp.cap) continue;
+        var yy = fp.top + (ob2.y - fp.start);
+        var srcY = 0, dh = ob2.h;
+        if (yy < clipTop) { srcY = clipTop - yy; yy = clipTop; dh -= srcY; }
+        if (yy + dh > clipBot) dh = clipBot - yy;
+        if (dh <= 4) continue;
+        fpCtx.save();
+        fpCtx.beginPath();
+        fpCtx.rect(ob2.x, yy, ob2.w, dh);
+        fpCtx.clip();
+        fpCtx.translate(ob2.x, yy - srcY);
+        pdfDrawPhoto(fpCtx, ob2.img, 0, 0, ob2.w, ob2.h);
+        fpCtx.restore();
+      }
+      fpCtx.restore();
     }
     var total = pages.length;
     for (var pi = 0; pi < total; pi++) {
@@ -4757,7 +5400,6 @@
       pc.textAlign = 'left';
       pc.font = '400 22px ' + PDF_FONT_SANS;
       pc.fillStyle = '#A79C8E';
-      pc.fillText('日迹 · 只存在本机', X, PDF_H - 110);
       if (total > 1) {
         pc.textAlign = 'right';
         pc.fillText((pi + 1) + ' / ' + total, X + CW, PDF_H - 110);
@@ -4825,7 +5467,7 @@
     if (!days.length) { toast('还没有日记可以导出'); return; }
     var rows = days.map(function (k) {
       var rec = diary[k];
-      var preview = (rec.text || rec.oneline || '').replace(/\s+/g, ' ').trim();
+      var preview = (rec.text || '').replace(/\s+/g, ' ').trim();
       if (preview.length > 16) preview = preview.slice(0, 16) + '…';
       var mo = getMood(rec.mood);
       var wth = getWeather(rec.weather);
@@ -4888,12 +5530,12 @@
       var txt = typeof r.text === 'string' ? r.text : '';
       var md = getMood(r.mood);
       var wd = getWeather(r.weather);
-      var ol = typeof r.oneline === 'string' ? r.oneline.trim().slice(0, 60) : '';
-      if (!txt.trim() && !md && !wd && !ol) return;
+      var lg = typeof r.oneline === 'string' ? r.oneline.replace(/\s+/g, ' ').trim().slice(0, 60) : '';
+      if (lg) txt = txt.trim() ? (lg + '\n' + txt) : lg;
+      if (!txt.trim() && !md && !wd) return;
       var rec = { text: txt, updatedAt: +r.updatedAt || Date.now() };
       if (md) rec.mood = md.id;
       if (wd) rec.weather = wd.id;
-      if (ol) rec.oneline = ol;
       outDiary[k] = rec;
     });
     return { notes: outNotes, diary: outDiary };
@@ -4905,17 +5547,18 @@
   var RE_WEATHER_LINE = /^天气\s*[：:]\s*([^\s（(]+)/;
   var RE_ONELINE_LINE = /^一句话\s*[：:]\s*(.+?)\s*$/;
 
-  /** 从一段按天导出文本开头拆出「心情：XX」「天气：XX（…）」「一句话：…」行；不认识的写法原样当正文 */
+  /** 从一段按天导出文本开头拆出「心情：XX」「天气：XX（…）」行；不认识的写法原样当正文。
+   *  旧版导出里的「一句话：…」行不再单独保存，导入时并回正文第一段。 */
   function extractMoodFromText(text) {
     var src = String(text || '').replace(/\r\n?/g, '\n');
     var lines = src.split('\n');
     var i = 0;
     while (i < lines.length && !lines[i].trim()) i++;
-    var md = null, wd = null, ol = '';
+    var md = null, wd = null, legacy = [];
     while (i < lines.length) {
       var ln = lines[i].trim();
-      // 导出格式里 心情 / 天气 / 一句话 之间隔着空行：已识别出元数据后跳过空行继续找下一行
-      if (!ln && (md || wd || ol)) { i++; continue; }
+      // 导出格式里 心情 / 天气 之间隔着空行：已识别出元数据后跳过空行继续找下一行
+      if (!ln && (md || wd || legacy.length)) { i++; continue; }
       if (!md) {
         var mm = ln.match(RE_MOOD_LINE);
         if (mm) {
@@ -4930,18 +5573,18 @@
           if (wd) { i++; continue; }
         }
       }
-      if (!ol) {
-        var om = ln.match(RE_ONELINE_LINE);
-        if (om) { ol = om[1].trim().slice(0, 60); i++; continue; }
-      }
+      var om = ln.match(RE_ONELINE_LINE);
+      if (om) { legacy.push(om[1].trim().slice(0, 60)); i++; continue; }
       break;
     }
-    if (md || wd || ol) {
-      var rest = lines.slice(i);
+    var rest = lines.slice(i);
+    if (md || wd || legacy.length) {
       while (rest.length && !rest[0].trim()) rest.shift();
-      return { mood: md ? md.id : '', weather: wd ? wd.id : '', oneline: ol, text: rest.join('\n').replace(/^\n+|\n+$/g, '') };
+      var body = rest.join('\n').replace(/^\n+|\n+$/g, '');
+      if (legacy.length) body = legacy.join('\n') + (body ? '\n' + body : '');
+      return { mood: md ? md.id : '', weather: wd ? wd.id : '', text: body };
     }
-    return { mood: '', weather: '', oneline: '', text: src.replace(/^\n+|\n+$/g, '') };
+    return { mood: '', weather: '', text: src.replace(/^\n+|\n+$/g, '') };
   }
 
   function parseTxtBlocks(text) {
@@ -4959,7 +5602,7 @@
         cur = null;
         section = '';
         if (mo >= 1 && mo <= 12 && da >= 1 && da <= 31) {
-          cur = { key: m[1] + '-' + pad(mo) + '-' + pad(da), diaryLines: [], todoLines: [], preLines: [], hasDiaryHead: false, hasTodoHead: false, section: '', diary: '', mood: '', weather: '', oneline: '' };
+          cur = { key: m[1] + '-' + pad(mo) + '-' + pad(da), diaryLines: [], todoLines: [], preLines: [], hasDiaryHead: false, hasTodoHead: false, section: '', diary: '', mood: '', weather: '' };
           blocks.push(cur);
         }
         continue;
@@ -4980,7 +5623,6 @@
         var ex = extractMoodFromText(raw);
         b.mood = ex.mood;
         b.weather = ex.weather || '';
-        b.oneline = ex.oneline || '';
         b.diary = ex.text;
       } else {
         b.diary = raw.replace(/^\n+|\n+$/g, '');
@@ -5041,7 +5683,7 @@
 
   function confirmMergeDiaries(entries) {
     // 新的按天日记：只更新文件里那几天的日记（含心情），其他内容不动
-    // entries: { 'YYYY-MM-DD': { text: '...', mood: 'calm' | '', weather: 'rain' | '', oneline: '...' } }
+    // entries: { 'YYYY-MM-DD': { text: '...', mood: 'calm' | '', weather: 'rain' | '' } }
     var keys = Object.keys(entries).sort().reverse();
     if (!keys.length) { toast('没有可导入的日记'); return; }
     var names = keys.slice(0, 3).map(function (k) {
@@ -5060,13 +5702,11 @@
           var e = entries[k] || {};
           var m = getMood(e.mood);
           var w = getWeather(e.weather);
-          var ol = typeof e.oneline === 'string' ? e.oneline.trim().slice(0, 60) : '';
           var text = e.text || '';
-          if (text.trim() || m || w || ol) {
+          if (text.trim() || m || w) {
             var rec = { text: text, updatedAt: now + i };
             if (m) rec.mood = m.id;
             if (w) rec.weather = w.id;
-            if (ol) rec.oneline = ol;
             var oldRec = diary[k];
             if (oldRec && oldRec.media && oldRec.media.length) rec.media = oldRec.media;
             diary[k] = rec;
@@ -5108,11 +5748,10 @@
         var stamp = Date.now();
         var full = { notes: todosFromBlocks(blocks, stamp), diary: {} };
         blocks.forEach(function (b, bi) {
-          if ((b.diary && b.diary.trim()) || b.mood || b.weather || b.oneline) {
+          if ((b.diary && b.diary.trim()) || b.mood || b.weather) {
             var rec = { text: b.diary || '', updatedAt: stamp + bi };
             if (b.mood) rec.mood = b.mood;
             if (b.weather) rec.weather = b.weather;
-            if (b.oneline) rec.oneline = b.oneline;
             full.diary[b.key] = rec;
           }
         });
@@ -5125,7 +5764,7 @@
         // 3) 新的按天日记：合并导入（含心情行）
         var entries = {};
         blocks.forEach(function (b) {
-          if ((b.diary && b.diary.trim()) || b.mood || b.weather || b.oneline) entries[b.key] = { text: b.diary || '', mood: b.mood || '', weather: b.weather || '', oneline: b.oneline || '' };
+          if ((b.diary && b.diary.trim()) || b.mood || b.weather) entries[b.key] = { text: b.diary || '', mood: b.mood || '', weather: b.weather || '' };
         });
         if (Object.keys(entries).length) { confirmMergeDiaries(entries); return; }
       }
@@ -5136,9 +5775,9 @@
       var fm = String(fileName).match(RE_FILE_DATE);
       if (fm) {
         var dayText = extractMoodFromText(rawText);
-        if (dayText.text.trim() || dayText.mood || dayText.weather || dayText.oneline) {
+        if (dayText.text.trim() || dayText.mood || dayText.weather) {
           var one = {};
-          one[fm[1]] = { text: dayText.text, mood: dayText.mood, weather: dayText.weather, oneline: dayText.oneline };
+          one[fm[1]] = { text: dayText.text, mood: dayText.mood, weather: dayText.weather };
           confirmMergeDiaries(one);
           return;
         }
@@ -5172,13 +5811,13 @@
         var added = false;
         if (blocks && !blocks.some(function (b) { return b.hasTodoHead; })) {
           blocks.forEach(function (b) {
-            if ((b.diary && b.diary.trim()) || b.mood || b.weather || b.oneline) { entries[b.key] = { text: b.diary || '', mood: b.mood || '', weather: b.weather || '', oneline: b.oneline || '' }; added = true; }
+            if ((b.diary && b.diary.trim()) || b.mood || b.weather) { entries[b.key] = { text: b.diary || '', mood: b.mood || '', weather: b.weather || '' }; added = true; }
           });
         } else if (!blocks) {
           var fm = file.name.match(RE_FILE_DATE);
           if (fm && txt) {
             var ex = extractMoodFromText(txt);
-            if (ex.text.trim() || ex.mood || ex.weather || ex.oneline) { entries[fm[1]] = { text: ex.text, mood: ex.mood, weather: ex.weather, oneline: ex.oneline }; added = true; }
+            if (ex.text.trim() || ex.mood || ex.weather) { entries[fm[1]] = { text: ex.text, mood: ex.mood, weather: ex.weather }; added = true; }
           }
         }
         if (!added) bad++;
@@ -5736,67 +6375,12 @@
   }
   function diaryHasContent(rec) {
     if (!rec) return false;
-    return !!((rec.text && rec.text.trim()) || getMood(rec.mood) || getWeather(rec.weather) || (rec.oneline && String(rec.oneline).trim()) || (rec.media && rec.media.length));
+    return !!((rec.text && rec.text.trim()) || getMood(rec.mood) || getWeather(rec.weather) || (rec.media && rec.media.length));
   }
   function diaryHasTextMeta(rec) {
     if (!rec) return false;
-    return !!((rec.text && rec.text.trim()) || getMood(rec.mood) || getWeather(rec.weather) || (rec.oneline && String(rec.oneline).trim()));
+    return !!((rec.text && rec.text.trim()) || getMood(rec.mood) || getWeather(rec.weather));
   }
-  function updateDiaryOneLineUI() {
-    var btn = document.getElementById('diaryOneLine');
-    var lab = document.getElementById('diaryOneLineLabel');
-    var show = document.getElementById('diaryOneLineShow');
-    if (!btn || !lab) return;
-    var rec = diary[sel];
-    var txt = rec && typeof rec.oneline === 'string' ? rec.oneline.trim() : '';
-    lab.textContent = '一句话';
-    if (txt) {
-      btn.classList.add('set');
-      btn.setAttribute('aria-label', '修改一句话说明：' + txt);
-      btn.title = txt;
-      if (show) { show.textContent = '“' + txt + '”'; show.classList.remove('hidden'); }
-    } else {
-      btn.classList.remove('set');
-      btn.setAttribute('aria-label', '写一句话说明今天');
-      btn.removeAttribute('title');
-      if (show) { show.textContent = ''; show.classList.add('hidden'); }
-    }
-    if (typeof updateWallFit === 'function') updateWallFit();
-  }
-  function openOneLineDialog() {
-    var rec = diary[sel];
-    var cur = rec && typeof rec.oneline === 'string' ? rec.oneline : '';
-    openDialog({
-      title: '一句话说明',
-      body: '<input class="one-line-input" id="oneLineInput" type="text" maxlength="60" placeholder="用一句话概括今天，比如：终于把论文交了" autocomplete="off" spellcheck="false" value="' + esc(cur) + '">',
-      okText: '保存',
-      onOk: function () {
-        var inp = document.getElementById('oneLineInput');
-        var val = inp ? inp.value.replace(/\s+/g, ' ').trim() : '';
-        if (val.length > 60) val = val.slice(0, 60);
-        writeDiaryField(sel, 'oneline', val, null);
-        updateDiaryOneLineUI();
-        toast(val ? '已记下一句话' : '已清除一句话');
-      }
-    });
-    var inp = document.getElementById('oneLineInput');
-    if (inp) {
-      inp.addEventListener('keydown', function (e) {
-        if (e.key === 'Enter') {
-          e.preventDefault();
-          var ok = el.dlg.querySelector('[data-act="ok"]');
-          if (ok) ok.click();
-        }
-      });
-      setTimeout(function () { try { inp.focus(); inp.select(); } catch (e) {} }, 60);
-    }
-  }
-  (function bindOneLineUI() {
-    var b = document.getElementById('diaryOneLine');
-    if (b) b.addEventListener('click', openOneLineDialog);
-    var sh = document.getElementById('diaryOneLineShow');
-    if (sh) sh.addEventListener('click', openOneLineDialog);
-  })();
   var weatherPick = { key: '', fetching: false };
 
   function updateDiaryWeatherUI() {
@@ -6023,7 +6607,7 @@
   // 统一写回按天记录的某个字段，保留同一条记录上的文字/心情/天气/附件，不让它们互相冲掉
   function writeDiaryField(key, field, valueId, info) {
     var rec = diary[key];
-    var liveText = (key === sel && el.diaryText) ? el.diaryText.value : (rec && typeof rec.text === 'string' ? rec.text : '');
+    var liveText = (key === sel && el.diaryText) ? getDiaryEditorText() : (rec && typeof rec.text === 'string' ? rec.text : '');
     var next = {};
     if (rec) for (var k in rec) if (Object.prototype.hasOwnProperty.call(rec, k)) next[k] = rec[k];
     next.text = liveText;
@@ -6385,7 +6969,7 @@
     }
     wallData = clean;
     wallReady = true;
-    syncWallDisplay(true);
+    bootWallDisplay();
     if (document.getElementById('wallLayer').classList.contains('open')) renderWallSheet();
   });
   document.addEventListener('keydown', function (e) {
@@ -6396,6 +6980,8 @@
     if (wl && wl.classList.contains('open')) { e.preventDefault(); closeWeatherSheet(); return; }
     var wallL = document.getElementById('wallLayer');
     if (wallL && wallL.classList.contains('open')) { e.preventDefault(); closeWallSheet(); return; }
+    var searchL = document.getElementById('searchLayer');
+    if (searchL && searchL.classList.contains('open')) { e.preventDefault(); closeDiarySearch(); return; }
     var fontL = document.getElementById('fontLayer');
     if (fontL && fontL.classList.contains('open')) { e.preventDefault(); closeFontSheet(); return; }
     if (tab === 'data' && isMineDetailOpen()) { e.preventDefault(); mineGoHome(); return; }
@@ -6418,6 +7004,7 @@
   checkViewport();
   window.addEventListener('resize', function () {
     checkViewport();
+    if (typeof renderDiaryImages === 'function' && tab === 'diary') renderDiaryImages();
     if (typeof updateWallFit === 'function') updateWallFit();
   });
   bindIslandUI();
@@ -6438,7 +7025,11 @@
         renderDayPanel();
       }
       refreshIslandUI();
-      if (tab === 'diary') syncWallDisplay(false);
+      if (tab === 'diary') {
+        // 「每次打开」：从后台回到应用也算打开一次，换一张；按间隔则只重排计时
+        if (wallState.on && wallState.onOpen && wallClock() - wallBootAt > 1500) { wallBootSkip = false; rotateWallOnOpen(); }
+        else syncWallDisplay(false);
+      }
     } else {
       stopWallTimer();
     }
