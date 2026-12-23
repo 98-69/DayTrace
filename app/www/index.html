@@ -34,6 +34,10 @@
     --safe-b: env(safe-area-inset-bottom, 0px);
     --sans: -apple-system, BlinkMacSystemFont, "PingFang SC", "HarmonyOS Sans SC", "MiSans", "Noto Sans SC", "Microsoft YaHei", system-ui, sans-serif;
     --serif: "Noto Serif SC", "Songti SC", "STSong", "SimSun", serif;
+    /* 日记正文的粗细 / 浓淡（字体设置里调，默认“稍粗 + 标准”） */
+    --diary-fw: 400;
+    --diary-stroke: 0.3px;
+    --diary-ink: #2B2520;
   }
   /* ---------- 字体：默认（标题宋体 + 正文黑体）；可切换 ---------- */
   html[data-font="system"] {
@@ -52,6 +56,17 @@
     --sans: "Kaiti SC", "STKaiti", "KaiTi", "楷体", "Noto Serif SC", "Songti SC", "SimSun", serif;
     --serif: "Kaiti SC", "STKaiti", "KaiTi", "楷体", "Noto Serif SC", "Songti SC", "SimSun", serif;
   }
+  /* ---------- 日记正文的粗细 / 浓淡（只影响正文，不动界面其它文字） ---------- */
+  html[data-fw="0"] { --diary-fw: 300; --diary-stroke: 0px; }
+  html[data-fw="1"] { --diary-fw: 400; --diary-stroke: 0px; }
+  html[data-fw="2"] { --diary-fw: 400; --diary-stroke: 0.3px; }
+  html[data-fw="3"] { --diary-fw: 600; --diary-stroke: 0px; }
+  html[data-fw="4"] { --diary-fw: 700; --diary-stroke: 0.45px; }
+  html[data-ink="0"] { --diary-ink: #8C8277; }
+  html[data-ink="1"] { --diary-ink: #5F574E; }
+  html[data-ink="2"] { --diary-ink: #2B2520; }
+  html[data-ink="3"] { --diary-ink: #1A1613; }
+  html[data-ink="4"] { --diary-ink: #000000; }
   body {
     font-family: var(--sans);
     background: var(--bg);
@@ -96,7 +111,6 @@
   @media (min-width: 1000px) and (min-height: 620px) {
     .app { width: 100%; max-width: 980px; height: min(900px, calc(100vh - 48px)); }
     .content { padding: 0 34px 24px; }
-    .addbar { padding: 10px 34px 10px; }
     #view-cal.active {
       display: grid;
       grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
@@ -156,9 +170,7 @@
     transition: background 0.15s, color 0.15s;
   }
   .pill-btn .ic { font-size: 14px; }
-  .pill-btn.quick-open { color: var(--accent-deep); border-color: #EBD3C8; background: #FFFBF7; -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; touch-action: none; }
-  .pill-btn.quick-open.holding { background: var(--accent-soft); border-color: var(--accent); color: var(--accent-deep); }
-  .pill-btn.quick-open.listening { background: var(--accent); border-color: var(--accent); color: #FFF9F4; animation: micPulse 1.1s ease-in-out infinite; }
+  .pill-btn.quick-open { color: var(--accent-deep); border-color: #EBD3C8; background: #FFFBF7; }
   .pill-btn:active { background: var(--accent-soft); color: var(--accent-deep); }
   .brand-search {
     margin-left: 2px; width: 32px; height: 32px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center;
@@ -260,44 +272,18 @@
   }
   .empty .ic { font-size: 30px; color: #D5C9B9; }
 
-  /* ---------- add bar ---------- */
-  .addbar { padding: 8px 16px 8px; background: var(--paper); border-top: 1px solid var(--line2); }
-  .addbox {
-    display: flex; flex-direction: column; gap: 6px;
-    background: var(--card); border: 1px solid var(--line); border-radius: 16px;
-    padding: 7px 8px 6px 8px;
-    box-shadow: 0 4px 14px rgba(80, 55, 30, 0.06);
-    transition: border-color 0.15s, box-shadow 0.15s;
-  }
-  .addbox:focus-within { border-color: #D9B3A5; box-shadow: 0 4px 16px rgba(192, 83, 58, 0.12); }
-  .add-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 28px; }
+  /* ---------- 分段切换（“一句话”弹窗的待办/日程）与时间输入（列表里编辑时用） ---------- */
   .seg { display: inline-flex; background: #F3ECE2; border-radius: 10px; padding: 2px; }
   .seg-btn {
     padding: 2px 11px; font-size: 12.5px; line-height: 1.6; border-radius: 8px; color: var(--ink2);
     transition: background 0.15s, color 0.15s;
   }
   .seg-btn.active { background: var(--card); color: var(--ink); font-weight: 500; box-shadow: 0 1px 3px rgba(80, 55, 30, 0.14); }
-  .time-wrap { display: flex; align-items: center; gap: 6px; }
-  .time-sep { color: var(--ink3); font-size: 14px; }
-  .time-toggle {
-    flex: none; width: 32px; height: 32px; border-radius: 10px; color: var(--ink3); font-size: 18px;
-    display: flex; align-items: center; justify-content: center; transition: background 0.15s, color 0.15s;
-  }
-  .time-toggle:active { background: var(--line2); color: var(--accent-deep); }
   .time-input {
     flex: none; width: 84px; min-width: 0; border: 0; outline: none; background: var(--accent-soft); color: var(--accent-deep);
     border-radius: 9px; padding: 5px 4px 5px 6px; font-size: 14px; font-weight: 600; font-variant-numeric: tabular-nums;
   }
   .time-input::-webkit-calendar-picker-indicator { width: 13px; margin: 0; padding: 0; opacity: 0.55; }
-  .add-main { display: flex; align-items: center; gap: 6px; }
-  .note-input { flex: 1; min-width: 0; border: 0; outline: none; background: transparent; font-size: 15px; padding: 2px 4px 2px 6px; }
-  .note-input::placeholder { color: var(--ink3); }
-  .add-btn {
-    flex: none; width: 36px; height: 36px; border-radius: 50%; background: var(--accent); color: #FFF9F4;
-    display: flex; align-items: center; justify-content: center; font-size: 20px;
-    transition: transform 0.12s, background 0.15s;
-  }
-  .add-btn:active { transform: scale(0.92); background: var(--accent-deep); }
 
   /* ---------- diary ---------- */
   .diary-nav { padding-top: 4px; }
@@ -315,7 +301,9 @@
   .diary-editor {
     min-height: calc(46vh - 28px); outline: none; white-space: pre-wrap; word-break: break-word; overflow-wrap: anywhere;
     font-family: var(--serif); font-size: 16.5px; line-height: 1.95;
-    letter-spacing: 0.2px; color: var(--ink); -webkit-user-select: text; user-select: text;
+    letter-spacing: 0.2px; color: var(--diary-ink, var(--ink)); font-weight: var(--diary-fw, 400);
+    -webkit-text-stroke: var(--diary-stroke, 0px) var(--diary-ink, currentColor);
+    -webkit-user-select: text; user-select: text;
   }
   .diary-editor:empty::before { content: attr(data-placeholder); color: #BDB1A2; pointer-events: none; }
   .diary-imgs { position: absolute; left: 0; top: 0; right: 0; bottom: 0; z-index: 2; pointer-events: none; }
@@ -679,7 +667,7 @@
   .toast.show { opacity: 1; transform: translate(-50%, 0); }
   /* ---------- 手机细节 ---------- */
   /* 输入框字号不低于 16px，iOS 上聚焦时页面就不会被放大 */
-  .note-input, .edit-input, .paste-area { font-size: 16px; }
+  .edit-input, .paste-area { font-size: 16px; }
   .export-area { height: 150px; margin-top: 10px; }
   .dlg-note { min-height: 20px; margin-top: 8px; font-size: 12.5px; line-height: 1.55; color: var(--teal); }
   .brand-actions { display: flex; align-items: center; gap: 8px; }
@@ -699,20 +687,12 @@
   .quick-head h3 { margin: 0; }
   .quick-row {
     display: flex; align-items: center; gap: 8px; margin-top: 10px;
-    background: #FFFDF9; border: 1px solid var(--line); border-radius: 14px; padding: 4px 6px 4px 13px;
+    background: #FFFDF9; border: 1px solid var(--line); border-radius: 14px; padding: 4px 13px;
     transition: border-color 0.15s;
   }
   .quick-row:focus-within { border-color: var(--accent); }
   .quick-input { flex: 1; min-width: 0; border: 0; outline: none; background: transparent; font-size: 16px; padding: 8px 0; color: var(--ink); }
   .quick-input::placeholder { color: var(--ink3); font-size: 14px; }
-  .quick-mic {
-    flex: none; width: 38px; height: 38px; border-radius: 50%; display: flex; align-items: center; justify-content: center;
-    color: var(--accent-deep); background: var(--accent-soft); font-size: 18px;
-    transition: background 0.15s, color 0.15s, transform 0.12s;
-  }
-  .quick-mic:active { transform: scale(0.94); }
-  .quick-mic.on { background: var(--accent); color: #FFF9F4; animation: micPulse 1.1s ease-in-out infinite; }
-  @keyframes micPulse { 0%, 100% { box-shadow: 0 0 0 0 rgba(192, 83, 58, 0.35); } 50% { box-shadow: 0 0 0 7px rgba(192, 83, 58, 0); } }
   .quick-prev { margin-top: 12px; min-height: 58px; font-size: 12.5px; color: var(--ink2); line-height: 1.6; }
   .quick-prev .qp-row { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-bottom: 6px; }
   .qp-chip {
@@ -724,47 +704,6 @@
   .qp-hint { color: var(--ink3); font-size: 12.5px; line-height: 1.65; }
   .qp-hint.qp-err { color: #B0553F; }
   .btn[disabled] { opacity: 0.45; }
-
-  /* ---------- 按住说话：微信式底部语音面板 ---------- */
-  .voice-hud {
-    position: fixed; left: 50%; bottom: calc(var(--safe-b) + 92px); transform: translateX(-50%);
-    z-index: 70; width: min(248px, calc(100vw - 56px));
-    padding: 17px 18px 13px; border-radius: 22px; text-align: center;
-    background: rgba(26, 26, 28, 0.93); color: #fff;
-    box-shadow: 0 14px 36px rgba(0, 0, 0, 0.28);
-    -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px);
-    border: 1px solid rgba(255, 255, 255, 0.08);
-    pointer-events: none;
-    animation: voiceHudIn 0.16s ease;
-  }
-  @keyframes voiceHudIn {
-    from { opacity: 0; transform: translate(-50%, 10px) scale(0.96); }
-    to { opacity: 1; transform: translate(-50%, 0) scale(1); }
-  }
-  .voice-hud .vh-waves { display: flex; align-items: center; justify-content: center; gap: 4px; height: 34px; }
-  .voice-hud .vh-waves i {
-    display: block; width: 3px; height: 9px; border-radius: 2px; background: #fff;
-    animation: vhWave 0.9s ease-in-out infinite;
-  }
-  .voice-hud .vh-waves i:nth-child(1), .voice-hud .vh-waves i:nth-child(5) { animation-delay: -0.65s; }
-  .voice-hud .vh-waves i:nth-child(2), .voice-hud .vh-waves i:nth-child(4) { animation-delay: -0.35s; }
-  .voice-hud .vh-waves i:nth-child(3) { animation-delay: -0.1s; }
-  @keyframes vhWave {
-    0%, 100% { height: 9px; opacity: 0.55; }
-    50% { height: 30px; opacity: 1; }
-  }
-  .voice-hud .vh-main { margin-top: 9px; font-size: 15px; font-weight: 600; letter-spacing: 0.5px; }
-  .voice-hud .vh-sub { margin-top: 3px; font-size: 12px; color: rgba(255, 255, 255, 0.62); }
-  .voice-hud .vh-text {
-    margin-top: 9px; padding-top: 8px; border-top: 1px solid rgba(255, 255, 255, 0.12);
-    font-size: 12.5px; line-height: 1.45; color: rgba(255, 255, 255, 0.92);
-    max-height: 38px; overflow: hidden;
-  }
-  .voice-hud.cancel { background: rgba(125, 35, 27, 0.94); }
-  .voice-hud.cancel .vh-waves i { background: #FFD3CB; }
-  .voice-hud.cancel .vh-sub { color: rgba(255, 255, 255, 0.78); }
-  .voice-hud.processing .vh-waves i { animation-play-state: paused; height: 9px; opacity: 0.5; }
-  .voice-hud.processing .vh-main { color: #FFE6D9; }
 
   /* ---------- 日历：当天心情缩略 ---------- */
   .day-sub { display: flex; align-items: center; justify-content: center; gap: 3px; height: 16px; margin-top: 1px; }
@@ -924,21 +863,33 @@
 
   /* ---------- 日记背景壁纸 ---------- */
   .diary-card { position: relative; transition: background-color 0.35s ease; }
-  /* 壁纸层高度 = 空白日记页的高度（--wall-h，由 JS 按卡片去掉附件后的高度算），
-     不随录音/图片变多而变高，所以背景图不会跟着放大（仍是 cover，只是参照的框固定了） */
+  /* 一页的高度 = 空白日记页的高度（--wall-h，由 JS 按卡片去掉附件后的高度算），
+     不随录音/图片变多而变高，所以背景图不会跟着放大（仍是 cover，只是参照的框固定了）；
+     日记变长后按页铺壁纸：第 1 页用 wallA/wallB 淡入淡出，第 2 页起由 JS 补同样大小的壁纸层 */
   .wall-layer {
     position: absolute; left: 0; right: 0; top: 0; height: var(--wall-h, 100%); z-index: 0; pointer-events: none; opacity: 0;
     background-position: center top; background-size: cover; background-repeat: no-repeat;
     transition: opacity 0.9s ease;
   }
-  /* 内容超过一页时，壁纸底部柔和淡出到同色系延续色（卡片背景色），不会硬切 */
-  .diary-card.wall-fade .wall-layer {
-    -webkit-mask-image: linear-gradient(to bottom, #000 calc(100% - 60px), rgba(0, 0, 0, 0) 100%);
-    mask-image: linear-gradient(to bottom, #000 calc(100% - 60px), rgba(0, 0, 0, 0) 100%);
-  }
   .wall-layer.on { opacity: 1; }
   .wall-layer::after { content: ""; position: absolute; inset: 0; background: rgba(251, 247, 240, var(--wall-veil, 0.1)); }
-  .diary-card > *:not(.wall-layer) { position: relative; z-index: 1; }
+  /* 第 2 页起的壁纸：每页一块、和第一页同样大小（cover 不拉伸），由 JS 按页数补齐 */
+  .wall-pages { position: absolute; left: 0; right: 0; top: 0; bottom: 0; z-index: 0; pointer-events: none; }
+  .wall-page {
+    position: absolute; left: 0; right: 0; top: 0; height: var(--wall-h, 100%); pointer-events: none;
+    background-position: center top; background-size: cover; background-repeat: no-repeat;
+  }
+  .wall-page::after { content: ""; position: absolute; inset: 0; background: rgba(251, 247, 240, var(--wall-veil, 0.1)); }
+  .diary-card.wall-photo .wall-page::after { content: none; }
+  /* 分页：页与页之间的分隔线 + 每页右下角页码（和导出的 PDF 一样） */
+  .diary-page-marks { position: absolute; left: 0; right: 0; top: 0; bottom: 0; z-index: 1; pointer-events: none; }
+  .diary-page-sep { position: absolute; left: 0; right: 0; height: 0; border-top: 1px dashed rgba(43, 37, 32, 0.3); }
+  .diary-page-no {
+    position: absolute; right: 12px; padding: 2px 7px; border-radius: 7px;
+    background: rgba(253, 250, 245, 0.78); font-size: 11px; line-height: 1.3; letter-spacing: 0.5px;
+    color: rgba(43, 37, 32, 0.55); font-variant-numeric: tabular-nums;
+  }
+  .diary-card > *:not(.wall-layer):not(.wall-pages):not(.diary-page-marks) { position: relative; z-index: 1; }
   .diary-card.has-wall { border-color: rgba(255, 255, 255, 0.6); }
   .diary-card.has-wall .diary-foot { border-top-color: rgba(233, 224, 211, 0.6); }
   /* 自定义照片壁纸：不给整张图盖白纱（保留原图颜色、不模糊背景），只在文字区垫一层轻薄纸色 */
@@ -1069,6 +1020,18 @@
 
   /* ---------- 字体设置 ---------- */
   .font-list { display: flex; flex-direction: column; gap: 8px; margin-top: 12px; }
+  /* 正文的粗细 / 浓淡 */
+  .font-tune { margin-top: 12px; padding: 11px 12px 10px; background: #FFFDF9; border: 1px solid var(--line2); border-radius: 14px; }
+  .font-tune-row { display: flex; align-items: center; gap: 10px; }
+  .font-tune-row + .font-tune-row { margin-top: 8px; }
+  .font-tune-label { flex: none; width: 28px; font-size: 12.5px; color: var(--ink3); }
+  .font-tune-seg { flex: 1; min-width: 0; display: flex; gap: 4px; }
+  .font-tune-seg button {
+    flex: 1; min-width: 0; height: 30px; padding: 0; border-radius: 9px; border: 1px solid var(--line); background: #fff;
+    font-size: 12.5px; color: var(--ink2); letter-spacing: 0.2px; transition: background 0.15s, color 0.15s, border-color 0.15s;
+  }
+  .font-tune-seg button.on { background: var(--accent-soft); border-color: var(--accent); color: var(--accent-deep); font-weight: 600; }
+  .font-tune-tip { margin: 9px 0 0; font-size: 11.5px; line-height: 1.6; color: var(--ink3); }
   .font-opt {
     display: flex; align-items: center; gap: 10px; width: 100%; text-align: left;
     padding: 11px 13px; border-radius: 14px; border: 1px solid var(--line2); background: #FFFDF9;
@@ -1111,8 +1074,8 @@
       <div class="brand-row">
         <div class="brand"><span class="brand-dot"></span>日迹</div>
         <div class="brand-actions">
-          <button class="pill-btn quick-open" id="quickOpen" type="button" aria-label="一句话：点按打开，长按直接语音输入">
-            <svg class="ic" viewBox="0 0 24 24"><rect x="9" y="3.2" width="6" height="11" rx="3" fill="none" stroke="currentColor" stroke-width="1.7"/><path d="M5.8 11.5a6.2 6.2 0 0 0 12.4 0M12 17.7v3.1M9 20.8h6" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>
+          <button class="pill-btn quick-open" id="quickOpen" type="button" aria-label="一句话：快捷添加待办或日程">
+            <svg class="ic" viewBox="0 0 24 24"><path d="M12 5.5v13M5.5 12h13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
             <span id="quickOpenLabel">一句话</span>
           </button>
           <button class="pill-btn" id="calToday" type="button">回到今天</button>
@@ -1150,7 +1113,7 @@
         </button></div>
         <div class="brand-actions">
           <button class="pill-btn" id="diaryExportPdf" type="button">导出 PDF</button>
-          <button class="pill-btn" id="diaryExport" type="button">导出这一天</button>
+          <button class="pill-btn" id="diaryExport" type="button">导出 TXT</button>
           <button class="pill-btn" id="diaryToday" type="button">回到今天</button>
         </div>
       </div>
@@ -1169,6 +1132,8 @@
       <div class="diary-card" id="diaryCard">
         <div class="wall-layer" id="wallA" aria-hidden="true"></div>
         <div class="wall-layer" id="wallB" aria-hidden="true"></div>
+        <div class="wall-pages" id="wallPages" aria-hidden="true"></div>
+        <div class="diary-page-marks" id="diaryPageMarks" aria-hidden="true"></div>
         <div class="diary-top">
           <div class="diary-chips">
             <button class="mood-btn" id="diaryMood" type="button" aria-haspopup="dialog" aria-label="选择这一天的心情">
@@ -1401,7 +1366,7 @@
             </div>
             <p class="mine-pane-note">数据只存本机，没有账号和服务器；只有「检查更新」和天气「自动获取」会联网。</p>
             <p class="mine-pane-note">换设备前先导出 txt；图片、音频、壁纸不随 txt 导出。</p>
-            <p class="ver">日迹 · v0.1.32 · 本机版</p>
+            <p class="ver">日迹 · v0.1.33 · 本机版</p>
           </div>
         </div>
       </div>
@@ -1410,34 +1375,6 @@
     </section>
   </main>
 
-  <!-- 添加栏：只在日历页出现 -->
-  <form class="addbar" id="addbar" autocomplete="off">
-    <div class="addbox">
-      <div class="add-top">
-        <div class="seg" id="typeSeg">
-          <button class="seg-btn active" type="button" data-type="todo">待办</button>
-          <button class="seg-btn" type="button" data-type="event">日程</button>
-        </div>
-        <div class="time-wrap" id="timeWrapTodo">
-          <button class="time-toggle" id="timeToggle" type="button" aria-label="给这条待办加时间">
-            <svg class="ic" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.2" fill="none" stroke="currentColor" stroke-width="1.7"/><path d="M12 7.6V12l3 1.8" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>
-          </button>
-          <input type="time" id="noteTime" class="time-input hidden" aria-label="时间">
-        </div>
-        <div class="time-wrap hidden" id="timeWrapEvent">
-          <input type="time" id="eventStart" class="time-input" aria-label="开始时间">
-          <span class="time-sep">–</span>
-          <input type="time" id="eventEnd" class="time-input" aria-label="结束时间">
-        </div>
-      </div>
-      <div class="add-main">
-        <input type="text" id="noteText" class="note-input" placeholder="要做什么…" maxlength="200" enterkeyhint="done" autocomplete="off" autocapitalize="off" spellcheck="false">
-        <button class="add-btn" type="submit" aria-label="添加">
-          <svg class="ic" viewBox="0 0 24 24"><path d="M12 5.5v13M5.5 12h13" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round"/></svg>
-        </button>
-      </div>
-    </div>
-  </form>
 
   <nav class="tabbar">
     <button class="tab active" data-tab="cal" type="button">
@@ -1561,6 +1498,29 @@
         </button>
       </div>
       <div class="font-list" id="fontList"></div>
+      <div class="font-tune">
+        <div class="font-tune-row">
+          <span class="font-tune-label">粗细</span>
+          <div class="font-tune-seg" id="fontWeightSeg" role="group" aria-label="日记正文的粗细">
+            <button type="button" data-fw="0">细</button>
+            <button type="button" data-fw="1">标准</button>
+            <button type="button" data-fw="2">稍粗</button>
+            <button type="button" data-fw="3">粗</button>
+            <button type="button" data-fw="4">特粗</button>
+          </div>
+        </div>
+        <div class="font-tune-row">
+          <span class="font-tune-label">浓淡</span>
+          <div class="font-tune-seg" id="fontInkSeg" role="group" aria-label="日记正文的浓淡">
+            <button type="button" data-ink="0">很淡</button>
+            <button type="button" data-ink="1">淡</button>
+            <button type="button" data-ink="2">标准</button>
+            <button type="button" data-ink="3">浓</button>
+            <button type="button" data-ink="4">很浓</button>
+          </div>
+        </div>
+        <p class="font-tune-tip">只调日记正文；有背景图时调粗一点、浓一点更好认。</p>
+      </div>
       <p class="wall-tip">「跟随系统」用设备当前字体；缺字体会自动替换。设置只存本机。</p>
       <button class="sheet-cancel" id="fontDone" type="button">完成</button>
     </div>
@@ -1580,11 +1540,6 @@
 
 <dialog id="dlg"></dialog>
 <div class="toast" id="toast" role="status"></div>
-<div class="voice-hud hidden" id="voiceHud" role="status" aria-live="polite">
-  <div class="vh-waves"><i></i><i></i><i></i><i></i><i></i></div>
-  <div class="vh-main" id="voiceHudMain">松开 结束</div>
-  <div class="vh-sub" id="voiceHudSub">上滑 取消</div>
-  <div class="vh-text hidden" id="voiceHudText"></div>
 </div>
 
 <script>
@@ -1983,8 +1938,6 @@
   var el = {
     content: $('#content'), grid: $('#calGrid'), monthTitle: $('#monthTitle'),
     dayTitle: $('#dayTitle'), dayWeek: $('#dayWeek'), dayToday: $('#dayToday'), dayCount: $('#dayCount'), noteList: $('#noteList'),
-    addbar: $('#addbar'), noteText: $('#noteText'), noteTime: $('#noteTime'), timeToggle: $('#timeToggle'),
-    evStart: $('#eventStart'), evEnd: $('#eventEnd'),
     diaryText: $('#diaryText'), diaryTitle: $('#diaryTitle'), diarySub: $('#diarySub'), diaryCount: $('#diaryCount'), diaryStatus: $('#diaryStatus'),
     dlg: $('#dlg'), toast: $('#toast')
   };
@@ -2355,71 +2308,7 @@
     }
   });
 
-  /* ---------------- 添加待办 / 日程 ---------------- */
-  var addType = 'todo';
-
-  function hideTimeInput() {
-    el.noteTime.classList.add('hidden');
-    el.noteTime.value = '';
-    el.timeToggle.classList.remove('hidden');
-  }
-  el.timeToggle.addEventListener('click', function () {
-    el.timeToggle.classList.add('hidden');
-    el.noteTime.classList.remove('hidden');
-    try { el.noteTime.showPicker && el.noteTime.showPicker(); } catch (e) {}
-    el.noteTime.focus();
-  });
-  el.noteTime.addEventListener('blur', function () {
-    if (!el.noteTime.value) hideTimeInput();
-  });
-
-  function setAddType(t) {
-    addType = t === 'event' ? 'event' : 'todo';
-    $$('#typeSeg .seg-btn').forEach(function (b) { b.classList.toggle('active', b.dataset.type === addType); });
-    $('#timeWrapTodo').classList.toggle('hidden', addType !== 'todo');
-    $('#timeWrapEvent').classList.toggle('hidden', addType !== 'event');
-    el.noteText.setAttribute('placeholder', addType === 'event' ? '这段时间做什么…' : '要做什么…');
-  }
-  $('#typeSeg').addEventListener('click', function (e) {
-    var b = e.target.closest('.seg-btn');
-    if (b) setAddType(b.dataset.type);
-  });
-
-  el.addbar.addEventListener('submit', function (e) {
-    e.preventDefault();
-    var text = el.noteText.value.trim();
-    if (!text) { el.noteText.focus(); return; }
-    var item;
-    if (addType === 'event') {
-      // 日程的起止时间都是选填：都空 = 一天里要做的一件事；只填一边也允许
-      var st = el.evStart.value || '', en = el.evEnd.value || '';
-      if (st && en && en <= st) {
-        toast('结束时间要晚于开始时间');
-        try { el.evEnd.showPicker && el.evEnd.showPicker(); } catch (err) {}
-        el.evEnd.focus();
-        return;
-      }
-      item = { id: uid(), type: 'event', text: text, start: st, end: en, createdAt: Date.now() };
-    } else {
-      var time = el.noteTime.classList.contains('hidden') ? '' : (el.noteTime.value || '');
-      item = { id: uid(), text: text, time: time, done: false, createdAt: Date.now() };
-    }
-    if (!notes[sel]) notes[sel] = [];
-    notes[sel].push(item);
-    persistNotes();
-    el.noteText.value = '';
-    if (addType === 'event') { el.evStart.value = ''; el.evEnd.value = ''; }
-    else hideTimeInput();
-    editingId = null;
-    renderCalendar();
-    renderDayPanel();
-    el.noteText.focus();
-    // 让新加的那条露出来
-    requestAnimationFrame(function () { el.content.scrollTo({ top: el.content.scrollHeight, behavior: 'smooth' }); });
-  });
-
   /* ================= 一句话：跳到某天 / 记一条 ================= */
-  var IC_MIC = '<svg class="ic" viewBox="0 0 24 24"><rect x="9" y="3.2" width="6" height="11" rx="3" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M5.8 11.5a6.2 6.2 0 0 0 12.4 0M12 17.7v3.1M9 20.8h6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>';
   var CN_DIGIT = { '零': 0, '〇': 0, '一': 1, '二': 2, '两': 2, '三': 3, '四': 4, '五': 5, '六': 6, '七': 7, '八': 8, '九': 9 };
   var RE_QN = '(?:\\d{1,2}|[零〇一二两三四五六七八九十]{1,3})';
 
@@ -2630,12 +2519,14 @@
     text = text.replace(/[\s,，、]+$/, '').trim();
     if (text.length > 200) text = text.slice(0, 200);
 
-    if (!hasDate && !text) return null;
+    var hasTime = !!(singleTime || rangeStart);
+    if (!hasDate && !text && !hasTime) return null;
 
     return {
       dateKey: hasDate ? dateKey : (baseKey || today),
       isDefaultDate: !hasDate,
       hasDate: hasDate,
+      hasTime: hasTime,
       text: text,
       isJump: hasDate && !text,
       type: rangeStart ? 'event' : 'todo',
@@ -2650,7 +2541,7 @@
     if (!box) return;
     var val = String(raw == null ? '' : raw).trim();
     if (!val) {
-      box.innerHTML = '<div class="qp-hint">说一句或写一句，比如「1月24日 下午3点 提醒我交报告」；只写「1月24日」就直接跳到那一天。也可以点右边的麦克风、长按顶部的「一句话」直接说，或用键盘上的语音输入。</div>';
+      box.innerHTML = '<div class="qp-hint">写一句，比如「1月24日 下午3点 提醒我交报告」；只写「1月24日」就直接跳到那一天。</div>';
       return;
     }
     if (!res) {
@@ -2663,7 +2554,7 @@
     }
     var effType = type === 'event' ? 'event' : 'todo';
     var html = '<div class="qp-row"><span class="qp-chip">' + esc(fmtQuickChip(res.dateKey)) + '</span>';
-    if (res.text) {
+    if (res.text || res.hasTime) {
       if (effType === 'event') {
         var evS = res.start || res.time || '', evE = res.end || '';
         html += '<span class="qp-chip tea">日程</span>';
@@ -2679,6 +2570,8 @@
     html += '</div>';
     if (res.text) {
       html += '<div class="qp-row"><span class="qp-text">' + esc(res.text) + '</span></div>';
+    } else if (res.hasTime) {
+      html += '<div class="qp-hint">时间认出来了，再写点要做什么就能添加。</div>';
     } else {
       html += '<div class="qp-hint">只说了日期，确定后直接跳到这一天。</div>';
     }
@@ -2686,10 +2579,8 @@
     box.innerHTML = html;
   }
 
-  /* ---- 语音：弹窗里的麦克风点击说话；顶部「一句话」长按 = 按住说话（微信式：按住说、松手结束、上滑取消） ---- */
+  /* ---- 「一句话」弹窗：类型切换、预览与确定按钮 ---- */
   var quickType = 'todo'; // “一句话”里要创建的类型：todo 待办 / event 日程
-  var quickVoice = { active: false, rec: null, target: 'dialog' };
-  var voiceHold = { started: false, processing: false, cancel: false, native: false, pid: null, startY: 0, lastText: '', finishTimer: null };
 
   function setQuickType(t) {
     quickType = t === 'event' ? 'event' : 'todo';
@@ -2700,322 +2591,22 @@
     });
   }
 
-  function setQuickMicState(on) {
-    quickVoice.active = !!on;
-    var b = $('#quickMic');
-    if (b) b.classList.toggle('on', quickVoice.active);
-  }
-
-  function stopQuickVoice() {
-    var rec = quickVoice.rec;
-    quickVoice.rec = null;
-    if (rec) {
-      rec.onresult = null; rec.onend = null; rec.onerror = null;
-      try { rec.abort(); } catch (e) { try { rec.stop(); } catch (e2) {} }
-    }
-    if (quickVoice.active && window.AndroidBridge && typeof window.AndroidBridge.cancelVoiceClick === 'function') {
-      try { window.AndroidBridge.cancelVoiceClick(); } catch (e) {}
-    }
-    setQuickMicState(false);
-  }
-
-  /** 刷新“一句话”弹窗的预览和确定按钮（输入、语音结果、类型切换都走这里）
+  /** 刷新“一句话”弹窗的预览和确定按钮（输入、类型切换都走这里）
    *  autoType !== false 时：解析出完整时间区间（如 14:00–16:00）会自动切到“日程”；手动点类型切换时传 false */
   function refreshQuickDialog(autoType) {
     var inp = $('#quickInput'), okBtn = $('#quickOk');
     if (!inp || !okBtn) return;
     var res = parseQuick(inp.value, sel);
     if (autoType !== false && res && !res.error && res.start && res.end) setQuickType('event');
-    okBtn.disabled = !res || !!res.error;
+    // 只认出了时间、还没写内容：预览里把时间显示出来，但先不让添加
+    var needText = !!(res && !res.error && !res.text && !res.isJump);
+    okBtn.disabled = !res || !!res.error || needText;
     okBtn.textContent = (res && res.isJump) ? '跳到这一天' : '添加';
     renderQuickPreview(res, inp.value, quickType);
   }
 
-  function applyVoiceText(text) {
-    var inp = $('#quickInput');
-    if (!inp) return;
-    var t = String(text || '').trim();
-    if (!t) return;
-    inp.value = t;
-    refreshQuickDialog();
-    try { inp.setSelectionRange(t.length, t.length); } catch (e) {}
-  }
-
-  /* ---- 微信式按住说话：底部面板 ---- */
-  function showVoiceHud() {
-    var hud = $('#voiceHud');
-    if (!hud) return;
-    hud.classList.remove('hidden', 'cancel', 'processing');
-    var main = $('#voiceHudMain'), sub = $('#voiceHudSub');
-    if (main) main.textContent = '松开 结束';
-    if (sub) sub.textContent = '上滑 取消';
-    setVoiceHudTranscript('');
-  }
-  function hideVoiceHud() {
-    var hud = $('#voiceHud');
-    if (hud) hud.classList.add('hidden');
-  }
-  function setVoiceHudCancel(on) {
-    var hud = $('#voiceHud');
-    if (!hud) return;
-    hud.classList.toggle('cancel', !!on);
-    hud.classList.remove('processing');
-    var main = $('#voiceHudMain'), sub = $('#voiceHudSub');
-    if (main) main.textContent = on ? '松开 取消' : '松开 结束';
-    if (sub) sub.textContent = on ? '下滑 继续' : '上滑 取消';
-  }
-  function setVoiceHudProcessing() {
-    var hud = $('#voiceHud');
-    if (!hud) return;
-    hud.classList.remove('cancel');
-    hud.classList.add('processing');
-    var main = $('#voiceHudMain'), sub = $('#voiceHudSub');
-    if (main) main.textContent = '识别中…';
-    if (sub) sub.textContent = '稍等';
-    var lab = $('#quickOpenLabel');
-    if (lab) lab.textContent = '识别中…';
-  }
-  function setVoiceHudTranscript(text) {
-    var box = $('#voiceHudText');
-    if (!box) return;
-    var t = String(text || '').trim();
-    if (t) { box.textContent = t; box.classList.remove('hidden'); }
-    else { box.textContent = ''; box.classList.add('hidden'); }
-  }
-
-  function cleanupVoiceHold() {
-    if (voiceHold.finishTimer) { clearTimeout(voiceHold.finishTimer); voiceHold.finishTimer = null; }
-    var rec = quickVoice.rec;
-    if (rec) {
-      rec.onresult = null; rec.onend = null; rec.onerror = null;
-      try { rec.abort(); } catch (e) {}
-      quickVoice.rec = null;
-    }
-    voiceHold.started = false;
-    voiceHold.processing = false;
-    voiceHold.cancel = false;
-    voiceHold.native = false;
-    voiceHold.pid = null;
-    voiceHold.lastText = '';
-    var btn = $('#quickOpen');
-    if (btn) btn.classList.remove('holding', 'listening');
-    var lab = $('#quickOpenLabel');
-    if (lab) lab.textContent = '一句话';
-    hideVoiceHud();
-  }
-
-  function finishVoiceHold(text) {
-    if (!voiceHold.started) return;
-    var t = String(text || '').trim();
-    cleanupVoiceHold();
-    if (t) openQuickDialog({ prefill: t, fromVoice: true });
-    else toast('没听清，再说一次');
-  }
-
-  function cancelVoiceHold() {
-    if (!voiceHold.started) return;
-    if (voiceHold.native) {
-      try { if (window.AndroidBridge && typeof window.AndroidBridge.cancelVoiceHold === 'function') window.AndroidBridge.cancelVoiceHold(); } catch (e) {}
-    }
-    cleanupVoiceHold();
-  }
-
-  function startVoiceHold() {
-    if (voiceHold.started) return;
-    voiceHold.started = true;
-    voiceHold.processing = false;
-    voiceHold.cancel = false;
-    voiceHold.native = false;
-    voiceHold.lastText = '';
-    var btn = $('#quickOpen');
-    if (btn) btn.classList.add('holding', 'listening');
-    var lab = $('#quickOpenLabel');
-    if (lab) lab.textContent = '松手结束';
-    showVoiceHud();
-    try { if (navigator.vibrate) navigator.vibrate(12); } catch (e) {}
-
-    if (window.AndroidBridge && typeof window.AndroidBridge.startVoiceHold === 'function') {
-      voiceHold.native = true;
-      var vr = null;
-      try { vr = window.AndroidBridge.startVoiceHold(); } catch (e) { vr = null; }
-      var vok = (vr === true || vr === 'ok');
-      if (!vok) {
-        cleanupVoiceHold();
-        if (vr === 'need_permission') toast('请允许麦克风权限，允许后再按住说话');
-        else if (vr === 'no_service') toast('这台手机没有可用的语音识别，可以用键盘上的语音输入');
-        else toast('语音识别启动失败，可以用键盘上的语音输入');
-      }
-      return;
-    }
-
-    var SR = window.SpeechRecognition || window.webkitSpeechRecognition;
-    if (!SR) {
-      cleanupVoiceHold();
-      toast('当前浏览器不支持语音识别，可以用键盘上的语音输入');
-      return;
-    }
-    try {
-      var rec = new SR();
-      rec.lang = 'zh-CN';
-      rec.interimResults = true;
-      rec.continuous = true;
-      rec.maxAlternatives = 1;
-      quickVoice.rec = rec;
-      rec.onresult = function (ev) {
-        if (quickVoice.rec !== rec || !voiceHold.started) return;
-        var s = '';
-        for (var i = 0; i < ev.results.length; i++) s += ev.results[i][0].transcript;
-        voiceHold.lastText = s;
-        if (!voiceHold.processing) setVoiceHudTranscript(s);
-      };
-      rec.onerror = function (ev) {
-        if (quickVoice.rec !== rec) return;
-        quickVoice.rec = null;
-        var code = ev && ev.error;
-        var cancelled = voiceHold.cancel;
-        cleanupVoiceHold();
-        if (cancelled || code === 'aborted') return;
-        if (code === 'not-allowed' || code === 'service-not-allowed') toast('没有麦克风权限，请在浏览器里允许使用麦克风');
-        else if (code === 'no-speech') toast('没听到声音，再试一次');
-        else if (code === 'network') toast('语音识别连不上网络，可以用键盘上的语音输入');
-        else toast('语音识别失败，可以用键盘上的语音输入');
-      };
-      rec.onend = function () {
-        if (quickVoice.rec !== rec) return;
-        quickVoice.rec = null;
-        if (!voiceHold.started) return;
-        var t = voiceHold.lastText;
-        var cancelled = voiceHold.cancel;
-        var wasProcessing = voiceHold.processing;
-        cleanupVoiceHold();
-        if (!cancelled && t.trim()) openQuickDialog({ prefill: t.trim(), fromVoice: true });
-        else if (!cancelled && wasProcessing) toast('没听清，再说一次');
-      };
-      rec.start();
-    } catch (e) {
-      cleanupVoiceHold();
-      toast('语音识别启动失败，可以用键盘上的语音输入');
-    }
-  }
-
-  function releaseVoiceHold() {
-    if (!voiceHold.started || voiceHold.processing) return;
-    if (voiceHold.cancel) { cancelVoiceHold(); return; }
-    voiceHold.processing = true;
-    setVoiceHudProcessing();
-    if (voiceHold.native) {
-      try { if (window.AndroidBridge && typeof window.AndroidBridge.stopVoiceHold === 'function') window.AndroidBridge.stopVoiceHold(); } catch (e) {}
-      voiceHold.finishTimer = setTimeout(function () {
-        if (voiceHold.started && voiceHold.processing) {
-          var t = voiceHold.lastText;
-          if (t.trim()) finishVoiceHold(t);
-          else { cleanupVoiceHold(); toast('没听清，再说一次'); }
-        }
-      }, 6000);
-    } else {
-      var rec = quickVoice.rec;
-      if (rec) { try { rec.stop(); } catch (e) {} }
-      voiceHold.finishTimer = setTimeout(function () {
-        if (voiceHold.started && voiceHold.processing) {
-          var t = voiceHold.lastText;
-          if (t.trim()) finishVoiceHold(t);
-          else { cleanupVoiceHold(); toast('没听清，再说一次'); }
-        }
-      }, 4000);
-    }
-  }
-
-  /* ---- 弹窗内麦克风：点击开始/停止（原生走系统语音识别界面，浏览器走 Web Speech） ---- */
-  window.__onVoiceResult = function (text) {
-    if (voiceHold.started && voiceHold.native) { finishVoiceHold(text); return; }
-    setQuickMicState(false);
-    var t = String(text || '').trim();
-    if (!el.dlg.open || !$('#quickInput')) return;
-    if (t) applyVoiceText(t);
-  };
-  window.__onVoiceError = function (msg) {
-    if (voiceHold.started && voiceHold.native) {
-      var wasCancel = voiceHold.cancel;
-      cleanupVoiceHold();
-      if (!wasCancel) toast(msg || '语音没听清，再说一次');
-      return;
-    }
-    setQuickMicState(false);
-    if (!el.dlg.open || !$('#quickInput')) return;
-    toast(msg || '语音没听清，再说一次');
-  };
-  window.__onVoiceCancel = function () {
-    if (voiceHold.started && voiceHold.native) { cleanupVoiceHold(); return; }
-    setQuickMicState(false);
-  };
-  window.__onVoicePartial = function (text) {
-    if (voiceHold.started && voiceHold.native) {
-      var t = String(text || '').trim();
-      if (t) { voiceHold.lastText = t; setVoiceHudTranscript(t); }
-    } else if (!voiceHold.started) {
-      // 弹窗麦克风点击说话：边识别边填进输入框
-      var t2 = String(text || '').trim();
-      if (t2 && el.dlg.open && $('#quickInput')) applyVoiceText(t2);
-    }
-  };
-
-  function startQuickVoice(target) {
-    if (quickVoice.active) { stopQuickVoice(); return; }
-    if (!$('#quickInput')) return;
-    quickVoice.target = 'dialog';
-
-    if (window.AndroidBridge && typeof window.AndroidBridge.startVoice === 'function') {
-      setQuickMicState(true);
-      var launched = false;
-      try { launched = window.AndroidBridge.startVoice() !== false; } catch (e) { launched = false; }
-      if (!launched) {
-        setQuickMicState(false);
-        toast('这台手机没有可用的语音识别，可以用键盘上的语音输入');
-      }
-      return;
-    }
-
-    var SR = window.SpeechRecognition || window.webkitSpeechRecognition;
-    if (!SR) {
-      toast('当前浏览器不支持语音识别，可以用键盘上的语音输入');
-      return;
-    }
-    try {
-      var rec = new SR();
-      rec.lang = 'zh-CN';
-      rec.interimResults = true;
-      rec.maxAlternatives = 1;
-      rec.continuous = false;
-      quickVoice.rec = rec;
-      setQuickMicState(true);
-      rec.onresult = function (ev) {
-        if (quickVoice.rec !== rec) return;
-        var s = '';
-        for (var i = 0; i < ev.results.length; i++) s += ev.results[i][0].transcript;
-        applyVoiceText(s);
-      };
-      rec.onerror = function (ev) {
-        var code = ev && ev.error;
-        stopQuickVoice();
-        if (code === 'aborted') return;
-        if (code === 'not-allowed' || code === 'service-not-allowed') toast('没有麦克风权限，请在浏览器里允许使用麦克风');
-        else if (code === 'no-speech') toast('没听到声音，再试一次');
-        else if (code === 'network') toast('语音识别连不上网络，可以用键盘上的语音输入');
-        else toast('语音识别失败，可以用键盘上的语音输入');
-      };
-      rec.onend = function () {
-        if (quickVoice.rec === rec) { quickVoice.rec = null; setQuickMicState(false); }
-      };
-      rec.start();
-    } catch (e) {
-      stopQuickVoice();
-      toast('语音识别启动失败，可以用键盘上的语音输入');
-    }
-  }
-
   function openQuickDialog(opts) {
     opts = opts || {};
-    stopQuickVoice();
     quickType = 'todo';
     el.dlg.classList.add('quick');
     el.dlg.innerHTML =
@@ -3029,7 +2620,6 @@
         '</div>' +
         '<div class="quick-row">' +
           '<input id="quickInput" class="quick-input" type="text" maxlength="120" placeholder="1月24日 下午3点 提醒我交报告" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="done">' +
-          '<button class="quick-mic" id="quickMic" type="button" aria-label="语音输入">' + IC_MIC + '</button>' +
         '</div>' +
         '<div class="quick-prev" id="quickPrev"></div>' +
       '</div>' +
@@ -3040,13 +2630,14 @@
     var inp = $('#quickInput'), okBtn = $('#quickOk');
     if (opts.prefill) inp.value = opts.prefill;
 
-    function close() { stopQuickVoice(); if (el.dlg.open) el.dlg.close(); }
+    function close() { if (el.dlg.open) el.dlg.close(); }
 
     function submit() {
       var res = parseQuick(inp.value, sel);
       if (!res) { toast('还没写日期或内容'); try { inp.focus(); } catch (e) {} return; }
       if (res.error) { toast(res.error); return; }
       if (!res.text) {
+        if (!res.isJump) { toast('时间认出来了，再写点要做什么'); try { inp.focus(); } catch (e) {} return; }
         close();
         selectDate(res.dateKey);
         toast('已跳到 ' + fmtQuickChip(res.dateKey));
@@ -3077,79 +2668,21 @@
       setQuickType(b.dataset.type);
       refreshQuickDialog(false);
     });
-    $('#quickMic').addEventListener('click', function () { startQuickVoice('dialog'); });
     el.dlg.querySelector('[data-act="cancel"]').addEventListener('click', close);
     okBtn.addEventListener('click', submit);
     el.dlg.onclick = function (e) { if (e.target === el.dlg) close(); };
-    el.dlg.addEventListener('close', function () { stopQuickVoice(); }, { once: true });
 
     if (el.dlg.open) el.dlg.close();
     el.dlg.showModal();
     refreshQuickDialog(true);
-    if (!opts.fromVoice) { try { inp.focus(); } catch (e) {} }
+    try { inp.focus(); } catch (e) {}
   }
 
-  /* ---- 顶部「一句话」按钮：点按打开窗口；长按直接进入微信式按住说话 ---- */
+  /* ---- 顶部「一句话」按钮：点一下打开窗口（唯一的添加入口） ---- */
   (function () {
     var btn = $('#quickOpen');
     if (!btn) return;
-    var pressTimer = null, suppressQuickClick = false, pointerDown = false, holdUsed = false;
-
-    function clearPressTimer() {
-      if (pressTimer) { clearTimeout(pressTimer); pressTimer = null; }
-    }
-
-    btn.addEventListener('pointerdown', function (e) {
-      if (e.pointerType === 'mouse' && e.button !== 0) return;
-      if (voiceHold.started) return;
-      pointerDown = true;
-      holdUsed = false;
-      voiceHold.pid = e.pointerId;
-      voiceHold.startY = e.clientY;
-      voiceHold.cancel = false;
-      try { btn.setPointerCapture(e.pointerId); } catch (err) {}
-      clearPressTimer();
-      pressTimer = setTimeout(function () {
-        pressTimer = null;
-        if (!pointerDown) return;
-        holdUsed = true;
-        startVoiceHold();
-      }, 200);
-    });
-
-    btn.addEventListener('pointermove', function (e) {
-      if (!voiceHold.started || voiceHold.processing || e.pointerId !== voiceHold.pid) return;
-      var shouldCancel = (voiceHold.startY - e.clientY) > 64;
-      if (shouldCancel !== voiceHold.cancel) {
-        voiceHold.cancel = shouldCancel;
-        setVoiceHudCancel(shouldCancel);
-      }
-    });
-
-    btn.addEventListener('pointerup', function (e) {
-      pointerDown = false;
-      clearPressTimer();
-      if (!holdUsed) return; // 短按：交给 click 打开弹窗
-      holdUsed = false;
-      suppressQuickClick = true;
-      setTimeout(function () { suppressQuickClick = false; }, 500);
-      if (!voiceHold.started || voiceHold.processing) return;
-      if (voiceHold.cancel) cancelVoiceHold();
-      else releaseVoiceHold();
-    });
-
-    btn.addEventListener('pointercancel', function (e) {
-      pointerDown = false;
-      clearPressTimer();
-      holdUsed = false;
-      if (voiceHold.started) cancelVoiceHold();
-    });
-
-    btn.addEventListener('click', function (e) {
-      if (suppressQuickClick) { suppressQuickClick = false; e.preventDefault(); return; }
-      if (voiceHold.started) return;
-      openQuickDialog();
-    });
+    btn.addEventListener('click', function () { openQuickDialog(); });
     btn.addEventListener('contextmenu', function (e) { e.preventDefault(); });
   })();
 
@@ -3213,6 +2746,8 @@
     updateDiaryMeta();
     renderDiaryMedia();
     syncWallDisplay(false);
+    // 页面刚显示出来时才量得到真实高度：进日记页后按当前长度重新分页
+    if (typeof updateWallFit === 'function') updateWallFit();
   }
 
   function saveDiaryNow() {
@@ -4110,6 +3645,55 @@
     node.setAttribute('data-wall-id', id);
     return true;
   }
+  /** 第 2 页起的壁纸层：同一张壁纸、同样大小（cover 不拉伸），只是位置不同 */
+  function paintWallPage(node, id) {
+    if (!node) return false;
+    var p = getWallPreset(id), bg = '', veil = 0.08;
+    if (p) bg = p.css;
+    else if (wallData[id]) { bg = 'url("' + wallData[id] + '")'; veil = 0.0; }
+    else return false;
+    node.style.backgroundImage = bg;
+    node.style.backgroundSize = 'cover';
+    node.style.backgroundPosition = 'center top';
+    node.style.backgroundRepeat = 'no-repeat';
+    node.style.setProperty('--wall-veil', veil);
+    node.setAttribute('data-wall-id', id);
+    return true;
+  }
+  /** 按当前卡片高度补齐每一页的壁纸，并在页与页之间画分隔线、右下角标页码（像导出的 PDF） */
+  function syncWallPages() {
+    var card = document.getElementById('diaryCard');
+    var box = document.getElementById('wallPages');
+    var marks = document.getElementById('diaryPageMarks');
+    if (!card || !box || !marks) return;
+    var h = wallBaseHeight();
+    if (!h) return;
+    var total = Math.max(1, Math.ceil((card.offsetHeight - 4) / h));
+    var hasWall = card.classList.contains('has-wall') && !!wallShownId && wallShownId !== 'paper';
+    var need = hasWall ? total - 1 : 0;
+    while (box.children.length > need) box.removeChild(box.lastChild);
+    while (box.children.length < need) {
+      var d = document.createElement('div');
+      d.className = 'wall-page';
+      box.appendChild(d);
+    }
+    for (var k = 0; k < need; k++) {
+      var node = box.children[k];
+      node.style.top = ((k + 1) * h) + 'px';
+      node.style.height = h + 'px';
+      if (node.getAttribute('data-wall-id') !== wallShownId) paintWallPage(node, wallShownId);
+    }
+    var sig = total + '|' + h;
+    if (marks.getAttribute('data-sig') !== sig) {
+      var html = '';
+      if (total > 1) {
+        for (var p = 1; p < total; p++) html += '<i class="diary-page-sep" style="top:' + (p * h) + 'px"></i>';
+        for (var q = 0; q < total; q++) html += '<span class="diary-page-no" style="top:' + ((q + 1) * h - 19) + 'px">' + (q + 1) + ' / ' + total + '</span>';
+      }
+      marks.innerHTML = html;
+      marks.setAttribute('data-sig', sig);
+    }
+  }
   /* 壁纸不随内容变高而放大：壁纸层高度锁定为「空白日记页」的高度 */
   var wallTints = {}, wallTintPending = {};
   function wallPresetTint(p) {
@@ -4159,10 +3743,11 @@
   function updateWallFit() {
     var card = document.getElementById('diaryCard');
     if (!card) return;
-    if (!card.classList.contains('has-wall')) { card.classList.remove('wall-fade'); return; }
+    // 一页的高度始终按当前卡片重新量；没有壁纸时也写上，分页标记和壁纸层用同一个值
     var h = wallBaseHeight();
-    card.style.setProperty('--wall-h', h + 'px');
-    card.classList.toggle('wall-fade', card.offsetHeight > h + 6);
+    if (h) card.style.setProperty('--wall-h', h + 'px');
+    card.classList.remove('wall-fade');
+    syncWallPages();
   }
   function applyWall(id) {
     if (!wallReady) return;
@@ -4176,6 +3761,7 @@
       card.classList.remove('has-wall', 'wall-photo', 'wall-fade');
       card.style.backgroundColor = '';
       if (wallState.lastId) { wallState.lastId = ''; saveWallSettings(); }
+      syncWallPages();
       return;
     }
     var nextLayer = wallFront === 'A' ? b : a;
@@ -4184,6 +3770,7 @@
       prevLayer.classList.remove('on'); nextLayer.classList.remove('on');
       card.classList.remove('has-wall', 'wall-photo', 'wall-fade');
       card.style.backgroundColor = '';
+      syncWallPages();
       return;
     }
     nextLayer.classList.add('on');
@@ -4701,6 +4288,44 @@
     try { saved = localStorage.getItem(LS_FONT) || ''; } catch (e) {}
     applyFont(getFont(saved).id);
   })();
+
+  /* 正文粗细 / 浓淡：只影响日记正文，默认“稍粗 + 标准”（有背景图时也能看清） */
+  var LS_FONT_STYLE = 'riji.fontstyle.v1';
+  var fontStyle = { w: 2, ink: 2 };
+  function applyFontStyle() {
+    var root = document.documentElement;
+    root.setAttribute('data-fw', String(fontStyle.w));
+    root.setAttribute('data-ink', String(fontStyle.ink));
+    var ws = document.querySelectorAll('#fontWeightSeg [data-fw]');
+    for (var i = 0; i < ws.length; i++) {
+      var on = +ws[i].getAttribute('data-fw') === fontStyle.w;
+      ws[i].classList.toggle('on', on);
+      ws[i].setAttribute('aria-pressed', on ? 'true' : 'false');
+    }
+    var ks = document.querySelectorAll('#fontInkSeg [data-ink]');
+    for (var j = 0; j < ks.length; j++) {
+      var on2 = +ks[j].getAttribute('data-ink') === fontStyle.ink;
+      ks[j].classList.toggle('on', on2);
+      ks[j].setAttribute('aria-pressed', on2 ? 'true' : 'false');
+    }
+  }
+  function setFontStyle(key, val) {
+    val = +val;
+    if (isNaN(val) || val < 0 || val > 4) return;
+    fontStyle[key] = Math.round(val);
+    applyFontStyle();
+    try { localStorage.setItem(LS_FONT_STYLE, JSON.stringify(fontStyle)); } catch (e) {}
+  }
+  (function loadFontStyle() {
+    try {
+      var raw = JSON.parse(localStorage.getItem(LS_FONT_STYLE) || 'null');
+      if (raw && typeof raw === 'object') {
+        if (isFinite(raw.w) && raw.w >= 0 && raw.w <= 4) fontStyle.w = Math.round(+raw.w);
+        if (isFinite(raw.ink) && raw.ink >= 0 && raw.ink <= 4) fontStyle.ink = Math.round(+raw.ink);
+      }
+    } catch (e) {}
+    applyFontStyle();
+  })();
   function openFontSheet() {
     applyFont(fontId);
     var layer = document.getElementById('fontLayer');
@@ -4731,6 +4356,16 @@
       if (!b) return;
       setFont(b.getAttribute('data-font-opt'));
     });
+    var wSeg = document.getElementById('fontWeightSeg');
+    if (wSeg) wSeg.addEventListener('click', function (e) {
+      var b = e.target.closest ? e.target.closest('[data-fw]') : null;
+      if (b) setFontStyle('w', b.getAttribute('data-fw'));
+    });
+    var iSeg = document.getElementById('fontInkSeg');
+    if (iSeg) iSeg.addEventListener('click', function (e) {
+      var b = e.target.closest ? e.target.closest('[data-ink]') : null;
+      if (b) setFontStyle('ink', b.getAttribute('data-ink'));
+    });
   })();
 
   /* ================= 标签页切换 ================= */
@@ -4740,7 +4375,6 @@
     tab = name;
     $$('.tab').forEach(function (b) { b.classList.toggle('active', b.dataset.tab === name); });
     $$('.view').forEach(function (v) { v.classList.toggle('active', v.id === 'view-' + name); });
-    el.addbar.classList.toggle('hidden', name !== 'cal');
     if (name !== 'diary') { stopWallTimer(); stopAudio(); }
     el.content.scrollTop = 0;
     if (name === 'diary') { openDiaryFor(sel); rotateWallOnOpen(); }
@@ -5935,6 +5569,19 @@
     cb('local');
   }
 
+  /** 更新说明排版：【分区】标题加粗，条目逐行显示 */
+  function formatUpdateNotes(notes) {
+    var lines = String(notes || '').replace(/\r\n?/g, '\n').split('\n');
+    var html = '';
+    for (var i = 0; i < lines.length; i++) {
+      var ln = lines[i].trim();
+      if (!ln) continue;
+      var m = /^【(.+)】$/.exec(ln);
+      html += (html ? '<br>' : '') + (m ? '<b>' + esc(m[1]) + '</b>' : esc(ln));
+    }
+    return html;
+  }
+
   function checkUpdate() {
     if (updateChecking) return;
     updateChecking = true;
@@ -5950,9 +5597,9 @@
       if (cmpVer(data.version, cur) <= 0) { toast('已是最新版本 v' + cur); return; }
 
       var inApk = !!(window.AndroidBridge && typeof window.AndroidBridge.openExternal === 'function');
-      var notes = String(data.notes || '').replace(/\r\n?/g, '\n');
+      var notes = String(data.notes || '');
       var body = '当前 v' + esc(cur) + '，线上已更新到 <b>v' + esc(String(data.version)) + '</b>。' +
-                 (notes ? '<br><br>' + esc(notes).replace(/\n/g, '<br>') : '') +
+                 (notes.trim() ? '<br><br>' + formatUpdateNotes(notes) : '') +
                  (inApk
                    ? '<br><br>点“去下载”会在浏览器里打开新版安装包，下载后点开安装即可覆盖升级，日记和日程都不会丢。'
                    : '<br><br>点“立即更新”会重新载入新版页面。');

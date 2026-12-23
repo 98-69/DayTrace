@@ -92,6 +92,22 @@ async function main() {
   const results = [];
   const check = (name, ok, extra) => { results.push((ok ? 'PASS ' : 'FAIL ') + name + (extra !== undefined ? '  → ' + JSON.stringify(extra) : '')); };
 
+  // 唯一的添加入口：右上角「一句话」（底部添加栏已删）。type: 'todo' | 'event'；日期/时间写在 text 里
+  const addQuick = async (type, text) => {
+    await evalJS(`(function(){
+      document.querySelector('#quickOpen').click();
+      var seg = document.querySelector('#quickSeg .seg-btn[data-type="${type}"]');
+      if (seg) seg.click();
+      var inp = document.querySelector('#quickInput');
+      inp.value = ${JSON.stringify(text)};
+      inp.dispatchEvent(new Event('input', { bubbles: true }));
+      return true;
+    })()`);
+    await sleep(90);
+    await evalJS(`(function(){ var b = document.querySelector('#quickOk'); if (b && !b.disabled) b.click(); return true; })()`);
+    await sleep(170);
+  };
+
   // 0. 手机站文件是否齐全
   const manifest = JSON.parse(fs.readFileSync(path.join(ROOT, 'app/www/manifest.webmanifest'), 'utf8').replace(/^\uFEFF/, ''));
   const iconsOk = manifest.icons.every((i) => {
@@ -126,42 +142,38 @@ async function main() {
       manifest: link ? link.getAttribute('href') : '',
       touchIcon: touch ? touch.getAttribute('href') : '',
       appleCap: cap ? cap.getAttribute('content') : '',
-      inputFont: getComputedStyle(document.querySelector('#noteText')).fontSize,
+      inputFont: (function(){
+        var d = document.createElement('div');
+        d.style.position = 'absolute'; d.style.visibility = 'hidden';
+        d.innerHTML = '<input class="quick-input"><input class="edit-input">';
+        document.body.appendChild(d);
+        var f = getComputedStyle(d.children[0]).fontSize + '|' + getComputedStyle(d.children[1]).fontSize;
+        d.remove();
+        return f;
+      })(),
       overscrollY: getComputedStyle(document.body).overscrollBehaviorY,
       contentOverscroll: getComputedStyle(document.querySelector('#content')).overscrollBehaviorY
     };
   })()`);
-  check('手机站配置：manifest、主屏幕图标、输入框 16px、禁下拉刷新', mobile.manifest === 'manifest.webmanifest' && mobile.appleCap === 'yes' && mobile.touchIcon === 'icons/apple-touch-icon.png' && mobile.inputFont === '16px' && mobile.overscrollY === 'none', mobile);
+  check('手机站配置：manifest、主屏幕图标、输入框 16px、禁下拉刷新', mobile.manifest === 'manifest.webmanifest' && mobile.appleCap === 'yes' && mobile.touchIcon === 'icons/apple-touch-icon.png' && mobile.inputFont === '16px|16px' && mobile.overscrollY === 'none', mobile);
   check('两处出戏文案已删掉', !init.hasOldTip && !init.hasOldHint);
   check('无横向溢出', init.overflowX <= 0, init.overflowX);
   await shot('01-cal-empty.png');
 
-  // 2. 添加不带时间的记事；3. 添加带时间的日程
-  await evalJS(`(function(){
-    document.querySelector('#noteText').value = '写作业';
-    document.querySelector('#addbar').requestSubmit();
-    return true;
-  })()`);
-  await sleep(200);
-  await evalJS(`(function(){
-    document.querySelector('#timeToggle').click();
-    document.querySelector('#noteTime').value = '09:30';
-    document.querySelector('#noteText').value = '早八上课';
-    document.querySelector('#addbar').requestSubmit();
-    return true;
-  })()`);
-  await sleep(300);
+  // 2. 用右上角「一句话」添加：不带时间的待办 + 带时间的待办
+  await addQuick('todo', '写作业');
+  await addQuick('todo', '9点半 早八上课');
   const afterAdd = await evalJS(`(function(){
     var items = [...document.querySelectorAll('#noteList .note')].map(li => li.querySelector('.ntext').textContent);
     var times = [...document.querySelectorAll('#noteList .note .ntime')].map(e => e.textContent);
     var stored = JSON.parse(localStorage.getItem('riji.notes.v1'));
     var k = Object.keys(stored)[0];
-    return { items, times, storedCount: stored[k].length, timeHidden: document.querySelector('#noteTime').classList.contains('hidden'),
-             inputCleared: document.querySelector('#noteText').value === '', dot: !!document.querySelector('#calGrid .day.sel .dot-n'),
-             count: document.querySelector('#dayCount').textContent };
+    return { items, times, storedCount: stored[k].length, dlgClosed: !document.querySelector('#dlg').open,
+             dot: !!document.querySelector('#calGrid .day.sel .dot-n'), count: document.querySelector('#dayCount').textContent,
+             noAddbar: !document.querySelector('#addbar') };
   })()`);
-  check('两条日程都存下，带时间的排在前面', afterAdd.items.length === 2 && afterAdd.times[0] === '09:30' && afterAdd.items[0] === '早八上课', afterAdd);
-  check('添加后输入框清空、时间栏收起、日历出现圆点', afterAdd.timeHidden && afterAdd.inputCleared && afterAdd.dot, afterAdd);
+  check('两条都存下，带时间的排在前面', afterAdd.items.length === 2 && afterAdd.times[0] === '09:30' && afterAdd.items[0] === '早八上课', afterAdd);
+  check('添加后弹窗关闭、日历出现圆点、页面里没有底部添加栏', afterAdd.dlgClosed && afterAdd.dot && afterAdd.noAddbar, afterAdd);
   await shot('02-cal-two-notes.png');
 
   // 4. 勾选完成
@@ -248,9 +260,9 @@ async function main() {
     var stored = JSON.parse(localStorage.getItem('riji.diary.v1'));
     var k = Object.keys(stored)[0];
     return { status: document.querySelector('#diaryStatus').textContent, saved: !!(k && stored[k].text.includes('今天把计划')), count: document.querySelector('#diaryCount').textContent,
-             addbarHidden: document.querySelector('#addbar').classList.contains('hidden'), title: document.querySelector('#diaryTitle').textContent };
+             noAddbar: !document.querySelector('#addbar'), title: document.querySelector('#diaryTitle').textContent };
   })()`);
-  check('离开输入框（写完）后才显示“已保存 HH:MM”', diary1.saved && diary1.status.startsWith('已保存') && diary1.count === '9 字' && diary1.addbarHidden, diary1);
+  check('离开输入框（写完）后才显示“已保存 HH:MM”', diary1.saved && diary1.status.startsWith('已保存') && diary1.count === '9 字' && diary1.noAddbar, diary1);
   await shot('04-diary-today.png');
 
   await evalJS(`(function(){ document.querySelector('#prevDay').click(); return true; })()`);
@@ -280,10 +292,10 @@ async function main() {
   await sleep(200);
   const data1 = await evalJS(`(function(){
     return { notes: document.querySelector('#stNotes').textContent, diary: document.querySelector('#stDiary').textContent, days: document.querySelector('#stDays').textContent,
-             addbarHidden: document.querySelector('#addbar').classList.contains('hidden'),
+             noAddbar: !document.querySelector('#addbar'),
              exportLabel: document.querySelector('#btnExport .row-main b').textContent };
   })()`);
-  check('备份页统计正确（1 条待办 / 2 篇日记 / 2 天）', data1.notes === '1' && data1.diary === '2' && data1.days === '2' && data1.addbarHidden, data1);
+  check('备份页统计正确（1 条待办 / 2 篇日记 / 2 天）', data1.notes === '1' && data1.diary === '2' && data1.days === '2' && data1.noAddbar, data1);
   check('导出按钮文案已改为“导出日记（按天）”', data1.exportLabel === '导出日记（按天）', data1.exportLabel);
   const settingsInfo = await evalJS(`(function(){
     var tab = document.querySelector('.tab[data-tab="data"]');
@@ -345,78 +357,59 @@ async function main() {
   check('检查更新：拿不到数据 → 提示失败，不弹窗', updFail.toast.includes('检查更新失败') && !updFail.dlg, updFail);
   await evalJS(`(function(){ try { delete window.AndroidBridge; } catch (e) { window.AndroidBridge = undefined; } return true; })()`);
 
-  // 9.5 新建“日程”：没有完成圈；起止时间选填
-  await evalJS(`(function(){ document.querySelector('.tab[data-tab="cal"]').click(); return true; })()`);
+  // 9.5 新建“日程”：只有右上角「一句话」一个入口，起止时间从文字里解析（区间 / 单个时间 / 不带时间）
+  await evalJS(`(function(){ document.querySelector('.tab[data-tab="cal"]').click(); var t = document.querySelector('#calToday'); if (t) t.click(); return true; })()`);
   await sleep(200);
-  await evalJS(`(function(){
-    var seg = [...document.querySelectorAll('#typeSeg .seg-btn')];
-    seg.find(function(b){ return b.dataset.type === 'event'; }).click();
-    return true;
-  })()`);
-  await sleep(150);
   const evMode = await evalJS(`(function(){
-    return {
-      eventWrap: !document.querySelector('#timeWrapEvent').classList.contains('hidden'),
-      todoWrap: !document.querySelector('#timeWrapTodo').classList.contains('hidden'),
-      start: document.querySelector('#eventStart').value, end: document.querySelector('#eventEnd').value,
-      placeholder: document.querySelector('#noteText').getAttribute('placeholder'),
-      segActive: document.querySelector('#typeSeg .seg-btn.active') ? document.querySelector('#typeSeg .seg-btn.active').dataset.type : ''
-    };
+    document.querySelector('#quickOpen').click();
+    var seg = [...document.querySelectorAll('#quickSeg .seg-btn')].map(function(b){ return b.dataset.type + (b.classList.contains('active') ? ':on' : ''); });
+    var r = { seg: seg, hasInput: !!document.querySelector('#quickInput'), noMic: !document.querySelector('#quickMic'),
+              noTimeInputs: !document.querySelector('#dlg input[type="time"]'), placeholder: document.querySelector('#quickInput').getAttribute('placeholder') };
+    document.querySelector('#dlg [data-act="cancel"]').click();
+    return r;
   })()`);
-  check('切到“日程”：出现起止时间输入但默认留空（选填，不再预填）', evMode.eventWrap && !evMode.todoWrap && evMode.start === '' && evMode.end === '' && evMode.placeholder === '这段时间做什么…' && evMode.segActive === 'event', evMode);
+  check('「一句话」弹窗：只有待办/日程切换和输入框，没有麦克风、没有时间选择器', evMode.hasInput && evMode.noMic && evMode.noTimeInputs && evMode.seg.join(',') === 'todo:on,event' && evMode.placeholder === '1月24日 下午3点 提醒我交报告', evMode);
+  await sleep(120);
 
-  // 两边都填时仍检查先后
+  // 倒置区间：预览报错、不能添加
   await evalJS(`(function(){
-    document.querySelector('#eventStart').value = '16:00';
-    document.querySelector('#eventEnd').value = '15:00';
-    document.querySelector('#noteText').value = '坏日程';
-    document.querySelector('#addbar').requestSubmit();
+    document.querySelector('#quickOpen').click();
+    var inp = document.querySelector('#quickInput');
+    inp.value = '下午4点到2点 坏日程';
+    inp.dispatchEvent(new Event('input', { bubbles: true }));
     return true;
   })()`);
-  await sleep(150);
+  await sleep(100);
   const badEv = await evalJS(`(function(){
-    var stored = JSON.parse(localStorage.getItem('riji.notes.v1'));
-    var k = Object.keys(stored)[0];
-    return { count: stored[k].length, toast: document.querySelector('#toast').textContent, inputKept: document.querySelector('#noteText').value };
+    var stored = JSON.parse(localStorage.getItem('riji.notes.v1')) || {};
+    var k = Object.keys(stored)[0] || '';
+    return { count: k ? stored[k].length : 0, hint: document.querySelector('#quickPrev').textContent, disabled: document.querySelector('#quickOk').disabled };
   })()`);
-  check('起止都填且倒置会被拦下，不入库且保留输入', badEv.count === 1 && badEv.toast === '结束时间要晚于开始时间' && badEv.inputKept === '坏日程', badEv);
+  check('起止时间倒置会被拦下：预览报错、不能添加', badEv.hint.indexOf('结束时间要晚于开始时间') >= 0 && badEv.disabled === true, badEv);
+  await evalJS(`(function(){ document.querySelector('#dlg [data-act="cancel"]').click(); return true; })()`);
+  await sleep(120);
 
-  // 起止都填
+  // 都填 / 只填开始 / 都不填：直接用一句话建
+  await addQuick('event', '14:00-15:30 组会');
+  await addQuick('event', '8点 只填开始');
+  await addQuick('event', '只填结束');
+  await addQuick('event', '无时间的日程');
+  // “只填结束”一句话建不出来：在列表里编辑成只有结束时间
   await evalJS(`(function(){
-    document.querySelector('#eventStart').value = '14:00';
-    document.querySelector('#eventEnd').value = '15:30';
-    document.querySelector('#noteText').value = '组会';
-    document.querySelector('#addbar').requestSubmit();
+    var lis = [].slice.call(document.querySelectorAll('#noteList .note'));
+    for (var i = 0; i < lis.length; i++) if (lis[i].textContent.indexOf('只填结束') >= 0) { lis[i].querySelector('.ntext').click(); break; }
     return true;
   })()`);
-  await sleep(250);
-  // 只填开始
+  await sleep(160);
   await evalJS(`(function(){
-    document.querySelector('#eventStart').value = '08:00';
-    document.querySelector('#eventEnd').value = '';
-    document.querySelector('#noteText').value = '只填开始';
-    document.querySelector('#addbar').requestSubmit();
+    var li = document.querySelector('#noteList .note.editing');
+    if (!li) return false;
+    li.querySelector('[data-field="start"]').value = '';
+    li.querySelector('[data-field="end"]').value = '20:00';
+    li.querySelector('.edit-input').dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
     return true;
   })()`);
-  await sleep(200);
-  // 只填结束
-  await evalJS(`(function(){
-    document.querySelector('#eventStart').value = '';
-    document.querySelector('#eventEnd').value = '20:00';
-    document.querySelector('#noteText').value = '只填结束';
-    document.querySelector('#addbar').requestSubmit();
-    return true;
-  })()`);
-  await sleep(200);
-  // 起止都不填
-  await evalJS(`(function(){
-    document.querySelector('#eventStart').value = '';
-    document.querySelector('#eventEnd').value = '';
-    document.querySelector('#noteText').value = '无时间的日程';
-    document.querySelector('#addbar').requestSubmit();
-    return true;
-  })()`);
-  await sleep(300);
+  await sleep(220);
   const afterEv = await evalJS(`(function(){
     var items = [...document.querySelectorAll('#noteList .note')].map(function(li){
       return {
@@ -429,8 +422,7 @@ async function main() {
     var stored = JSON.parse(localStorage.getItem('riji.notes.v1'));
     var k = Object.keys(stored)[0];
     var evs = stored[k].filter(function(n){ return n.type === 'event'; });
-    return { items: items, evs: evs, count: document.querySelector('#dayCount').textContent,
-             inputsCleared: document.querySelector('#eventStart').value === '' && document.querySelector('#eventEnd').value === '' && document.querySelector('#noteText').value === '' };
+    return { items: items, evs: evs, count: document.querySelector('#dayCount').textContent };
   })()`);
   const evs = afterEv.evs || [];
   const ev1 = evs.find(function(n){ return n.text === '组会'; }) || {};
@@ -443,31 +435,35 @@ async function main() {
     afterEv.items.every(function(i){ return i.hasCheck === (i.text === '写作业和复习'); }) &&
     afterEv.items[0].time === '08:00 起' && afterEv.items[1].time === '14:00–15:30' && afterEv.items[2].time === '至 20:00' && afterEv.items[3].time === '' && afterEv.items[4].time === '' &&
     ev1.start === '14:00' && ev1.end === '15:30' && ev2.start === '08:00' && ev2.end === '' && ev3.start === '' && ev3.end === '20:00' && ev4.start === '' && ev4.end === '' &&
-    ev1.done === undefined && ev4.done === undefined && afterEv.inputsCleared;
-  check('日程四种填法都行（都填/只填开始/只填结束/都不填），无完成圈且按时间排序', evOk, { evSeq: evSeq, count: afterEv.count, items: afterEv.items, evs: evs, inputsCleared: afterEv.inputsCleared });
-  const evGeo = await evalJS(`(function(){
+    ev1.done === undefined && ev4.done === undefined;
+  check('日程四种填法都行（都填/只填开始/只填结束/都不填），无完成圈且按时间排序', evOk, { evSeq: evSeq, count: afterEv.count, items: afterEv.items, evs: evs });
+  const qGeo = await evalJS(`(function(){
     document.querySelector('#toast').classList.remove('show');
-    var seg = document.querySelector('#typeSeg').getBoundingClientRect();
-    var a = document.querySelector('#eventStart').getBoundingClientRect();
-    var b = document.querySelector('#eventEnd').getBoundingClientRect();
-    var box = document.querySelector('.addbox').getBoundingClientRect();
-    return { segRight: Math.round(seg.right), startLeft: Math.round(a.left), startW: Math.round(a.width), endRight: Math.round(b.right), boxRight: Math.round(box.right), gap: Math.round(a.left - seg.right), ok: a.left >= seg.right && b.right <= box.right && a.width > 40 };
+    document.querySelector('#quickOpen').click();
+    var dlg = document.querySelector('#dlg').getBoundingClientRect();
+    var inp = document.querySelector('#quickInput').getBoundingClientRect();
+    var seg = document.querySelector('#quickSeg').getBoundingClientRect();
+    var r = { dlgLeft: Math.round(dlg.left), dlgRight: Math.round(dlg.right), vw: window.innerWidth, inpW: Math.round(inp.width),
+              segBottom: Math.round(seg.bottom), inpTop: Math.round(inp.top),
+              ok: dlg.left >= 0 && dlg.right <= window.innerWidth && inp.width > 120 && seg.bottom <= inp.top + 1 };
+    document.querySelector('#dlg [data-act="cancel"]').click();
+    return r;
   })()`);
-  check('日程模式：时间输入框在类型切换右侧、不重叠也不超出输入框', evGeo.ok && evGeo.gap >= 0, evGeo);
-  await sleep(400);
+  check('「一句话」弹窗不超出屏幕：输入框够宽，类型切换在输入框上方', qGeo.ok, qGeo);
+  await sleep(300);
   await shot('03b-cal-event.png');
 
-  await evalJS(`(function(){
-    document.querySelector('#typeSeg .seg-btn[data-type="todo"]').click();
-    return true;
-  })()`);
-  await sleep(120);
   const backTodo = await evalJS(`(function(){
-    return { todoWrap: !document.querySelector('#timeWrapTodo').classList.contains('hidden'), eventWrap: !document.querySelector('#timeWrapEvent').classList.contains('hidden'), placeholder: document.querySelector('#noteText').getAttribute('placeholder') };
+    document.querySelector('#quickOpen').click();
+    var on = document.querySelector('#quickSeg .seg-btn.active');
+    var r = { active: on ? on.dataset.type : '' };
+    document.querySelector('#dlg [data-act="cancel"]').click();
+    return r;
   })()`);
-  check('切回“待办”：恢复时钟按钮与原占位', backTodo.todoWrap && !backTodo.eventWrap && backTodo.placeholder === '要做什么…', backTodo);
+  check('再打开「一句话」默认回到“待办”', backTodo.active === 'todo', backTodo);
+  await sleep(120);
 
-  // 10. 按天导出日记：日记页“导出这一天”
+  // 10. 按天导出日记：日记页「导出 TXT」
   await evalJS(`(function(){
     window.__cap = null; window.__capType = ''; window.__capName = '';
     var OrigBlob = window.Blob;
@@ -487,7 +483,7 @@ async function main() {
     dayText.charCodeAt(0) === 0xFEFF &&
     dayText.indexOf('\uFEFF━━━━━━━ 2026年12月21日 周一 ━━━━━━━\n\n今天把计划写好了。\n') === 0 &&
     !dayText.includes('【未完成日程】') && !dayText.includes('写作业和复习') && !dayText.includes('组会');
-  check('导出这一天：文件名/内容只有当天日记，不带待办和日程', dayOk && dayExp.toast.indexOf('已开始下载') === 0, { name: dayExp.name, type: dayExp.type, toast: dayExp.toast, head: dayText.slice(0, 80), ok: dayOk });
+  check('导出 TXT：文件名/内容只有当天日记，不带待办和日程', dayOk && dayExp.toast.indexOf('已开始下载') === 0, { name: dayExp.name, type: dayExp.type, toast: dayExp.toast, head: dayText.slice(0, 80), ok: dayOk });
 
   await evalJS(`(function(){ window.__capName = ''; window.__cap = null; document.querySelector('#nextDay').click(); return true; })()`);
   await sleep(250);
@@ -604,7 +600,7 @@ async function main() {
     return true;
   })()`);
   await sleep(200);
-  await evalJS(`(function(){ document.querySelector('#noteText').value = '导出兜底测试'; document.querySelector('#addbar').requestSubmit(); return true; })()`);
+  await addQuick('todo', '导出兜底测试');
   await sleep(200);
   await evalJS(`(function(){ document.querySelector('.tab[data-tab="diary"]').click(); return true; })()`);
   await sleep(200);
@@ -686,10 +682,10 @@ async function main() {
   await sleep(150);
   const qOpen = await evalJS(`(function(){
     return { open: document.querySelector('#dlg').open, quickCls: document.querySelector('#dlg').classList.contains('quick'),
-             title: document.querySelector('#dlg h3').textContent, hasInput: !!document.querySelector('#quickInput'), hasMic: !!document.querySelector('#quickMic'),
+             title: document.querySelector('#dlg h3').textContent, hasInput: !!document.querySelector('#quickInput'), noMic: !document.querySelector('#quickMic'),
              hint: document.querySelector('#quickPrev').textContent, okDisabled: document.querySelector('#quickOk').disabled };
   })()`);
-  check('日历顶部多出“一句话”入口，点开有输入框、麦克风和使用提示', qOpen.open && qOpen.quickCls && qOpen.title === '一句话' && qOpen.hasInput && qOpen.hasMic && qOpen.hint.indexOf('1月24日') >= 0 && qOpen.okDisabled === true, qOpen);
+  check('日历右上角有“一句话”入口，点开有输入框和使用提示、没有麦克风', qOpen.open && qOpen.quickCls && qOpen.title === '一句话' && qOpen.hasInput && qOpen.noMic && qOpen.hint.indexOf('1月24日') >= 0 && qOpen.okDisabled === true, qOpen);
 
   await typeQuick('1月24日提醒我交报告');
   const q1 = await evalJS(`(function(){
@@ -763,28 +759,28 @@ async function main() {
   const q5 = await evalJS(`(function(){ return { hint: document.querySelector('#quickPrev').textContent, disabled: document.querySelector('#quickOk').disabled }; })()`);
   check('时间区间倒置（下午4点到2点）：预检报错并禁用确定', q5.hint.indexOf('结束时间要晚于开始时间') >= 0 && q5.disabled === true, q5);
 
-  await evalJS(`(function(){
-    window.__voiceCalled = false;
-    window.AndroidBridge = { startVoice: function(){ window.__voiceCalled = true; return true; } };
-    return true;
+  // 只写时间也能识别（原来会提示“没太看懂”）
+  await typeQuick('晚上7点');
+  const qTimeOnly = await evalJS(`(function(){
+    return { chips: [...document.querySelectorAll('#quickPrev .qp-chip')].map(function(s){ return s.textContent; }),
+             hint: document.querySelector('#quickPrev').textContent, disabled: document.querySelector('#quickOk').disabled, okText: document.querySelector('#quickOk').textContent };
   })()`);
-  await typeQuick('');
-  await evalJS(`(function(){ document.querySelector('#quickMic').click(); return true; })()`);
-  await sleep(80);
-  const micOn = await evalJS(`(function(){ return { on: document.querySelector('#quickMic').classList.contains('on'), called: window.__voiceCalled === true }; })()`);
-  check('点麦克风：调起原生语音桥，按钮进入收音状态', micOn.on && micOn.called, micOn);
-  await evalJS(`(function(){ if (window.__onVoiceResult) window.__onVoiceResult('下周三早上8点半 体检'); return true; })()`);
-  await sleep(100);
-  const voiceRes = await evalJS(`(function(){
-    return { value: document.querySelector('#quickInput').value, on: document.querySelector('#quickMic').classList.contains('on'),
-             chips: [...document.querySelectorAll('#quickPrev .qp-chip')].map(function(s){ return s.textContent; }),
-             text: document.querySelector('#quickPrev .qp-text') ? document.querySelector('#quickPrev .qp-text').textContent : '', disabled: document.querySelector('#quickOk').disabled };
+  check('只写“晚上7点”：时间能识别（19:00），但没写内容时不能添加', qTimeOnly.chips.indexOf('19:00') >= 0 && qTimeOnly.hint.indexOf('时间认出来了') >= 0 && qTimeOnly.disabled === true && qTimeOnly.okText === '添加', qTimeOnly);
+  await typeQuick('晚上7点 去跑步');
+  const qTimeText = await evalJS(`(function(){
+    return { chips: [...document.querySelectorAll('#quickPrev .qp-chip')].map(function(s){ return s.textContent; }),
+             text: document.querySelector('#quickPrev .qp-text') ? document.querySelector('#quickPrev .qp-text').textContent : '',
+             disabled: document.querySelector('#quickOk').disabled };
   })()`);
-  check('语音识别结果“下周三早上8点半 体检”：回填输入框并解析为 2026-12-30 08:30 待办', voiceRes.value === '下周三早上8点半 体检' && !voiceRes.on && voiceRes.chips.indexOf('2026年12月30日 周三') >= 0 && voiceRes.chips.indexOf('08:30') >= 0 && voiceRes.chips.indexOf('待办') >= 0 && voiceRes.text === '体检' && !voiceRes.disabled, voiceRes);
-  await evalJS(`(function(){ document.querySelector('#dlg [data-act="cancel"]').click(); try { delete window.AndroidBridge; } catch (e) { window.AndroidBridge = undefined; } return true; })()`);
+  check('补上内容“晚上7点 去跑步”：19:00 待办，可以添加', qTimeText.chips.indexOf('19:00') >= 0 && qTimeText.chips.indexOf('待办') >= 0 && qTimeText.text === '去跑步' && !qTimeText.disabled, qTimeText);
+  await evalJS(`(function(){ document.querySelector('#dlg [data-act="cancel"]').click(); return true; })()`);
   await sleep(120);
-  const qClosed = await evalJS(`(function(){ var stored = JSON.parse(localStorage.getItem('riji.notes.v1')); return { open: document.querySelector('#dlg').open, has30: !!stored['2026-12-30'] }; })()`);
-  check('取消后关闭弹窗，语音解析的内容不会偷偷入库', !qClosed.open && !qClosed.has30, qClosed);
+  const qClosed = await evalJS(`(function(){
+    var stored = JSON.parse(localStorage.getItem('riji.notes.v1')) || {};
+    var arr = stored['2027-02-14'] || [];
+    return { open: document.querySelector('#dlg').open, hasRun: arr.some(function(n){ return n.text === '去跑步'; }) };
+  })()`);
+  check('取消后关闭弹窗，没点添加就不会入库', !qClosed.open && !qClosed.hasRun, qClosed);
   await evalJS(`(function(){ var t = document.querySelector('#calToday'); if (t) t.click(); return true; })()`);
   await sleep(150);
 
@@ -838,140 +834,29 @@ async function main() {
   })()`);
   check('一句话建无时间日程：入库为 event、起止为空、无完成圈', qt5.stored.length === 1 && qt5.stored[0].type === 'event' && qt5.stored[0].start === '' && qt5.stored[0].end === '' && qt5.stored[0].done === undefined && !qt5.hasCheck && qt5.time === '', qt5);
 
-  // 14f. 顶部“一句话”按钮：微信式按住说话（按住播报、松手识别、上滑取消）
-  await evalJS(`(function(){
-    window.__voiceState = { start: 0, stop: 0, cancel: 0, startRes: true };
+  // 14f. 顶部「一句话」按钮：麦克风已删，长按不再触发语音，只有点按才打开弹窗
+  const noVoice = await evalJS(`(async function(){
+    window.__voiceState = { start: 0 };
     window.AndroidBridge = {
-      startVoiceHold: function(){ window.__voiceState.start++; return window.__voiceState.startRes; },
-      stopVoiceHold: function(){ window.__voiceState.stop++; },
-      cancelVoiceHold: function(){ window.__voiceState.cancel++; }
+      startVoiceHold: function(){ window.__voiceState.start++; return true; },
+      startVoice: function(){ window.__voiceState.start++; return true; }
     };
-    return true;
-  })()`);
-  const vh1 = await evalJS(`(async function(){
     var btn = document.querySelector('#quickOpen');
-    function pe(type, x, y, id) {
-      btn.dispatchEvent(new PointerEvent(type, { bubbles: true, cancelable: true, pointerId: id, pointerType: 'touch', isPrimary: true, clientX: x, clientY: y }));
-    }
     var r = btn.getBoundingClientRect();
     var x = r.left + r.width / 2, y = r.top + r.height / 2;
-    window.__qh = { x: x, y: y };
-    pe('pointerdown', x, y, 88);
-    await new Promise(function(res){ setTimeout(res, 40); });
-    var before = { hud: !document.querySelector('#voiceHud').classList.contains('hidden'), called: window.__voiceState.start };
-    await new Promise(function(res){ setTimeout(res, 240); });
-    var listening = {
-      hudVisible: !document.querySelector('#voiceHud').classList.contains('hidden'),
-      hudMain: document.querySelector('#voiceHudMain').textContent,
-      hudSub: document.querySelector('#voiceHudSub').textContent,
-      label: document.querySelector('#quickOpenLabel').textContent,
-      cls: btn.classList.contains('listening') && btn.classList.contains('holding'),
-      called: window.__voiceState.start,
-      dlgOpen: document.querySelector('#dlg').open
-    };
-    if (window.__onVoicePartial) window.__onVoicePartial('1月24日 下午3点');
-    var partial = { text: document.querySelector('#voiceHudText').textContent, hidden: document.querySelector('#voiceHudText').classList.contains('hidden') };
-    return { before: before, listening: listening, partial: partial };
+    function pe(type, id) { btn.dispatchEvent(new PointerEvent(type, { bubbles: true, cancelable: true, pointerId: id, pointerType: 'touch', isPrimary: true, clientX: x, clientY: y })); }
+    pe('pointerdown', 91);
+    await new Promise(function(res){ setTimeout(res, 600); });
+    var during = { hud: !!document.querySelector('#voiceHud'), calls: window.__voiceState.start, dlgOpen: document.querySelector('#dlg').open, label: document.querySelector('#quickOpenLabel').textContent };
+    pe('pointerup', 91);
+    await new Promise(function(res){ setTimeout(res, 60); });
+    var icons = btn.querySelectorAll('svg').length;
+    var micIcon = /M9 3\.2/.test(btn.innerHTML);
+    try { delete window.AndroidBridge; } catch (e) { window.AndroidBridge = undefined; }
+    return { during: during, icons: icons, micIcon: micIcon };
   })()`);
-  check('按住“一句话”约 0.2 秒直接开始收音并弹出底部语音面板（微信式：松开结束 / 上滑取消）',
-    !vh1.before.hud && vh1.before.called === 0 &&
-    vh1.listening.hudVisible && vh1.listening.hudMain === '松开 结束' && vh1.listening.hudSub === '上滑 取消' &&
-    vh1.listening.label === '松手结束' && vh1.listening.cls && vh1.listening.called === 1 && !vh1.listening.dlgOpen &&
-    vh1.partial.text === '1月24日 下午3点' && !vh1.partial.hidden, vh1);
-
-  const vh2 = await evalJS(`(async function(){
-    var btn = document.querySelector('#quickOpen');
-    function pe(type, x, y, id) {
-      btn.dispatchEvent(new PointerEvent(type, { bubbles: true, cancelable: true, pointerId: id, pointerType: 'touch', isPrimary: true, clientX: x, clientY: y }));
-    }
-    pe('pointerup', window.__qh.x, window.__qh.y, 88);
-    await new Promise(function(res){ setTimeout(res, 90); });
-    return {
-      hudVisible: !document.querySelector('#voiceHud').classList.contains('hidden'),
-      main: document.querySelector('#voiceHudMain').textContent,
-      label: document.querySelector('#quickOpenLabel').textContent,
-      stop: window.__voiceState.stop, cancel: window.__voiceState.cancel,
-      dlgOpen: document.querySelector('#dlg').open
-    };
-  })()`);
-  check('松开手指：结束录音并显示“识别中…”，等识别结果再弹窗',
-    vh2.hudVisible && vh2.main === '识别中…' && vh2.label === '识别中…' && vh2.stop === 1 && vh2.cancel === 0 && !vh2.dlgOpen, vh2);
-
-  await evalJS(`(function(){ if (window.__onVoiceResult) window.__onVoiceResult('1月24日 下午3点 复盘会议'); return true; })()`);
-  await sleep(160);
-  const vh3 = await evalJS(`(function(){
-    return { hudHidden: document.querySelector('#voiceHud').classList.contains('hidden'),
-             dlgOpen: document.querySelector('#dlg').open, title: document.querySelector('#dlg h3') ? document.querySelector('#dlg h3').textContent : '',
-             value: document.querySelector('#quickInput') ? document.querySelector('#quickInput').value : '',
-             chips: [...document.querySelectorAll('#quickPrev .qp-chip')].map(function(s){ return s.textContent; }),
-             text: document.querySelector('#quickPrev .qp-text') ? document.querySelector('#quickPrev .qp-text').textContent : '',
-             label: document.querySelector('#quickOpenLabel').textContent, listening: document.querySelector('#quickOpen').classList.contains('listening'),
-             focused: document.activeElement === document.querySelector('#quickInput') };
-  })()`);
-  check('说完松手识别出“1月24日 下午3点 复盘会议”：底部面板收起，自动弹窗并填好文字与预览（不弹键盘）',
-    vh3.hudHidden && vh3.dlgOpen && vh3.title === '一句话' && vh3.value === '1月24日 下午3点 复盘会议' &&
-    vh3.chips.indexOf('2027年1月24日 周日') >= 0 && vh3.chips.indexOf('15:00') >= 0 && vh3.text === '复盘会议' &&
-    vh3.label === '一句话' && !vh3.listening && !vh3.focused, vh3);
-
-  const vh4 = await evalJS(`(async function(){
-    document.querySelector('#dlg [data-act="cancel"]').click();
-    var btn = document.querySelector('#quickOpen');
-    function pe(type, x, y, id) {
-      btn.dispatchEvent(new PointerEvent(type, { bubbles: true, cancelable: true, pointerId: id, pointerType: 'touch', isPrimary: true, clientX: x, clientY: y }));
-    }
-    var r = btn.getBoundingClientRect();
-    var x = r.left + r.width / 2, y = r.top + r.height / 2;
-    pe('pointerdown', x, y, 89);
-    await new Promise(function(res){ setTimeout(res, 280); });
-    pe('pointermove', x, y - 90, 89);
-    var cancelUi = {
-      cancelCls: document.querySelector('#voiceHud').classList.contains('cancel'),
-      main: document.querySelector('#voiceHudMain').textContent,
-      sub: document.querySelector('#voiceHudSub').textContent
-    };
-    pe('pointermove', x, y, 89);
-    var resumed = { main: document.querySelector('#voiceHudMain').textContent, cancelCls: document.querySelector('#voiceHud').classList.contains('cancel') };
-    pe('pointermove', x, y - 90, 89);
-    pe('pointerup', x, y - 90, 89);
-    await new Promise(function(res){ setTimeout(res, 100); });
-    var stored = JSON.parse(localStorage.getItem('riji.notes.v1'));
-    return {
-      cancelUi: cancelUi, resumed: resumed,
-      cancelCalls: window.__voiceState.cancel, stopCalls: window.__voiceState.stop,
-      hudHidden: document.querySelector('#voiceHud').classList.contains('hidden'),
-      dlgOpen: document.querySelector('#dlg').open,
-      label: document.querySelector('#quickOpenLabel').textContent,
-      created: !!(stored['2027-01-24'] && stored['2027-01-24'].some(function(n){ return n.text === '复盘会议'; }))
-    };
-  })()`);
-  check('按住说话上滑 64px 进入“松开 取消”，滑回来可恢复；真的上滑松手则取消且不创建',
-    vh4.cancelUi.cancelCls && vh4.cancelUi.main === '松开 取消' && vh4.cancelUi.sub === '下滑 继续' &&
-    !vh4.resumed.cancelCls && vh4.resumed.main === '松开 结束' &&
-    vh4.cancelCalls === 1 && vh4.hudHidden && !vh4.dlgOpen && vh4.label === '一句话' && !vh4.created, vh4);
-  await evalJS(`(function(){ window.__voiceState.startRes = 'need_permission'; return true; })()`);
-  const vh5 = await evalJS(`(async function(){
-    var btn = document.querySelector('#quickOpen');
-    function pe(type, x, y, id) {
-      btn.dispatchEvent(new PointerEvent(type, { bubbles: true, cancelable: true, pointerId: id, pointerType: 'touch', isPrimary: true, clientX: x, clientY: y }));
-    }
-    var r = btn.getBoundingClientRect();
-    var x = r.left + r.width / 2, y = r.top + r.height / 2;
-    pe('pointerdown', x, y, 90);
-    await new Promise(function(res){ setTimeout(res, 280); });
-    var res = { toast: document.querySelector('#toast').textContent,
-                hudHidden: document.querySelector('#voiceHud').classList.contains('hidden'),
-                label: document.querySelector('#quickOpenLabel').textContent,
-                listening: btn.classList.contains('listening'), dlgOpen: document.querySelector('#dlg').open };
-    pe('pointerup', x, y, 90);
-    await new Promise(function(res){ setTimeout(res, 30); });
-    return res;
-  })()`);
-  check('原生返回 need_permission：收起按住面板并提示先允许麦克风权限',
-    vh5.toast.indexOf('请允许麦克风权限') >= 0 && vh5.hudHidden && vh5.label === '一句话' && !vh5.listening && !vh5.dlgOpen, vh5);
-
-  await evalJS(`(function(){ try { delete window.AndroidBridge; } catch (e) { window.AndroidBridge = undefined; } return true; })()`);
+  check('「一句话」按钮已没有麦克风：长按 0.6 秒不会调语音、不会弹语音面板', noVoice.during.hud === false && noVoice.during.calls === 0 && noVoice.during.dlgOpen === false && noVoice.during.label === '一句话' && noVoice.icons === 1 && noVoice.micIcon === false, noVoice);
   await sleep(80);
-
 
   // 14g. 灵动岛（JS 侧：设置开关、权限提示、快照同步）
   const islandHidden0 = await evalJS(`document.querySelector('#islandCard').classList.contains('hidden')`);
@@ -1032,28 +917,10 @@ async function main() {
   // 快照同步：只收今天起 3 天内、带时间、未完成的日程/待办
   await evalJS(`(function(){ document.querySelector('.tab[data-tab="cal"]').click(); document.querySelector('#calToday').click(); return true; })()`);
   await sleep(150);
-  async function addBarNote(type, text, timeOrStart, end) {
-    await evalJS(`(function(){
-      var seg = document.querySelector('#typeSeg .seg-btn[data-type="${type}"]');
-      if (seg) seg.click();
-      var inp = document.querySelector('#noteText');
-      inp.value = ${JSON.stringify(text)};
-      return true;
-    })()`);
-    await sleep(50);
-    if (type === 'event') {
-      await evalJS(`(function(){ document.querySelector('#eventStart').value = ${JSON.stringify(timeOrStart || '')}; document.querySelector('#eventEnd').value = ${JSON.stringify(end || '')}; document.querySelector('#addbar').requestSubmit(); return true; })()`);
-    } else if (timeOrStart) {
-      await evalJS(`(function(){ if (document.querySelector('#noteTime').classList.contains('hidden')) document.querySelector('#timeToggle').click(); document.querySelector('#noteTime').value = ${JSON.stringify(timeOrStart)}; document.querySelector('#addbar').requestSubmit(); return true; })()`);
-    } else {
-      await evalJS(`(function(){ document.querySelector('#addbar').requestSubmit(); return true; })()`);
-    }
-    await sleep(140);
-  }
-  await addBarNote('event', '会议日程', '15:00', '16:00');
-  await addBarNote('todo', '带时间待办', '17:40', '');
-  await addBarNote('todo', '无时间待办', '', '');
-  await addBarNote('todo', '已完成待办', '18:20', '');
+  await addQuick('event', '15:00-16:00 会议日程');
+  await addQuick('todo', '17:40 带时间待办');
+  await addQuick('todo', '无时间待办');
+  await addQuick('todo', '18:20 已完成待办');
   await evalJS(`(function(){
     var lis = [].slice.call(document.querySelectorAll('#noteList .note'));
     var li = lis.find(function(el){ var t = el.querySelector('.ntext'); return t && t.textContent === '已完成待办'; });
@@ -1061,7 +928,7 @@ async function main() {
     return true;
   })()`);
   await sleep(150);
-  await addBarNote('event', '无时间日程', '', '');
+  await addQuick('event', '无时间日程');
   const snap = await evalJS(`(function(){
     var arr = window.__island.data;
     var s = arr[arr.length - 1] || {};
@@ -1314,8 +1181,6 @@ async function main() {
 
 
   await evalJS(`(function(){
-    var seg = document.querySelector('#typeSeg .seg-btn[data-type="todo"]');
-    if (seg) seg.click();
     try { delete window.AndroidBridge; } catch (e) { window.AndroidBridge = undefined; }
     if (window.__onIslandChange) window.__onIslandChange();
     return true;
@@ -1327,14 +1192,8 @@ async function main() {
   await evalJS(`(function(){ document.querySelector('.tab[data-tab="cal"]').click(); return true; })()`);
   await sleep(200);
   // 添加一条带时间的待办
-  await evalJS(`(function(){
-    document.querySelector('#timeToggle').click();
-    document.querySelector('#noteTime').value = '08:00';
-    document.querySelector('#noteText').value = '改时间测试';
-    document.querySelector('#addbar').requestSubmit();
-    return true;
-  })()`);
-  await sleep(250);
+  await addQuick('todo', '8点 改时间测试');
+  await sleep(120);
   // 点文字进入编辑，应出现时间输入框并回显 08:00
   await evalJS(`(function(){
     var lis = [].slice.call(document.querySelectorAll('#noteList .note'));
@@ -1369,15 +1228,8 @@ async function main() {
   check('改待办时间后立即保存并显示新时间', afterEditTime.time === '09:30' && afterEditTime.badge, afterEditTime);
 
   // 添加一条日程并改它的结束时间
-  await evalJS(`(function(){
-    document.querySelector('#typeSeg .seg-btn[data-type="event"]').click();
-    document.querySelector('#eventStart').value = '14:00';
-    document.querySelector('#eventEnd').value = '15:30';
-    document.querySelector('#noteText').value = '改日程时间';
-    document.querySelector('#addbar').requestSubmit();
-    return true;
-  })()`);
-  await sleep(250);
+  await addQuick('event', '14:00-15:30 改日程时间');
+  await sleep(120);
   await evalJS(`(function(){
     var lis = [].slice.call(document.querySelectorAll('#noteList .note'));
     for (var i = 0; i < lis.length; i++) if (lis[i].textContent.indexOf('改日程时间') >= 0) { lis[i].querySelector('.ntext').click(); break; }
@@ -1408,10 +1260,6 @@ async function main() {
     return { start: it ? it.start : '', end: it ? it.end : 'MISSING' };
   })()`);
   check('改日程结束时间后保存', afterEditEvent.start === '14:00' && afterEditEvent.end === '16:00', afterEditEvent);
-
-  // 还原回待办类型，避免影响后面的宽屏用例
-  await evalJS(`(function(){ var b = document.querySelector('#typeSeg .seg-btn[data-type="todo"]'); if (b) b.click(); return true; })()`);
-  await sleep(80);
 
 
   // 14k. 心情：日记页「心情」按钮 + 转盘选择（拖动/确认/清除）+ 导出导入
@@ -1540,7 +1388,7 @@ async function main() {
   await sleep(280);
   const moodExp = await evalJS(`(function(){ return { name: window.__capName, text: window.__cap }; })()`);
   const moodExpText = moodExp.text || '';
-  check('导出这一天带心情：标题下先写“心情：无奈”，再写日记正文',
+  check('导出 TXT 带心情：标题下先写“心情：无奈”，再写日记正文',
     moodExp.name === '日迹-2026-12-21.txt' &&
     moodExpText.indexOf('\uFEFF━━━━━━━ 2026年12月21日 周一 ━━━━━━━\n\n心情：无奈\n\n今天有点累，但还好。\n') === 0,
     { name: moodExp.name, head: moodExpText.slice(0, 100) });
@@ -1637,19 +1485,9 @@ async function main() {
   // 15. 桌面宽屏布局
   await send('Emulation.setDeviceMetricsOverride', { width: 1280, height: 860, deviceScaleFactor: 1, mobile: false });  await evalJS(`(function(){ document.querySelector('.tab[data-tab="cal"]').click(); return true; })()`);
   await sleep(300);
-  await evalJS(`(function(){
-    document.querySelector('#noteText').value = '买牛奶'; document.querySelector('#addbar').requestSubmit();
-    return true;
-  })()`);
-  await sleep(250);
-  await evalJS(`(function(){
-    document.querySelector('#timeToggle').click();
-    document.querySelector('#noteTime').value = '19:30';
-    document.querySelector('#noteText').value = '晚上复习数据结构';
-    document.querySelector('#addbar').requestSubmit();
-    return true;
-  })()`);
-  await sleep(400);
+  await addQuick('todo', '买牛奶');
+  await addQuick('todo', '19:30 晚上复习数据结构');
+  await sleep(300);
   const desk = await evalJS(`(function(){
     var grid = document.querySelector('#calGrid').getBoundingClientRect();
     var notes = document.querySelector('#noteList').getBoundingClientRect();
