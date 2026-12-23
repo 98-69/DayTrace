@@ -228,7 +228,7 @@ async function main() {
   await evalJS(`(function(){
     var ta = document.querySelector('#diaryText');
     ta.focus();
-    ta.value = '今天把计划写好了。';
+    ta.textContent = '今天把计划写好了。';
     ta.dispatchEvent(new Event('input', { bubbles: true }));
     return true;
   })()`);
@@ -257,11 +257,11 @@ async function main() {
   await sleep(200);
   const diaryPrev = await evalJS(`(function(){
     var ta = document.querySelector('#diaryText');
-    return { empty: ta.value === '', title: document.querySelector('#diaryTitle').textContent, status: document.querySelector('#diaryStatus').textContent };
+    return { empty: ta.innerText === '', title: document.querySelector('#diaryTitle').textContent, status: document.querySelector('#diaryStatus').textContent };
   })()`);
   await evalJS(`(function(){
     var ta = document.querySelector('#diaryText');
-    ta.value = '昨天什么也没干。\\n第二行，留着空行测试。';
+    ta.textContent = '昨天什么也没干。\\n第二行，留着空行测试。';
     ta.dispatchEvent(new Event('input', { bubbles: true }));
     return true;
   })()`);
@@ -271,7 +271,7 @@ async function main() {
   const diaryBack = await evalJS(`(function(){
     var ta = document.querySelector('#diaryText');
     var stored = JSON.parse(localStorage.getItem('riji.diary.v1'));
-    return { value: ta.value, days: Object.keys(stored).length, status: document.querySelector('#diaryStatus').textContent };
+    return { value: ta.innerText, days: Object.keys(stored).length, status: document.querySelector('#diaryStatus').textContent };
   })()`);
   check('前一天是空白（右下角也无提示），写完后回今天内容还在', diaryPrev.empty && diaryPrev.status === '' && diaryBack.value === '今天把计划写好了。' && diaryBack.days === 2, { diaryPrev, diaryBack });
 
@@ -493,8 +493,8 @@ async function main() {
   await sleep(250);
   await evalJS(`(function(){ document.querySelector('#diaryExport').click(); return true; })()`);
   await sleep(200);
-  const noDiaryExp = await evalJS(`(function(){ return { toast: document.querySelector('#toast').textContent, name: window.__capName, value: document.querySelector('#diaryText').value }; })()`);
-  check('没有日记的那天点导出：只提示，不下载', noDiaryExp.toast === '这一天没有可导出的文字、心情、天气或一句话' && noDiaryExp.name === '' && noDiaryExp.value === '', noDiaryExp);
+  const noDiaryExp = await evalJS(`(function(){ return { toast: document.querySelector('#toast').textContent, name: window.__capName, value: document.querySelector('#diaryText').innerText }; })()`);
+  check('没有日记的那天点导出：只提示，不下载', noDiaryExp.toast === '这一天没有可导出的文字、心情或天气' && noDiaryExp.name === '' && noDiaryExp.value === '', noDiaryExp);
   await evalJS(`(function(){ document.querySelector('#prevDay').click(); return true; })()`);
   await sleep(200);
 
@@ -610,7 +610,7 @@ async function main() {
   await sleep(200);
   await evalJS(`(function(){
     var ta = document.querySelector('#diaryText');
-    ta.value = '手机导出的日记内容。';
+    ta.textContent = '手机导出的日记内容。';
     ta.dispatchEvent(new Event('input', { bubbles: true }));
     return true;
   })()`);
@@ -1524,7 +1524,7 @@ async function main() {
 
   await evalJS(`(function(){
     var ta = document.querySelector('#diaryText');
-    ta.value = '今天有点累，但还好。';
+    ta.textContent = '今天有点累，但还好。';
     ta.dispatchEvent(new Event('input', { bubbles: true }));
     return true;
   })()`);
@@ -1558,7 +1558,7 @@ async function main() {
     var rec = d['2026-12-21'] || {};
     return { dlgTitle: title, mood: rec.mood, text: rec.text,
              label: document.querySelector('#diaryMoodLabel').textContent,
-             ta: document.querySelector('#diaryText').value,
+             ta: document.querySelector('#diaryText').innerText,
              bodyHasMoodLine: (rec.text || '').indexOf('心情：') >= 0 };
   })()`);
   check('导入带“心情：兴奋”的按天文件：心情与正文一起还原，日记页按钮同步更新，心情行不会混进正文',
@@ -1580,7 +1580,7 @@ async function main() {
     var d = JSON.parse(localStorage.getItem('riji.diary.v1') || '{}');
     var rec = d['2026-12-22'] || {};
     return { mood: rec.mood, text: rec.text, label: document.querySelector('#diaryMoodLabel').textContent,
-             ta: document.querySelector('#diaryText').value, count: document.querySelector('#diaryCount').textContent,
+             ta: document.querySelector('#diaryText').innerText, count: document.querySelector('#diaryCount').textContent,
              dot: !!document.querySelector('#calGrid .day.sel .dot-d') };
   })()`);
   check('没写正文也能只记心情（默认从平静往左 3 格到“开心”）：按钮显示“心情 · 开心”，日历也有标记',
@@ -1628,7 +1628,7 @@ async function main() {
              hasMoodKey: Object.prototype.hasOwnProperty.call(rec, 'mood'), text: rec.text,
              label: document.querySelector('#diaryMoodLabel').textContent,
              empty: document.querySelector('#diaryMoodFace').classList.contains('no-mood'),
-             ta: document.querySelector('#diaryText').value };
+             ta: document.querySelector('#diaryText').innerText };
   })()`);
   check('点“清除这一天的心情”：只清掉心情，日记正文和按钮都正常恢复为“心情”',
     !moodCleared.open && !moodCleared.hasMoodKey && moodCleared.text === '从文件导入的开心日记。' &&
@@ -1669,7 +1669,7 @@ async function main() {
   await sleep(250);
   await evalJS(`(function(){
     var ta = document.querySelector('#diaryText');
-    ta.value = '下午把网页版打开试了试，比手机上打字舒服多了。';
+    ta.textContent = '下午把网页版打开试了试，比手机上打字舒服多了。';
     ta.dispatchEvent(new Event('input', { bubbles: true }));
     return true;
   })()`);
