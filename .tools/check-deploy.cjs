@@ -59,10 +59,18 @@ async function main() {
   await sleep(800);
 
   const page = await evalJS(`(function(){
-    var ta = document.querySelector('#noteText');
+    // 底部添加栏已删：输入框字号改成量「一句话」弹窗的输入框样式（临时挂一个再量）
+    var probe = document.createElement('div');
+    probe.style.position = 'absolute'; probe.style.visibility = 'hidden';
+    probe.innerHTML = '<input class="quick-input">';
+    document.body.appendChild(probe);
+    var inputFont = getComputedStyle(probe.querySelector('input')).fontSize;
+    probe.remove();
     return { title: document.title, days: document.querySelectorAll('#calGrid .day').length, month: document.querySelector('#monthTitle').textContent,
              ver: document.querySelector('.ver') ? document.querySelector('.ver').textContent : '', apkRow: !document.querySelector('#rowApk').classList.contains('hidden'),
-             inputFont: getComputedStyle(ta).fontSize, secure: window.isSecureContext, storageOk: (function(){ try { localStorage.setItem('t','1'); localStorage.removeItem('t'); return true; } catch(e){ return false; } })() };
+             noAddbar: !document.querySelector('#addbar'), noMic: !document.querySelector('#quickMic') && !document.querySelector('#voiceHud'),
+             exportBtn: document.querySelector('#diaryExport') ? document.querySelector('#diaryExport').textContent : '',
+             inputFont: inputFont, secure: window.isSecureContext, storageOk: (function(){ try { localStorage.setItem('t','1'); localStorage.removeItem('t'); return true; } catch(e){ return false; } })() };
   })()`);
   console.log('PAGE', JSON.stringify(page));
 
