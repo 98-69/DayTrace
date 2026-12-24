@@ -938,6 +938,11 @@
   html.weather-sheet-open .diary-wx *::before,
   html.weather-sheet-open .diary-wx *::after { animation-play-state: paused !important; }
   .diary-card:not(.wx-anim) .wx-anim-only { display: none !important; }
+  /* 长日记每页都有自己的一份天气场景：只让视口里的那页在跑，翻出屏幕的页先暂停（syncWxScenes 用 IntersectionObserver 打 .wx-live） */
+  .diary-wx .wx-scene:not(.wx-live),
+  .diary-wx .wx-scene:not(.wx-live) *,
+  .diary-wx .wx-scene:not(.wx-live) *::before,
+  .diary-wx .wx-scene:not(.wx-live) *::after { animation-play-state: paused !important; }
   .wx-wash { position: absolute; inset: 0; }
   /* 照片壁纸保持原样，不给照片调色；天气只叠在照片上面，并通过 .wall-photo 规则加强存在感 */
   .diary-card[data-wx="sunny"] { --wx-edge: rgba(255, 176, 76, 0.42); }
@@ -996,7 +1001,8 @@
     -webkit-mask-image: linear-gradient(to bottom, rgba(0, 0, 0, 0.95) 0%, rgba(0, 0, 0, 0.7) 55%, rgba(0, 0, 0, 0) 92%);
     mask-image: linear-gradient(to bottom, rgba(0, 0, 0, 0.95) 0%, rgba(0, 0, 0, 0.7) 55%, rgba(0, 0, 0, 0) 92%);
   }
-  .wx-rain i { position: absolute; inset: 0; display: block; }
+  /* 雨丝用 transform 平移（合成器线程就能跑），不再逐帧改 background-position 触发整层重绘 */
+  .wx-rain i { position: absolute; left: 0; right: 0; top: 0; bottom: auto; height: calc(100% + 180px); display: block; }
   .wx-r1 {
     background-image: repeating-linear-gradient(101deg, transparent 0 26px, rgba(255, 255, 255, 0.62) 26px 27px, transparent 27px 46px);
     background-size: 46px 120px; animation: wxRainA 0.9s linear infinite;
@@ -1005,8 +1011,8 @@
     background-image: repeating-linear-gradient(101deg, transparent 0 36px, rgba(57, 84, 112, 0.42) 36px 37.4px, transparent 37.4px 74px);
     background-size: 74px 180px; animation: wxRainB 0.68s linear infinite;
   }
-  @keyframes wxRainA { from { background-position: 0 0; } to { background-position: 0 120px; } }
-  @keyframes wxRainB { from { background-position: 0 0; } to { background-position: 0 180px; } }
+  @keyframes wxRainA { from { transform: translateY(-120px); } to { transform: translateY(0); } }
+  @keyframes wxRainB { from { transform: translateY(-180px); } to { transform: translateY(0); } }
   .wx-mist { position: absolute; left: 0; right: 0; bottom: 0; height: 32%; background: linear-gradient(to top, rgba(244, 248, 251, 0.42), rgba(244, 248, 251, 0)); filter: blur(4px); }
   .diary-card[data-wx="rain"] .wx-wash {
     background:
@@ -1121,8 +1127,9 @@
     background: conic-gradient(from 18deg, rgba(255, 255, 255, 0) 0deg 18deg, rgba(255, 255, 255, 0.82) 30deg 42deg, rgba(255, 255, 255, 0) 54deg 82deg, rgba(221, 239, 255, 0.6) 96deg 110deg, rgba(255, 255, 255, 0) 124deg 180deg, rgba(255, 255, 255, 0.78) 198deg 212deg, rgba(255, 255, 255, 0) 226deg 262deg, rgba(221, 240, 255, 0.55) 280deg 296deg, rgba(255, 255, 255, 0) 314deg 360deg);
     -webkit-mask-image: radial-gradient(circle at 50% 50%, transparent 0 13%, #000 24% 64%, transparent 82%);
     mask-image: radial-gradient(circle at 50% 50%, transparent 0 13%, #000 24% 64%, transparent 82%);
-    filter: blur(1.4px) drop-shadow(0 0 12px rgba(255, 255, 255, 0.32));
+    /* 旋转层不再叠 blur/drop-shadow：滤镜 + 旋转在手机上每帧都要重算，风眼本体已是柔边渐变 */
     animation: wxTyphoonSpin 18s linear infinite;
+    will-change: transform;
   }
   .wx-cyclone::before {
     content: ""; position: absolute; left: 50%; top: 50%; width: 34px; height: 34px; margin: -17px 0 0 -17px; border-radius: 50%;
@@ -1233,7 +1240,7 @@
   .diary-card.wall-photo .wx-fog i { opacity: 0.92; }
   .diary-card.wall-photo .wx-fog i:nth-child(3) { opacity: 0.8; }
   .diary-card.wall-photo .wx-haze-sun { width: 66px; height: 66px; }
-  .diary-card.wall-photo .wx-cyclone { opacity: 1; filter: blur(1.2px) drop-shadow(0 0 16px rgba(255, 255, 255, 0.5)); }
+  .diary-card.wall-photo .wx-cyclone { opacity: 1; }
   .diary-card.wall-photo .wx-squall { border-top-width: 2.4px; }
   .diary-card.wall-photo .wx-crystal { filter: drop-shadow(0 0 6px rgba(255, 255, 255, 0.95)) drop-shadow(0 1px 4px rgba(36, 84, 120, 0.55)); }
 
@@ -1801,7 +1808,7 @@
             </div>
             <p class="mine-pane-note">数据只存本机，没有账号和服务器；只有「检查更新」和天气「自动获取」会联网。</p>
             <p class="mine-pane-note">换设备前先导出 txt；图片、音频、壁纸不随 txt 导出。</p>
-<p class="ver">日迹 · v0.1.40 · 本机版</p>
+<p class="ver">日迹 · v0.1.41 · 本机版</p>
           </div>
         </div>
       </div>
@@ -3785,16 +3792,23 @@
     } catch (e) { return false; }
   }
   function readDiaryImage(file, cb) {
-    var type = moodPicType(file);
-    if (!type) { cb('只支持 PNG / JPG / GIF / WebP 图片'); return; }
-    if (file.size > 25 * 1024 * 1024) { cb('这张图太大了（不超过 25MB）'); return; }
+    resolveImageType(file, function (type) {
+      if (!type) { cb('只支持 PNG / JPG / GIF / WebP 图片'); return; }
+      if (file.size > 25 * 1024 * 1024) { cb('这张图太大了（不超过 25MB）'); return; }
+      readDiaryImageBody(file, type, cb);
+    });
+  }
+  function readDiaryImageBody(file, type, cb) {
     var r = new FileReader();
     r.onerror = function () { cb('读取图片失败'); };
     r.onload = function () {
       var raw = String(r.result || '');
-      if (!/^data:image\//.test(raw)) { cb('这张图读不出来'); return; }
+      // FileReader 生成 data URL 时用的是 file.type：系统给的 MIME 缺失时前缀会是 application/octet-stream，
+      // 但字节其实是图片。这里统一用嗅探出来的真实类型重拼前缀，后面的 <img> 才能正常解码。
+      if (!/^data:[^,]*;base64,/.test(raw)) { cb('这张图读不出来'); return; }
+      raw = 'data:' + type + ';base64,' + raw.slice(raw.indexOf(',') + 1);
       if (imageIsAnimated(type, raw)) {
-        if (raw.length > 8 * 1024 * 1024) { cb('这张动图太大了，选小一点的吧'); return; }
+        if (raw.length > 28 * 1024 * 1024) { cb('这张动图太大了（不超过 20MB）'); return; }
         cb(null, { dataUrl: raw, mime: type }); return;
       }
       var img = new Image();
@@ -4213,6 +4227,8 @@
     var natural = Math.max(0, card.offsetHeight - (pad ? pad.offsetHeight : 0));
     var total = Math.max(1, Math.ceil((natural - 4) / h));
     var hasWall = card.classList.contains('has-wall') && !!wallShownId && wallShownId !== 'paper';
+    // 纸面模式下天气动效同样按整页复制一份（syncWxScenes），末页也要补满整页，否则最后一段动效带会被文字高度截断
+    var wxPageFill = card.classList.contains('wx-on');
     var need = hasWall ? total - 1 : 0;
     while (box.children.length > need) box.removeChild(box.lastChild);
     while (box.children.length < need) {
@@ -4227,8 +4243,8 @@
       if (node.getAttribute('data-wall-id') !== wallShownId) paintWallPage(node, wallShownId);
     }
     if (pad) {
-      // 只有壁纸模式才把末页补满整页高度；纸张模式保持原来的自然高度，卡片照旧随内容长高
-      var wantPad = (hasWall && total > 1) ? Math.max(0, total * h - natural) : 0;
+      // 壁纸模式、或开了天气动效（按页铺）时把末页补满整页；纯纸面且无天气时保持自然高度，卡片照旧随内容长高
+      var wantPad = ((hasWall || wxPageFill) && total > 1) ? Math.max(0, total * h - natural) : 0;
       if (Math.abs(pad.offsetHeight - wantPad) > 0.5) pad.style.height = wantPad + 'px';
     }
     var sig = total + '|' + h;
@@ -6576,6 +6592,32 @@
     if (/\.webp$/.test(n)) return 'image/webp';
     return '';
   }
+  // 安卓相册/文件选择器返回的图片有时没有 file.type、也没有扩展名（比如 content:// 的临时文件名）。
+  // 这里先读文件头魔数判断真实格式，读不出来再退回 MIME / 扩展名。这样 GIF 不会再被当成“不是图片”。
+  function resolveImageType(file, cb) {
+    var fallback = moodPicType(file);
+    var done = false;
+    function fin(t) { if (done) return; done = true; cb(t || fallback || ''); }
+    try {
+      var head = file.slice(0, 32);
+      var r = new FileReader();
+      r.onerror = function () { fin(fallback); };
+      r.onload = function () {
+        var s = '';
+        try {
+          var b = new Uint8Array(r.result || []);
+          for (var i = 0; i < b.length; i++) s += String.fromCharCode(b[i]);
+        } catch (e) {}
+        if (s.slice(0, 6) === 'GIF87a' || s.slice(0, 6) === 'GIF89a') fin('image/gif');
+        else if (s.slice(0, 8) === '\x89PNG\r\n\x1a\n') fin('image/png');
+        else if (s.slice(0, 4) === 'RIFF' && s.slice(8, 12) === 'WEBP') fin('image/webp');
+        else if (s.slice(0, 3) === '\xff\xd8\xff') fin('image/jpeg');
+        else fin(fallback);
+      };
+      r.readAsArrayBuffer(head);
+      setTimeout(function () { fin(fallback); }, 1200);
+    } catch (e) { fin(fallback); }
+  }
   function moodFaceHTML(m) {
     var c = m && moodCustom[m.id];
     if (c && /^data:image\//.test(c)) return '<img class="mood-custom" src="' + c + '" alt="">';
@@ -6599,7 +6641,9 @@
     r.onerror = function () { cb('读取图片失败'); };
     r.onload = function () {
       var raw = String(r.result || '');
-      if (!/^data:image\//.test(raw)) { cb('这张图读不出来'); return; }
+      // 同 readDiaryImage：file.type 缺失时 data URL 前缀不是 image/，按嗅探出的真实类型重拼
+      if (!/^data:[^,]*;base64,/.test(raw)) { cb('这张图读不出来'); return; }
+      raw = 'data:' + type + ';base64,' + raw.slice(raw.indexOf(',') + 1);
       if (imageIsAnimated(type, raw)) { cb(null, raw); return; }
       var img = new Image();
       img.onload = function () {
@@ -6680,7 +6724,7 @@
   function openAvatarDialog() {
     var body = '<div class="avatar-edit-box"><span class="mine-avatar avatar-preview" aria-hidden="true">' +
       (avatarData ? '<img src="' + avatarData + '" alt="">' : (DEFAULT_AVATAR_HTML || '')) + '</span></div>' +
-      '<div>选一张你喜欢的图片当头像吧。PNG / JPG / GIF / WebP 都可以（GIF 会动），最大 6MB。</div>' +
+      '<div>选一张你喜欢的图片当头像吧。PNG / JPG / GIF / WebP 都可以（GIF 会动），最大 20MB。</div>' +
       (avatarData ? '<button type="button" class="avatar-reset-btn" id="avatarResetBtn">恢复默认头像</button>' : '');
     var dlg = openDialog({
       title: '更换头像', body: body, okText: '选择图片',
@@ -6700,16 +6744,17 @@
       var file = this.files && this.files[0];
       this.value = '';
       if (!file) return;
-      var type = moodPicType(file);
-      if (!type) { toast('只支持 PNG / JPG / GIF / WebP 图片'); return; }
-      if (file.size > 6 * 1024 * 1024) { toast('图片有点大，选不超过 6MB 的吧'); return; }
-      readMoodPic(file, type, function (err, dataUrl) {
-        if (err || !dataUrl) { toast(err || '这张图读不出来'); return; }
-        AvatarStore.put('me', dataUrl).then(function (ok) {
-          if (!ok) { toast('保存失败：换张小一点的图试试（本机存储可能不够）'); return; }
-          avatarData = dataUrl;
-          renderProfile();
-          toast('头像已更新');
+      resolveImageType(file, function (type) {
+        if (!type) { toast('只支持 PNG / JPG / GIF / WebP 图片'); return; }
+        if (file.size > 20 * 1024 * 1024) { toast('图片有点大，选不超过 20MB 的吧'); return; }
+        readMoodPic(file, type, function (err, dataUrl) {
+          if (err || !dataUrl) { toast(err || '这张图读不出来'); return; }
+          AvatarStore.put('me', dataUrl).then(function (ok) {
+            if (!ok) { toast('保存失败：换张小一点的图试试（本机存储可能不够）'); return; }
+            avatarData = dataUrl;
+            renderProfile();
+            toast('头像已更新');
+          });
         });
       });
     });
@@ -6969,6 +7014,7 @@
   var wxState = { on: true, level: 78, anim: true };
   var wxSceneId = '';
   var wxSceneTotal = 0;
+  var wxSceneObserver = null;
   var wxSampleId = '';
   (function loadWxState() {
     try {
@@ -7075,6 +7121,27 @@
     var val = document.getElementById('wxLevelVal');
     if (val) val.textContent = wxState.level + '%';
   }
+  /* 只让视口里的天气场景播动画：翻出屏幕的页先暂停，长日记不用同时跑好几份台风/雨雪 */
+  function watchWxScenes(box) {
+    if (typeof IntersectionObserver !== 'function') {
+      for (var i = 0; i < box.children.length; i++) box.children[i].classList.add('wx-live');
+      return;
+    }
+    if (!wxSceneObserver) {
+      wxSceneObserver = new IntersectionObserver(function (entries) {
+        for (var e = 0; e < entries.length; e++) {
+          if (entries[e].isIntersecting) entries[e].target.classList.add('wx-live');
+          else entries[e].target.classList.remove('wx-live');
+        }
+      }, { rootMargin: '10% 0px 10% 0px' });
+    }
+    for (var k = 0; k < box.children.length; k++) {
+      var sc = box.children[k];
+      if (sc.getAttribute('data-wx-obs') === '1') continue;
+      sc.setAttribute('data-wx-obs', '1');
+      wxSceneObserver.observe(sc);
+    }
+  }
   /* 按当前卡片分页，把天气层复制到每一页；每页一个完整场景，页码越大粒子位置略有不同 */
   function syncWxScenes() {
     var card = document.getElementById('diaryCard');
@@ -7106,6 +7173,7 @@
       sc.style.top = (k * h) + 'px';
       sc.style.height = h + 'px';
     }
+    watchWxScenes(box);
     box.setAttribute('data-pages', String(total));
   }
   function applyWeatherFx() {
@@ -7562,18 +7630,19 @@
       if (!file || picIdx < 0) return;
       var idx = picIdx;
       picIdx = -1;
-      var type = moodPicType(file);
-      if (!type) { toast('只支持 PNG / JPG / GIF / WebP 图片'); return; }
-      if (file.size > 6 * 1024 * 1024) { toast('图片有点大，选不超过 6MB 的吧'); return; }
-      var id = MOODS[idx].id;
-      readMoodPic(file, type, function (err, dataUrl) {
-        if (err || !dataUrl) { toast(err || '这张图读不出来'); return; }
-        MoodImg.put(id, dataUrl).then(function (ok) {
-          if (!ok) { toast('保存失败：换张小一点的图试试（本机存储可能不够）'); return; }
-          moodCustom[id] = dataUrl;
-          if (moodPick.open && MOODS[curIdx()].id === id) setMoodPreview(curIdx(), true);
-          updateDiaryMoodUI();
-          toast('已换成你的图');
+      resolveImageType(file, function (type) {
+        if (!type) { toast('只支持 PNG / JPG / GIF / WebP 图片'); return; }
+        if (file.size > 20 * 1024 * 1024) { toast('图片有点大，选不超过 20MB 的吧'); return; }
+        var id = MOODS[idx].id;
+        readMoodPic(file, type, function (err, dataUrl) {
+          if (err || !dataUrl) { toast(err || '这张图读不出来'); return; }
+          MoodImg.put(id, dataUrl).then(function (ok) {
+            if (!ok) { toast('保存失败：换张小一点的图试试（本机存储可能不够）'); return; }
+            moodCustom[id] = dataUrl;
+            if (moodPick.open && MOODS[curIdx()].id === id) setMoodPreview(curIdx(), true);
+            updateDiaryMoodUI();
+            toast('已换成你的图');
+          });
         });
       });
     });
