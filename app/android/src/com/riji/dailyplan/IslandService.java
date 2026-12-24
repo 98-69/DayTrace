@@ -118,6 +118,14 @@ public class IslandService extends Service {
     private LinearLayout headerRow, bodyRow, timeRow;
     private View badgeView, dividerView, grabberView;
     private TextView tvTitle, tvTimeLabel, tvTime, tvSub, btnSnooze;
+    // 紧凑态胶囊（模仿 iPhone 原生灵动岛的收起态）：黑色小胶囊，图标 + 标题 + 倒计时
+    private LinearLayout miniPill;
+    private View miniBadge;
+    private TextView miniTitle, miniSub;
+    private boolean miniShown = false;   // 紧凑态胶囊是否在显示
+    private boolean miniHiding = false;  // 紧凑态收起动画进行中
+    private ValueAnimator miniHideAnim = null;
+    private long miniDeadline = 0;       // 紧凑态应消失的时刻（事项开始后）；0 表示不自动消失
     private boolean overlayShown = false;
     private boolean overlayHiding = false;
     private ValueAnimator hideAnim = null; // 胶囊收起动画（手动逐帧，兼容低版本）
@@ -142,6 +150,7 @@ public class IslandService extends Service {
     private String activeKey = "";
     private Item activeItem = null;
     private long activeUntil = 0;
+    private long activeBaseMs = 0;   // 当前事项的开始时刻（紧凑态倒计时用）
     private final Set<String> fired = new HashSet<String>();
 
     private final Runnable ticker = new Runnable() {
@@ -381,6 +390,9 @@ public class IslandService extends Service {
         activeItem = null;
         activeKey = "";
         activeUntil = 0;
+        activeBaseMs = 0;
+        miniDeadline = 0;
+        hideMiniPillImmediate();
         lastOverlaySig = "";
         // 先收起通知（cancel 内部会清空 lastNotifSig），再播放收起动画
         hideOverlayAndNotification();
@@ -719,7 +731,70 @@ public class IslandService extends Service {
             });
             doneChip = done;
 
+            // ---- 紧凑态胶囊（收起后的原生灵动岛形态）----
+            final LinearLayout mini = new LinearLayout(this);
+            mini.setOrientation(LinearLayout.HORIZONTAL);
+            mini.setGravity(Gravity.CENTER_VERTICAL);
+            mini.setClickable(true);
+            mini.setPadding(dp(12), dp(6), dp(14), dp(6));
+
+            miniBadge = new View(this) {
+                @Override
+                protected void onDraw(Canvas canvas) {
+                    super.onDraw(canvas);
+                    float w = getWidth(), h = getHeight();
+                    Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
+                    p.setColor(Color.parseColor("#CFE8FF"));
+                    canvas.drawRoundRect(0, 0, w, h, w * 0.28f, w * 0.28f, p);
+                    p.setColor(Color.parseColor("#69B4F0"));
+                    canvas.drawRoundRect(w * 0.18f, h * 0.56f, w * 0.82f, h * 0.82f, w * 0.11f, w * 0.11f, p);
+                    p.setColor(Color.WHITE);
+                    canvas.drawCircle(w * 0.68f, h * 0.32f, w * 0.11f, p);
+                }
+            };
+            mini.addView(miniBadge, new LinearLayout.LayoutParams(dp(16), dp(16)));
+
+            miniTitle = new TextView(this);
+            miniTitle.setTextColor(Color.WHITE);
+            miniTitle.setTypeface(Typeface.DEFAULT_BOLD);
+            miniTitle.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13f);
+            miniTitle.setSingleLine(true);
+            miniTitle.setEllipsize(TextUtils.TruncateAt.END);
+            LinearLayout.LayoutParams mtlp = new LinearLayout.LayoutParams(
+                    0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f);
+            mtlp.leftMargin = dp(8);
+            mini.addView(miniTitle, mtlp);
+
+            miniSub = new TextView(this);
+            miniSub.setTextColor(Color.parseColor("#B9B9BE"));
+            miniSub.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12f);
+            miniSub.setSingleLine(true);
+            LinearLayout.LayoutParams mslp = new LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+            mslp.leftMargin = dp(10);
+            mini.addView(miniSub, mslp);
+
+            GradientDrawable miniBg = new GradientDrawable();
+            miniBg.setShape(GradientDrawable.RECTANGLE);
+            miniBg.setCornerRadius(dp(19));
+            miniBg.setColor(Color.parseColor("#F21B1B1D"));
+            miniBg.setStroke(dp(1), Color.parseColor("#30FFFFFF"));
+            mini.setBackground(miniBg);
+
+            mini.setOnClickListener(new View.OnClickListener() {
+                @Override
+                public void onClick(View v) {
+                    if (adjusting) return;
+                    // 点紧凑态胶囊：重新展开成卡片
+                    expandFromMini();
+                }
+            });
+            attachMiniTouch(mini);
+            mini.setVisibility(View.GONE);
+            miniPill = mini;
+
             root.addView(wrap);
+            root.addView(mini);
             root.addView(done);
 
             WindowManager.LayoutParams lp = new WindowManager.LayoutParams(
@@ -793,6 +868,8 @@ public class IslandService extends Service {
     /** 像通知一样从顶部滑下来：从屏幕上沿外、略小略透明 → 落到位并带一点回弹 */
     private void showOverlayAnimated() {
         if (pill == null) return;
+        // 展开卡片前先收起紧凑态胶囊（两态互斥）
+        hideMiniPillImmediate();
         final View v = pill;
         animSeq++;
         cancelHideAnim();
@@ -857,6 +934,7 @@ public class IslandService extends Service {
             overlayHiding = false;
             v.setVisibility(View.GONE);
             resetOverlayTransform();
+            showMiniPill();
             return;
         }
         overlayHiding = true;
@@ -882,6 +960,7 @@ public class IslandService extends Service {
                             if (pill == v) {
                                 v.setVisibility(View.GONE);
                                 resetOverlayTransform();
+                                showMiniPill();
                             }
                         }
                     })
@@ -962,6 +1041,8 @@ public class IslandService extends Service {
                 if (pill == v) {
                     v.setVisibility(View.GONE);
                     resetOverlayTransform();
+                    // 收起成紧凑态胶囊（原生灵动岛形态），而不是彻底消失
+                    showMiniPill();
                 }
             }
         });
@@ -977,14 +1058,177 @@ public class IslandService extends Service {
         }
     }
 
-    /** 用户把卡片上滑甩掉：立刻收起并取消通知，不再为这一条重复弹出 */
+    /** 用户把紧凑态胶囊上滑甩掉：真正关闭这条提醒，不再重复弹出 */
     private void dismissActiveByUser() {
         if (adjusting) return;
         activeItem = null;
         activeKey = "";
         activeUntil = 0;
-        if (pill != null && overlayShown) hideOverlayAnimated(false);
+        miniDeadline = 0;
+        hideMiniPillAnimated();
         cancelIslandNotification();
+    }
+
+    /* ---------------- 紧凑态胶囊（原生灵动岛收起态） ---------------- */
+
+    /** 展开卡片 → 紧凑态胶囊：从顶部滑入一个小胶囊，内容为图标 + 标题 + 倒计时 */
+    private void showMiniPill() {
+        if (pill == null || miniPill == null || miniShown || adjusting) return;
+        if (activeItem == null) return;
+        updateMiniContent();
+        miniShown = true;
+        miniHiding = false;
+        cancelMiniHideAnim();
+        final View m = miniPill;
+        m.setVisibility(View.VISIBLE);
+        m.setAlpha(0f);
+        m.setScaleX(0.6f);
+        m.setScaleY(0.6f);
+        m.setTranslationY(-dp(6));
+        m.animate().cancel();
+        m.animate()
+                .alpha(1f)
+                .scaleX(1f)
+                .scaleY(1f)
+                .translationY(0f)
+                .setDuration(220)
+                .setInterpolator(new OvershootInterpolator(1.2f))
+                .withLayer()
+                .start();
+    }
+
+    /** 立刻隐藏紧凑态胶囊（不做动画），用于展开卡片前 */
+    private void hideMiniPillImmediate() {
+        cancelMiniHideAnim();
+        if (miniPill == null) return;
+        miniPill.animate().cancel();
+        miniPill.setVisibility(View.GONE);
+        miniShown = false;
+        miniHiding = false;
+    }
+
+    /** 紧凑态胶囊收起动画（上滑关闭 / 自动消失时用） */
+    private void hideMiniPillAnimated() {
+        if (miniPill == null || !miniShown) {
+            miniShown = false;
+            miniHiding = false;
+            if (miniPill != null) miniPill.setVisibility(View.GONE);
+            return;
+        }
+        if (miniHiding) return;
+        miniHiding = true;
+        final View m = miniPill;
+        m.animate().cancel();
+        m.animate()
+                .alpha(0f)
+                .scaleX(0.6f)
+                .scaleY(0.6f)
+                .translationY(-dp(8))
+                .setDuration(180)
+                .setInterpolator(new AccelerateInterpolator(1.5f))
+                .withLayer()
+                .withEndAction(new Runnable() {
+                    @Override
+                    public void run() {
+                        miniHiding = false;
+                        miniShown = false;
+                        m.setVisibility(View.GONE);
+                        m.setAlpha(1f);
+                        m.setScaleX(1f);
+                        m.setScaleY(1f);
+                        m.setTranslationY(0f);
+                    }
+                })
+                .start();
+    }
+
+    private void cancelMiniHideAnim() {
+        if (miniHideAnim != null) {
+            try { miniHideAnim.cancel(); } catch (Exception e) {}
+            miniHideAnim = null;
+        }
+    }
+
+    /** 更新紧凑态胶囊的文字：标题 + 倒计时（如「23:42 开始」/「还有 58 分钟」） */
+    private void updateMiniContent() {
+        if (miniTitle == null || miniSub == null || activeItem == null) return;
+        miniTitle.setText(activeItem.title);
+        miniSub.setText(miniCountdownText());
+    }
+
+    /** 紧凑态倒计时文字；到点后显示「开始了」/「到点了」 */
+    private String miniCountdownText() {
+        if (activeItem == null) return "";
+        long remain = miniDeadline - System.currentTimeMillis();
+        if (miniDeadline > 0 && remain > 0) {
+            long min = (remain + 59999) / 60000;
+            return min < 60 ? (min + " 分钟") : ((min / 60) + " 小时");
+        }
+        return activeItem.sub;
+    }
+
+    /** 设置紧凑态应消失的时刻（事项开始时刻）；到点自动收起并清理 */
+    private void setMiniDeadline(long deadlineMs) {
+        miniDeadline = deadlineMs;
+    }
+
+    /** 点紧凑态胶囊：重新展开成大卡片 */
+    private void expandFromMini() {
+        if (pill == null || activeItem == null) return;
+        hideMiniPillImmediate();
+        if (pillWrap != null) pillWrap.setVisibility(View.VISIBLE);
+        overlayShown = false;
+        lastOverlaySig = "";
+        showOverlayAnimated();
+    }
+
+    /** 紧凑态胶囊手势：点击展开（clickListener 已挂）、上滑关闭 */
+    private void attachMiniTouch(final View mini) {
+        mini.setOnTouchListener(new View.OnTouchListener() {
+            float downRawY;
+            long downTime;
+            boolean moved;
+
+            @Override
+            public boolean onTouch(View v, MotionEvent e) {
+                if (adjusting) return false;
+                switch (e.getActionMasked()) {
+                    case MotionEvent.ACTION_DOWN:
+                        downRawY = e.getRawY();
+                        downTime = System.currentTimeMillis();
+                        moved = false;
+                        return true;
+                    case MotionEvent.ACTION_MOVE: {
+                        float dy = e.getRawY() - downRawY;
+                        if (!moved && Math.abs(dy) > Math.max(touchSlop, dp(4))) moved = true;
+                        if (!moved) return true;
+                        float trans = dy < 0 ? dy : dy * 0.3f; // 上滑跟手，下拉阻尼
+                        v.setTranslationY(trans);
+                        float prog = Math.min(1f, Math.max(0f, -dy / dp(48)));
+                        v.setAlpha(1f - prog * 0.6f);
+                        return true;
+                    }
+                    case MotionEvent.ACTION_UP:
+                    case MotionEvent.ACTION_CANCEL: {
+                        float dy = e.getRawY() - downRawY;
+                        boolean quickFling = dy < 0 && (System.currentTimeMillis() - downTime) < 260 && -dy > dp(24);
+                        if (!moved) {
+                            v.animate().translationY(0f).alpha(1f).setDuration(150).start();
+                            if (e.getActionMasked() == MotionEvent.ACTION_UP) v.performClick();
+                            return true;
+                        }
+                        if (e.getActionMasked() == MotionEvent.ACTION_UP && (dy < -dp(28) || quickFling)) {
+                            dismissActiveByUser();
+                            return true;
+                        }
+                        v.animate().translationY(0f).alpha(1f).setDuration(180)
+                                .setInterpolator(new OvershootInterpolator(1.1f)).start();
+                        return true;
+                    }
+                }
+                return false;
+            }
+        });
     }
 
     /** 卡片上按住上下滑动：向上 1:1 跟手（松手超过约 4 成高度或快速上甩就收起），向下带阻尼回弹 */
@@ -1056,7 +1300,8 @@ public class IslandService extends Service {
                                 && (System.currentTimeMillis() - downTime) < 280
                                 && -dy > dp(32);
                         if (e.getActionMasked() == MotionEvent.ACTION_UP && (dy < -h * 0.42f || quickFling)) {
-                            dismissActiveByUser();
+                            // 上滑收起成紧凑态胶囊（保留提醒，倒计时继续），不再整条丢弃
+                            hideOverlayAnimated(false);
                             return true;
                         }
                         // 没达到收起条件：带回弹地滑回原位
@@ -1195,6 +1440,14 @@ public class IslandService extends Service {
         badgeView = null;
         dividerView = null;
         grabberView = null;
+        miniPill = null;
+        miniBadge = null;
+        miniTitle = null;
+        miniSub = null;
+        miniShown = false;
+        miniHiding = false;
+        miniDeadline = 0;
+        cancelMiniHideAnim();
         overlayShown = false;
         lastOverlaySig = "";
     }
@@ -1222,6 +1475,9 @@ public class IslandService extends Service {
         activeItem = null;
         activeKey = "";
         activeUntil = 0;
+        activeBaseMs = 0;
+        miniDeadline = 0;
+        hideMiniPillImmediate();
         lastOverlaySig = "";
         lastNotifSig = "";
         cancelIslandNotification();
@@ -1244,6 +1500,8 @@ public class IslandService extends Service {
         activeItem = null;
         activeKey = "";
         activeUntil = 0;
+        activeBaseMs = 0;
+        miniDeadline = 0;
         lastCfg = "";
         lastOverlaySig = "";
         if (announce) {
@@ -1260,6 +1518,9 @@ public class IslandService extends Service {
         activeItem = new Item(hm, "测试灵动岛", "还有 58 分钟");
         activeKey = "__test__";
         activeUntil = now + showMs();
+        // 测试：模拟事项在 58 分钟后开始，紧凑态胶囊会显示倒计时
+        activeBaseMs = now + 58L * 60 * 1000L;
+        miniDeadline = now + 58L * 60 * 1000L;
         lastOverlaySig = "";
         lastNotifSig = "";
         vibrateOnce();
@@ -1322,12 +1583,20 @@ public class IslandService extends Service {
         for (int i = 0; i < cands.size(); i++) keys.add(cands.get(i).key);
         if (fired.retainAll(keys)) saveFired();
 
-        // 显示时长到了：收起
-        if (activeItem != null && now >= activeUntil) {
+        // 到点（事项开始时刻）已过：彻底清理，紧凑态胶囊也消失
+        if (activeItem != null && miniDeadline > 0 && now >= miniDeadline) {
             activeItem = null;
             activeKey = "";
             activeUntil = 0;
+            activeBaseMs = 0;
+            miniDeadline = 0;
             hideOverlayAndNotification();
+            hideMiniPillImmediate();
+        }
+
+        // 显示时长到了：从展开卡片收起成紧凑态胶囊（保留提醒，倒计时继续），不再整条消失
+        if (activeItem != null && now >= activeUntil && overlayShown) {
+            hideOverlayAnimated(false);
         }
 
         // 稍后提醒到点：按保存的内容再弹一次（期间事项被删/改时间则不再提醒）
@@ -1345,6 +1614,8 @@ public class IslandService extends Service {
                 activeItem = new Item(snz.optString("time", ""), snz.optString("title", ""), snz.optString("sub", ""));
                 activeKey = snz.optString("key", "__snooze__");
                 activeUntil = now + showMs();
+                activeBaseMs = 0;
+                miniDeadline = 0;
                 lastOverlaySig = "";
                 lastNotifSig = "";
                 vibrateOnce();
@@ -1389,6 +1660,8 @@ public class IslandService extends Service {
                 activeItem = new Item(f.label, title, sub);
                 activeKey = f.key;
                 activeUntil = now + showMs();
+                activeBaseMs = f.baseMs;
+                miniDeadline = f.baseMs;
                 for (int i = 0; i < group.size(); i++) fired.add(group.get(i).key);
                 saveFired();
                 lastOverlaySig = "";
@@ -1399,6 +1672,8 @@ public class IslandService extends Service {
 
         if (activeItem == null) {
             hideOverlayAndNotification();
+            hideMiniPillImmediate();
+            miniDeadline = 0;
             // 没有需要立刻显示的事项：把下一次提醒交给闹钟，服务停掉，前台常驻通知也随之消失。
             // 30 秒内就有提醒的，留着 ticker 继续跑，避免反复起停。
             long next = nextDueTime(cands);
@@ -1434,6 +1709,11 @@ public class IslandService extends Service {
                 lastOverlaySig = sig;
                 if (fresh) showOverlayAnimated();
             }
+        }
+
+        // 紧凑态胶囊：显示期间每秒刷新倒计时文字（收起后 activeItem 仍在）
+        if (miniPill != null && miniShown && activeItem != null) {
+            updateMiniContent();
         }
 
         String nsig = activeItem.time + "|" + activeItem.title + "|" + activeItem.sub;

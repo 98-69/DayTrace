@@ -542,6 +542,8 @@
   .stats { display: grid; grid-template-columns: repeat(3, 1fr); margin-top: 12px; background: var(--card); border: 1px solid var(--line2); border-radius: 18px; overflow: hidden; }
   .stat { padding: 16px 6px 14px; text-align: center; }
   .stat + .stat { border-left: 1px solid var(--line2); }
+  .stat.clickable { cursor: pointer; -webkit-tap-highlight-color: transparent; }
+  .stat.clickable:active { background: var(--line2); }
   .stat b { display: block; font-family: var(--serif); font-size: 25px; font-weight: 600; line-height: 1.2; font-variant-numeric: tabular-nums; }
   .stat span { font-size: 12px; color: var(--ink2); }
   .stat .unit { font-size: 12px; color: var(--ink3); font-family: inherit; font-weight: 400; margin-left: 2px; }
@@ -1412,7 +1414,6 @@
   .mine-hero-main { flex: 1; min-width: 0; }
   .mine-hero-main b { display: block; font-family: var(--serif); font-size: 19px; font-weight: 600; letter-spacing: 1px; color: var(--ink); }
   .mine-hero-main small { display: block; margin-top: 2px; font-size: 12px; color: var(--ink3); letter-spacing: 0.2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .mine-hero-tag { flex: none; font-size: 11px; color: var(--accent-deep); background: var(--accent-soft); border-radius: 999px; padding: 4px 9px; letter-spacing: 0.5px; }
   .mine-grid-card {
     margin-top: 12px; padding: 14px 8px 8px; background: var(--card); border: 1px solid var(--line2);
     border-radius: 18px; box-shadow: 0 6px 20px rgba(80, 55, 30, 0.04);
@@ -1614,22 +1615,12 @@
             </button>
           </div>
           <div class="diary-top-right">
-            <button class="wall-btn" id="diaryCalendarBtn" type="button" aria-haspopup="dialog" aria-label="日记日历（哪些天写过日记）" title="看看哪些天写过日记">
-              <svg class="ic" viewBox="0 0 24 24"><rect x="4" y="5.5" width="16" height="14" rx="3" fill="none" stroke="currentColor" stroke-width="1.7"/><path d="M8 3.5v3.5M16 3.5v3.5M4 10.5h16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/><circle cx="12" cy="15.2" r="1.4" fill="currentColor"/></svg>
-              <span>日历</span>
-            </button>
             <button class="wall-btn" id="diaryWallBtn" type="button" aria-haspopup="dialog" aria-label="设置日记背景壁纸">
               <svg class="ic" viewBox="0 0 24 24"><rect x="4" y="5.5" width="16" height="13" rx="3" fill="none" stroke="currentColor" stroke-width="1.7"/><circle cx="9" cy="10.2" r="1.4" fill="currentColor"/><path d="m5.5 17 4.4-4.2 3.1 2.8 2.6-2.3 3 3" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>
               <span>背景</span>
             </button>
           </div>
         </div>
-        <div class="diary-flow" id="diaryFlow">
-          <div class="diary-wrap" id="diaryWrap" aria-hidden="true"></div>
-          <div id="diaryText" class="diary-editor" contenteditable="plaintext-only" role="textbox" aria-multiline="true" aria-label="日记正文" data-placeholder="今天有什么好事呢…" spellcheck="false" autocapitalize="off" autocomplete="off"></div>
-          <div class="diary-imgs" id="diaryImgs"></div>
-        </div>
-        <div class="diary-media hidden" id="diaryMedia"></div>
         <div class="diary-tools" id="diaryTools">
           <button class="media-add" id="addDiaryImg" type="button" aria-label="添加图片">
             <svg class="ic" viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="14" rx="3" fill="none" stroke="currentColor" stroke-width="1.7"/><circle cx="8.6" cy="9.6" r="1.4" fill="currentColor"/><path d="m4.8 17 4.4-4.2 3.2 2.9 2.6-2.3 4.2 4" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>
@@ -1650,6 +1641,12 @@
             <button class="rec-btn stop" id="recStop" type="button">停止</button>
           </div>
         </div>
+        <div class="diary-flow" id="diaryFlow">
+          <div class="diary-wrap" id="diaryWrap" aria-hidden="true"></div>
+          <div id="diaryText" class="diary-editor" contenteditable="plaintext-only" role="textbox" aria-multiline="true" aria-label="日记正文" data-placeholder="今天有什么好事呢…" spellcheck="false" autocapitalize="off" autocomplete="off"></div>
+          <div class="diary-imgs" id="diaryImgs"></div>
+        </div>
+        <div class="diary-media hidden" id="diaryMedia"></div>
         <div class="diary-foot">
           <span id="diaryCount">0 字</span>
           <span id="diaryStatus"></span>
@@ -1674,11 +1671,10 @@
             </div>
             <small>只存在这台设备里的日程与日记</small>
           </div>
-          <span class="mine-hero-tag">本机版</span>
         </div>
         <div class="stats">
           <div class="stat"><b id="stNotes">0</b><span>条日程</span></div>
-          <div class="stat"><b id="stDiary">0</b><span>篇日记</span></div>
+          <div class="stat clickable" id="statDiaryBox" title="看看哪些天写过日记"><b id="stDiary">0</b><span>篇日记</span></div>
           <div class="stat"><b id="stDays">0</b><span>天有记录</span></div>
         </div>
         <div class="mine-grid-card">
@@ -1856,7 +1852,7 @@
             </div>
             <p class="mine-pane-note">数据只存本机，没有账号和服务器；只有「检查更新」和天气「自动获取」会联网。</p>
             <p class="mine-pane-note">换设备前先导出 txt；图片、音频、壁纸不随 txt 导出。</p>
-<p class="ver">日迹 · v0.1.43 · 本机版</p>
+<p class="ver">日迹 · v0.1.44</p>
           </div>
         </div>
       </div>
@@ -5070,8 +5066,9 @@
     layer.setAttribute('aria-hidden', 'true');
   }
   (function bindDiaryStats() {
-    var btn = document.getElementById('diaryCalendarBtn');
-    if (btn) btn.addEventListener('click', openDiaryStats);
+    // 入口改到「我的」页的「篇日记」统计项上（日记页不再放日历按钮，避免顶部拥挤）
+    var statBtn = document.getElementById('statDiaryBox');
+    if (statBtn) statBtn.addEventListener('click', openDiaryStats);
     var layer = document.getElementById('diaryStatsLayer');
     if (layer) layer.addEventListener('click', function (e) { if (e.target === layer) closeDiaryStats(); });
     var closeBtn = document.getElementById('diaryStatsClose');
@@ -6494,6 +6491,24 @@
     return html;
   }
 
+  /** 按当前版本裁剪更新说明：只返回比当前版本新的那些版本的变更说明拼接。
+   *  data.changelog 形如 [{v:"0.1.44",notes:"..."}, ...]（新的在前）；
+   *  没有 changelog 时退回显示全量 data.notes。 */
+  function buildUpdateNotes(data, cur) {
+    var cl = data && data.changelog;
+    if (!cl || !cl.length) return String(data && data.notes || '');
+    var out = '';
+    for (var i = 0; i < cl.length; i++) {
+      var it = cl[i];
+      if (!it || !it.v) continue;
+      if (cmpVer(it.v, cur) <= 0) continue;
+      var sec = String(it.notes || '').trim();
+      if (!sec) continue;
+      out += (out ? '\n' : '') + sec;
+    }
+    return out;
+  }
+
   function checkUpdate() {
     if (updateChecking) return;
     updateChecking = true;
@@ -6509,7 +6524,7 @@
       if (cmpVer(data.version, cur) <= 0) { toast('已是最新版本 v' + cur); return; }
 
       var inApk = !!(window.AndroidBridge && typeof window.AndroidBridge.openExternal === 'function');
-      var notes = String(data.notes || '');
+      var notes = buildUpdateNotes(data, cur);
       var body = '当前 v' + esc(cur) + '，线上已更新到 <b>v' + esc(String(data.version)) + '</b>。' +
                  (notes.trim() ? '<br><br>' + formatUpdateNotes(notes) : '') +
                  (inApk

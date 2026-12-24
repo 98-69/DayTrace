@@ -62,24 +62,26 @@ public final class LivePhotoGif {
 
     /** 返回 [offset, length]，定位文件尾部 MP4 的位置；找不到返回 null */
     private static long[] locateMp4(byte[] d) {
-        // 先从 XMP 里找元数据
-        String xmp = extractXmp(d);
-        if (xmp != null && xmp.length() > 0) {
-            // 新版 Motion Photo：Container Item Length（最后一项 MotionPhoto 的 Length）
-            long mpLen = parseMotionPhotoLength(xmp);
-            if (mpLen > 0 && mpLen < d.length) {
-                return new long[]{d.length - mpLen, mpLen};
-            }
-            // 旧版 MicroVideo：MicroVideoOffset = 视频字节大小
-            long mv = parseMicroVideoOffset(xmp);
-            if (mv > 0 && mv < d.length) {
-                return new long[]{d.length - mv, mv};
-            }
-        }
-        // 兜底：直接扫描 ftyp box（mp4 头）位置，取到文件尾
+        // 主路径：直接扫描 ftyp box（MP4 头）位置，取到文件尾。这是最可靠的定位方式——
+        // 动态照片的 MP4 一定以 ftyp 开头，且紧跟 JPEG 尾部；XMP 里的 Item:Length 因
+        // 各家（小米 GainMap / OPPO OpCamera）属性顺序、字段命名不一，容易解析错，
+        // 只作为交叉验证，不再作为唯一依据。
         int f = findFtyp(d);
         if (f > 0 && f < d.length - 8) {
             return new long[]{f, d.length - f};
+        }
+
+        // 找不到 ftyp 时，退回 XMP 元数据定位（旧版 MicroVideo / 新版 Motion Photo Length）
+        String xmp = extractXmp(d);
+        if (xmp != null && xmp.length() > 0) {
+            long mpLen = parseMotionPhotoLength(xmp);
+            if (mpLen > 0 && mpLen < d.length && startsWithFtyp(d, d.length - (int) mpLen)) {
+                return new long[]{d.length - mpLen, mpLen};
+            }
+            long mv = parseMicroVideoOffset(xmp);
+            if (mv > 0 && mv < d.length && startsWithFtyp(d, d.length - (int) mv)) {
+                return new long[]{d.length - mv, mv};
+            }
         }
         return null;
     }
@@ -114,20 +116,38 @@ public final class LivePhotoGif {
     }
 
     private static long parseMotionPhotoLength(String xmp) {
-        // 找 MotionPhoto 那一项前面的 Item:Length。结构形如
+        // 找 MotionPhoto 那一项里声明的 Item:Length。结构形如
         // <Container:Item Item:Mime="video/mp4" Item:Semantic="MotionPhoto" Item:Length="4775207"/>
+        // 注意：Item:Length 在 Item:Semantic 之后（属性顺序 Mime→Semantic→Length），
+        // 必须往后找；往回找会误拿到 Primary/GainMap 的 Length，导致 MP4 定位错误。
         long last = -1;
         int idx = xmp.indexOf("Item:Semantic=\"MotionPhoto\"");
         if (idx < 0) idx = xmp.indexOf("Item:Semantic='MotionPhoto'");
         if (idx >= 0) {
-            int li = xmp.lastIndexOf("Item:Length=\"", idx);
-            if (li < 0) li = xmp.lastIndexOf("Item:Length='", idx);
-            if (li >= 0) {
+            // 先定位这个 Item 的结束（下一个 Container:Item 或 rdf:li 的收尾），避免越界拿到下一项
+            int end = xmp.length();
+            int nxt = xmp.indexOf("Container:Item", idx + 1);
+            if (nxt >= 0 && nxt < end) end = nxt;
+            // 往后找第一个 Item:Length
+            int li = xmp.indexOf("Item:Length=\"", idx);
+            if (li >= 0 && li >= end) li = -1;
+            if (li < 0) {
+                int li2 = xmp.indexOf("Item:Length='", idx);
+                if (li2 >= 0 && li2 < end) li = li2;
+            }
+            if (li >= 0 && li < end) {
                 int eq = xmp.indexOf('=', li);
                 int q1 = xmp.indexOf('"', eq + 1);
-                int q2 = q1 >= 0 ? xmp.indexOf('"', q1 + 1) : -1;
-                if (q1 >= 0 && q2 > q1) {
-                    try { last = Long.parseLong(xmp.substring(q1 + 1, q2).trim()); } catch (Exception e) {}
+                if (q1 < 0 || q1 >= end) { // 单引号写法
+                    q1 = xmp.indexOf('\'', eq + 1);
+                    if (q1 < 0 || q1 >= end) q1 = -1;
+                }
+                if (q1 >= 0) {
+                    char quote = xmp.charAt(q1);
+                    int q2 = xmp.indexOf(quote, q1 + 1);
+                    if (q2 > q1 && q2 < end) {
+                        try { last = Long.parseLong(xmp.substring(q1 + 1, q2).trim()); } catch (Exception e) {}
+                    }
                 }
             }
         }
@@ -146,13 +166,20 @@ public final class LivePhotoGif {
     }
 
     private static int findFtyp(byte[] d) {
-        // 在 JPEG EOI（FFD9）之后找 ftyp
-        int eoi = -1;
+        // 在 JPEG EOI（FFD9）之后找 ftyp box。动态照片可能含多段 JPEG（Primary + GainMap），
+        // 有多个 FFD9，所以从最后一个 EOI 之后开始扫，避免把 JPEG 内部误判为 ftyp。
+        // 保险起见同时从整段后半部分扫描（MP4 一定在文件后段）。
+        int lastEoi = -1;
         for (int i = 0; i + 1 < d.length; i++) {
-            if ((d[i] & 0xFF) == 0xFF && (d[i + 1] & 0xFF) == 0xD9) { eoi = i + 2; break; }
+            if ((d[i] & 0xFF) == 0xFF && (d[i + 1] & 0xFF) == 0xD9) lastEoi = i + 2;
         }
-        int start = Math.max(0, eoi);
+        int start = Math.max(0, lastEoi);
         for (int i = start; i + 8 <= d.length; i++) {
+            if (d[i] == 'f' && d[i + 1] == 't' && d[i + 2] == 'y' && d[i + 3] == 'p') return i;
+        }
+        // 兜底：从文件后 2/3 处开始扫（有些图 EOI 之后还有 padding / 其他段）
+        int start2 = Math.max(0, d.length * 2 / 3);
+        for (int i = start2; i + 8 <= d.length; i++) {
             if (d[i] == 'f' && d[i + 1] == 't' && d[i + 2] == 'y' && d[i + 3] == 'p') return i;
         }
         return -1;
@@ -238,7 +265,8 @@ public final class LivePhotoGif {
                             while (nextFrame < FRAME_COUNT && lastPts >= targets[nextFrame]) nextFrame++;
                         }
                     }
-                    codec.releaseOutputBuffer(outIdx, render);
+                    // 未配置 surface，渲染标记必须为 false；帧已通过 getOutputImage 拿到，直接释放
+                    codec.releaseOutputBuffer(outIdx, false);
                     if ((info.flags & MediaCodec.BUFFER_FLAG_END_OF_STREAM) != 0) outputDone = true;
                 } else if (outIdx == MediaCodec.INFO_OUTPUT_FORMAT_CHANGED) {
                     MediaFormat nf = codec.getOutputFormat();

@@ -96,8 +96,8 @@ cp -r "$ROOT/app/www/." "$SITE/"
 cp "$OUT_APK" "$SITE/download/riji.apk"
 # 让 GitHub Pages 原样提供静态文件，不走 Jekyll 处理
 : > "$SITE/.nojekyll"
-# 生成线上版本清单（“检查更新”读取它）
-python "$(m "$P/tools/make_version.py")" "$(m "$SITE/version.json")" "$VERSION" "$(m "$P/release-notes.txt")"
+# 生成线上版本清单（“检查更新”读取它）；附 changelog 供前端按当前版本裁剪更新说明
+python "$(m "$P/tools/make_version.py")" "$(m "$SITE/version.json")" "$VERSION" "$(m "$P/release-notes.txt")" "$(m "$P/tools/changelog.json")"
 
 rm -rf "$WIN_TMP"
 

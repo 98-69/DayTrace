@@ -231,28 +231,39 @@ public class MainActivity extends Activity {
             }
             // 图片选择：逐张检测是否小米「动态照片（实况照片）」。是则在原生层抽 MP4 转成 GIF，
             // 通过 JS 回传前端（WebView 的 <img> 只认 JPEG 封面，尾部视频会被忽略，所以必须原生转）。
+            // 检测+解码较慢，放后台线程跑，避免卡住主线程 / 触发 ANR。
             if (pendingImageMode && result != null && result.length > 0) {
-                ArrayList<Uri> normal = new ArrayList<Uri>();
-                for (Uri u : result) {
-                    String gifB64 = readUriToLiveGif(u);
-                    if (gifB64 != null) {
-                        callJs("window.__onLivePhotoGif && window.__onLivePhotoGif(" +
-                                JSONObject.quote("data:image/gif;base64," + gifB64) + ")");
-                    } else {
-                        normal.add(u);
+                final ValueCallback<Uri[]> cbRef = cb;
+                final Uri[] resultRef = result;
+                new Thread(new Runnable() {
+                    @Override
+                    public void run() {
+                        final ArrayList<Uri> normal = new ArrayList<Uri>();
+                        final ArrayList<String> gifs = new ArrayList<String>();
+                        for (Uri u : resultRef) {
+                            String gifB64 = readUriToLiveGif(u);
+                            if (gifB64 != null) gifs.add("data:image/gif;base64," + gifB64);
+                            else normal.add(u);
+                        }
+                        pendingImageMode = false;
+                        web.post(new Runnable() {
+                            @Override
+                            public void run() {
+                                for (String durl : gifs) {
+                                    callJs("window.__onLivePhotoGif && window.__onLivePhotoGif(" +
+                                            JSONObject.quote(durl) + ")");
+                                }
+                                if (normal.size() == resultRef.length) {
+                                    cbRef.onReceiveValue(resultRef);
+                                } else if (normal.isEmpty()) {
+                                    cbRef.onReceiveValue(null);
+                                } else {
+                                    cbRef.onReceiveValue(normal.toArray(new Uri[0]));
+                                }
+                            }
+                        });
                     }
-                }
-                pendingImageMode = false;
-                if (normal.size() == result.length) {
-                    // 没有动态照片，全部照旧交给 WebView
-                    cb.onReceiveValue(result);
-                } else if (normal.isEmpty()) {
-                    // 全部是动态照片，已通过 JS 回传，结束 chooser
-                    cb.onReceiveValue(null);
-                } else {
-                    // 混合：普通图走 WebView，动态照片已回传
-                    cb.onReceiveValue(normal.toArray(new Uri[0]));
-                }
+                }).start();
                 return;
             }
             pendingImageMode = false;
