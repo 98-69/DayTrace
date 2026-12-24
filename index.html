@@ -720,6 +720,7 @@
   .sheet-layer {
     position: absolute; inset: 0; z-index: 72; display: flex; align-items: flex-end; justify-content: center;
     background: rgba(35, 25, 16, 0.42); opacity: 0; visibility: hidden; pointer-events: none;
+    will-change: opacity;
     transition: opacity 0.24s ease, visibility 0s linear 0.24s;
   }
   .sheet-layer.open { opacity: 1; visibility: visible; pointer-events: auto; transition: opacity 0.24s ease; }
@@ -728,6 +729,7 @@
     background: #FBF7F0; border-radius: 22px 22px 0 0;
     padding: 14px 18px calc(env(safe-area-inset-bottom, 0px) + 16px);
     box-shadow: 0 -12px 34px rgba(50, 32, 16, 0.18);
+    will-change: transform; backface-visibility: hidden;
     transform: translateY(20px); transition: transform 0.3s cubic-bezier(0.2, 0.9, 0.25, 1.04);
   }
   .sheet-layer.open .sheet-panel { transform: none; }
@@ -883,6 +885,8 @@
     background: rgba(253, 250, 245, 0.78); font-size: 11px; line-height: 1.3; letter-spacing: 0.5px;
     color: rgba(43, 37, 32, 0.55); font-variant-numeric: tabular-nums;
   }
+  /* 多页时把卡片补齐到整页高度：最后一页的壁纸、天气和页码要和 PDF 一样完整显示 */
+  .wall-pad { flex: none; width: 100%; height: 0; pointer-events: none; }
   .diary-card > *:not(.wall-layer):not(.wall-pages):not(.diary-page-marks):not(.diary-wx) { position: relative; z-index: 1; }
   .diary-card.has-wall { border-color: rgba(255, 255, 255, 0.6); }
   .diary-card.has-wall .diary-foot { border-top-color: rgba(233, 224, 211, 0.6); }
@@ -928,6 +932,11 @@
   .diary-card.wx-anim .wx-scene { animation: wxFadeIn 0.9s ease both; }
   @keyframes wxFadeIn { from { opacity: 0; } to { opacity: 1; } }
   .diary-wx *, .diary-wx *::before, .diary-wx *::after { animation-play-state: var(--wx-anim, paused) !important; }
+  /* 打开天气面板时底层天气先暂停：多页台风/雨天的重场景不会在面板过渡结束时丢帧 */
+  html.weather-sheet-open .diary-wx,
+  html.weather-sheet-open .diary-wx *,
+  html.weather-sheet-open .diary-wx *::before,
+  html.weather-sheet-open .diary-wx *::after { animation-play-state: paused !important; }
   .diary-card:not(.wx-anim) .wx-anim-only { display: none !important; }
   .wx-wash { position: absolute; inset: 0; }
   /* 照片壁纸保持原样，不给照片调色；天气只叠在照片上面，并通过 .wall-photo 规则加强存在感 */
@@ -1387,6 +1396,33 @@
   .mine-about-head { display: flex; align-items: center; gap: 12px; padding: 12px 16px 4px; }
   .mine-about .mine-pane-note { padding: 0 16px; margin-top: 10px; }
   .mine-about .ver { margin-top: 14px; }
+  /* 我的：可改头像 / 昵称 */
+  .mine-avatar-wrap { position: relative; flex: none; width: 50px; height: 50px; }
+  button.mine-avatar { padding: 0; border: 0; cursor: pointer; }
+  button.mine-avatar:active { transform: scale(0.95); }
+  .mine-avatar img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .mine-avatar-edit {
+    position: absolute; right: -3px; bottom: -3px; width: 20px; height: 20px; border-radius: 50%;
+    background: var(--accent); color: #fff; display: flex; align-items: center; justify-content: center;
+    box-shadow: 0 2px 6px rgba(90, 50, 30, 0.25); pointer-events: none;
+  }
+  .mine-avatar-edit svg { width: 11px; height: 11px; display: block; }
+  .mine-nick-row { display: flex; align-items: center; gap: 5px; min-width: 0; }
+  .mine-nick-row b { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .mine-nick-edit {
+    flex: none; width: 25px; height: 25px; padding: 0; border: 0; border-radius: 8px;
+    display: flex; align-items: center; justify-content: center; color: var(--ink3); background: transparent;
+  }
+  .mine-nick-edit svg { width: 13px; height: 13px; display: block; }
+  .mine-nick-edit:active { background: var(--accent-soft); color: var(--accent-deep); }
+  .mine-nick-edit:focus-visible, button.mine-avatar:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  .avatar-edit-box { display: flex; justify-content: center; margin: 4px 0 12px; }
+  .mine-avatar.avatar-preview { width: 72px; height: 72px; cursor: default; }
+  .mine-avatar.avatar-preview svg { width: 72px; height: 72px; }
+  .avatar-reset-btn {
+    display: block; margin: 12px auto 0; padding: 2px 4px; border: 0; background: transparent;
+    color: var(--accent-deep); font-size: 13px; text-decoration: underline; text-underline-offset: 2px;
+  }
   /* ---------- 日历翻页：长按切换年份 ---------- */
   .icon-btn.holding { color: var(--accent); background: var(--accent-soft); transform: scale(0.94); }
   @keyframes yearJump { 0% { transform: scale(0.84); } 60% { transform: scale(1.08); } 100% { transform: scale(1); } }
@@ -1563,6 +1599,7 @@
           <span id="diaryCount">0 字</span>
           <span id="diaryStatus"></span>
         </div>
+        <div class="wall-pad" id="wallPad" aria-hidden="true"></div>
       </div>
     </section>
 
@@ -1573,9 +1610,13 @@
           <h1 class="data-title">我的</h1>
         </div>
         <div class="mine-hero">
-          <span class="mine-avatar" aria-hidden="true"><svg viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="24" fill="#F7E4DC"/><g fill="none" stroke="#4A3A2E" stroke-width="1.9" stroke-linejoin="round" stroke-linecap="round"><path d="M15.5 15.5C9.5 13 5.2 18.6 6.6 25.2 7.6 29.8 12 30.8 14 26.4 15.4 23.2 16 18.8 15.5 15.5Z" fill="#F4E2CE"/><path d="M32.5 15.5C38.5 13 42.8 18.6 41.4 25.2 40.4 29.8 36 30.8 34 26.4 32.6 23.2 32 18.8 32.5 15.5Z" fill="#F4E2CE"/><circle cx="24" cy="24.5" r="11.8" fill="#FFFDF8"/><path d="M19.6 15.6Q20.4 12 22.9 13.8Q24 11 25.7 13.4Q27.8 11.7 28.4 15.8" fill="#FFFDF8"/><circle cx="19.7" cy="23.6" r="1.3" fill="#4A3A2E" stroke="none"/><circle cx="28.3" cy="23.6" r="1.3" fill="#4A3A2E" stroke="none"/><ellipse cx="24" cy="27.2" rx="1.55" ry="1.15" fill="#5C4335" stroke="none"/><path d="M24 28.4Q21.9 30.8 20 28.8M24 28.4Q26.1 30.8 28 28.8" stroke-width="1.4"/><ellipse cx="16.9" cy="27.6" rx="2.2" ry="1.2" fill="#F29B8E" opacity=".45" stroke="none"/><ellipse cx="31.1" cy="27.6" rx="2.2" ry="1.2" fill="#F29B8E" opacity=".45" stroke="none"/></g></svg></span>
+          <span class="mine-avatar-wrap">
+            <button type="button" class="mine-avatar" id="mineAvatarBtn" data-avatar-box aria-label="更换头像" title="更换头像"><svg viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="24" fill="#F7E4DC"/><g fill="none" stroke="#4A3A2E" stroke-width="1.9" stroke-linejoin="round" stroke-linecap="round"><path d="M15.5 15.5C9.5 13 5.2 18.6 6.6 25.2 7.6 29.8 12 30.8 14 26.4 15.4 23.2 16 18.8 15.5 15.5Z" fill="#F4E2CE"/><path d="M32.5 15.5C38.5 13 42.8 18.6 41.4 25.2 40.4 29.8 36 30.8 34 26.4 32.6 23.2 32 18.8 32.5 15.5Z" fill="#F4E2CE"/><circle cx="24" cy="24.5" r="11.8" fill="#FFFDF8"/><path d="M19.6 15.6Q20.4 12 22.9 13.8Q24 11 25.7 13.4Q27.8 11.7 28.4 15.8" fill="#FFFDF8"/><circle cx="19.7" cy="23.6" r="1.3" fill="#4A3A2E" stroke="none"/><circle cx="28.3" cy="23.6" r="1.3" fill="#4A3A2E" stroke="none"/><ellipse cx="24" cy="27.2" rx="1.55" ry="1.15" fill="#5C4335" stroke="none"/><path d="M24 28.4Q21.9 30.8 20 28.8M24 28.4Q26.1 30.8 28 28.8" stroke-width="1.4"/><ellipse cx="16.9" cy="27.6" rx="2.2" ry="1.2" fill="#F29B8E" opacity=".45" stroke="none"/><ellipse cx="31.1" cy="27.6" rx="2.2" ry="1.2" fill="#F29B8E" opacity=".45" stroke="none"/></g></svg></button><span class="mine-avatar-edit" aria-hidden="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4.2L19.4 8.8l-4.2-4.2L4 15.8V20Z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="m13.6 6.2 4.2 4.2" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></span></span>
           <div class="mine-hero-main">
-            <b>日迹</b>
+            <div class="mine-nick-row">
+              <b data-nick-text>日迹</b>
+              <button type="button" class="mine-nick-edit" id="mineNickBtn" aria-label="修改昵称" title="修改昵称"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4.2L19.4 8.8l-4.2-4.2L4 15.8V20Z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="m13.6 6.2 4.2 4.2" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></button>
+            </div>
             <small>只存在这台设备里的日程与日记</small>
           </div>
           <span class="mine-hero-tag">本机版</span>
@@ -1609,7 +1650,7 @@
             </button>
           </div>
         </div>
-        <p class="mine-tip">点图标进入具体设置 · 数据只存在本机，记得常导出 txt 备份</p>
+        <p class="mine-tip">点图标进入具体设置 · 点头像或昵称可修改 · 数据只存在本机，记得常导出 txt 备份</p>
       </div>
 
       <div class="mine-detail hidden" id="mineDetail">
@@ -1752,7 +1793,7 @@
         <div class="mine-pane hidden" id="pane-about">
           <div class="card mine-about">
             <div class="mine-about-head">
-              <span class="mine-avatar sm" aria-hidden="true"><svg viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="24" fill="#F7E4DC"/><g fill="none" stroke="#4A3A2E" stroke-width="1.9" stroke-linejoin="round" stroke-linecap="round"><path d="M15.5 15.5C9.5 13 5.2 18.6 6.6 25.2 7.6 29.8 12 30.8 14 26.4 15.4 23.2 16 18.8 15.5 15.5Z" fill="#F4E2CE"/><path d="M32.5 15.5C38.5 13 42.8 18.6 41.4 25.2 40.4 29.8 36 30.8 34 26.4 32.6 23.2 32 18.8 32.5 15.5Z" fill="#F4E2CE"/><circle cx="24" cy="24.5" r="11.8" fill="#FFFDF8"/><path d="M19.6 15.6Q20.4 12 22.9 13.8Q24 11 25.7 13.4Q27.8 11.7 28.4 15.8" fill="#FFFDF8"/><circle cx="19.7" cy="23.6" r="1.3" fill="#4A3A2E" stroke="none"/><circle cx="28.3" cy="23.6" r="1.3" fill="#4A3A2E" stroke="none"/><ellipse cx="24" cy="27.2" rx="1.55" ry="1.15" fill="#5C4335" stroke="none"/><path d="M24 28.4Q21.9 30.8 20 28.8M24 28.4Q26.1 30.8 28 28.8" stroke-width="1.4"/><ellipse cx="16.9" cy="27.6" rx="2.2" ry="1.2" fill="#F29B8E" opacity=".45" stroke="none"/><ellipse cx="31.1" cy="27.6" rx="2.2" ry="1.2" fill="#F29B8E" opacity=".45" stroke="none"/></g></svg></span>
+              <span class="mine-avatar sm" data-avatar-box aria-hidden="true"><svg viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="24" fill="#F7E4DC"/><g fill="none" stroke="#4A3A2E" stroke-width="1.9" stroke-linejoin="round" stroke-linecap="round"><path d="M15.5 15.5C9.5 13 5.2 18.6 6.6 25.2 7.6 29.8 12 30.8 14 26.4 15.4 23.2 16 18.8 15.5 15.5Z" fill="#F4E2CE"/><path d="M32.5 15.5C38.5 13 42.8 18.6 41.4 25.2 40.4 29.8 36 30.8 34 26.4 32.6 23.2 32 18.8 32.5 15.5Z" fill="#F4E2CE"/><circle cx="24" cy="24.5" r="11.8" fill="#FFFDF8"/><path d="M19.6 15.6Q20.4 12 22.9 13.8Q24 11 25.7 13.4Q27.8 11.7 28.4 15.8" fill="#FFFDF8"/><circle cx="19.7" cy="23.6" r="1.3" fill="#4A3A2E" stroke="none"/><circle cx="28.3" cy="23.6" r="1.3" fill="#4A3A2E" stroke="none"/><ellipse cx="24" cy="27.2" rx="1.55" ry="1.15" fill="#5C4335" stroke="none"/><path d="M24 28.4Q21.9 30.8 20 28.8M24 28.4Q26.1 30.8 28 28.8" stroke-width="1.4"/><ellipse cx="16.9" cy="27.6" rx="2.2" ry="1.2" fill="#F29B8E" opacity=".45" stroke="none"/><ellipse cx="31.1" cy="27.6" rx="2.2" ry="1.2" fill="#F29B8E" opacity=".45" stroke="none"/></g></svg></span>
               <div class="mine-hero-main">
                 <b>日迹</b>
                 <small>每日计划与日记 · 只存在本机</small>
@@ -1760,12 +1801,13 @@
             </div>
             <p class="mine-pane-note">数据只存本机，没有账号和服务器；只有「检查更新」和天气「自动获取」会联网。</p>
             <p class="mine-pane-note">换设备前先导出 txt；图片、音频、壁纸不随 txt 导出。</p>
-<p class="ver">日迹 · v0.1.39 · 本机版</p>
+<p class="ver">日迹 · v0.1.40 · 本机版</p>
           </div>
         </div>
       </div>
       <input type="file" id="fileInput" class="hidden" multiple accept=".txt,.json,text/plain,application/json">
       <input type="file" id="moodPicInput" class="hidden" accept="image/png,image/jpeg,image/webp,image/gif">
+      <input type="file" id="avatarInput" class="hidden" accept="image/png,image/jpeg,image/webp,image/gif">
     </section>
   </main>
 
@@ -2005,7 +2047,12 @@
 
   var LS_NOTES = 'riji.notes.v1';
   var LS_DIARY = 'riji.diary.v1';
+  var LS_PROFILE = 'riji.profile.v1';
+  var DEFAULT_NICK = '日迹';
   var todayKey = keyOf(new Date());
+  var mineProfile = readStore(LS_PROFILE);
+  var avatarData = '';
+  var DEFAULT_AVATAR_HTML = '';
 
   var storageOK = (function () {
     try { localStorage.setItem('riji.probe', '1'); localStorage.removeItem('riji.probe'); return true; } catch (e) { return false; }
@@ -3727,6 +3774,16 @@
     updateDiaryMeta();
     renderData();
   }
+  // 判断图片是否带动画：GIF / 动画 WebP 保留原图；APNG 是 PNG 里带 acTL 块，也要保留原图
+  function imageIsAnimated(type, raw) {
+    if (type === 'image/gif' || type === 'image/webp' || type === 'image/apng') return true;
+    if (type !== 'image/png') return false;
+    try {
+      var b64 = String(raw).split(',')[1] || '';
+      var head = atob(b64.slice(0, 65536));
+      return head.indexOf('acTL') >= 0;
+    } catch (e) { return false; }
+  }
   function readDiaryImage(file, cb) {
     var type = moodPicType(file);
     if (!type) { cb('只支持 PNG / JPG / GIF / WebP 图片'); return; }
@@ -3736,9 +3793,9 @@
     r.onload = function () {
       var raw = String(r.result || '');
       if (!/^data:image\//.test(raw)) { cb('这张图读不出来'); return; }
-      if (type === 'image/gif') {
-        if (raw.length > 8 * 1024 * 1024) { cb('这张 GIF 太大了，选小一点的吧'); return; }
-        cb(null, { dataUrl: raw, mime: 'image/gif' }); return;
+      if (imageIsAnimated(type, raw)) {
+        if (raw.length > 8 * 1024 * 1024) { cb('这张动图太大了，选小一点的吧'); return; }
+        cb(null, { dataUrl: raw, mime: type }); return;
       }
       var img = new Image();
       img.onload = function () {
@@ -4148,10 +4205,13 @@
     var card = document.getElementById('diaryCard');
     var box = document.getElementById('wallPages');
     var marks = document.getElementById('diaryPageMarks');
+    var pad = document.getElementById('wallPad');
     if (!card || !box || !marks) return;
     var h = wallBaseHeight();
     if (!h) return;
-    var total = Math.max(1, Math.ceil((card.offsetHeight - 4) / h));
+    // 自然高度 = 卡片高度减去上一轮补的整页空白（补空白只是把末页撑满，不能再算成新的一页）
+    var natural = Math.max(0, card.offsetHeight - (pad ? pad.offsetHeight : 0));
+    var total = Math.max(1, Math.ceil((natural - 4) / h));
     var hasWall = card.classList.contains('has-wall') && !!wallShownId && wallShownId !== 'paper';
     var need = hasWall ? total - 1 : 0;
     while (box.children.length > need) box.removeChild(box.lastChild);
@@ -4165,6 +4225,11 @@
       node.style.top = ((k + 1) * h) + 'px';
       node.style.height = h + 'px';
       if (node.getAttribute('data-wall-id') !== wallShownId) paintWallPage(node, wallShownId);
+    }
+    if (pad) {
+      // 只有壁纸模式才把末页补满整页高度；纸张模式保持原来的自然高度，卡片照旧随内容长高
+      var wantPad = (hasWall && total > 1) ? Math.max(0, total * h - natural) : 0;
+      if (Math.abs(pad.offsetHeight - wantPad) > 0.5) pad.style.height = wantPad + 'px';
     }
     var sig = total + '|' + h;
     if (marks.getAttribute('data-sig') !== sig) {
@@ -4257,6 +4322,8 @@
     var card = document.getElementById('diaryCard');
     if (!card) return 0;
     var h = card.offsetHeight;
+    var pad = document.getElementById('wallPad');
+    if (pad) h -= pad.offsetHeight;
     var media = document.getElementById('diaryMedia');
     if (media && !media.classList.contains('hidden')) h -= media.offsetHeight;
     var flow = document.getElementById('diaryFlow');
@@ -5038,6 +5105,7 @@
     $('#stNotes').textContent = c.notes;
     $('#stDiary').textContent = c.diary;
     $('#stDays').textContent = c.days;
+    renderProfile();
   }
 
   function diaryDaysList() {
@@ -6060,13 +6128,15 @@
       if (Object.prototype.hasOwnProperty.call(diary, dk) && diary[dk] && diary[dk].media) mediaN += diary[dk].media.length;
     }
     var wallN = Object.keys(wallData).length;
-    if (!c.notes && !c.diary && !picN && !mediaN && !wallN) { toast('现在本来就是空的'); return; }
+    var profN = ((getNickname() !== DEFAULT_NICK) || !!avatarData) ? 1 : 0;
+    if (!c.notes && !c.diary && !picN && !mediaN && !wallN && !profN) { toast('现在本来就是空的'); return; }
     openDialog({
       title: '清空所有数据',
       body: '会删掉本机上的 <b>' + c.notes + '</b> 条待办与日程、<b>' + c.diary + '</b> 篇日记' +
         (mediaN ? '、<b>' + mediaN + '</b> 个图片/音频' : '') +
         (wallN ? '、<b>' + wallN + '</b> 张自定义壁纸' : '') +
-        (picN ? '、<b>' + picN + '</b> 张自定义心情图' : '') + '，删了就找不回来。建议先导出 txt。',
+        (picN ? '、<b>' + picN + '</b> 张自定义心情图' : '') +
+        (profN ? '、<b>头像和昵称</b>' : '') + '，删了就找不回来。建议先导出 txt。',
       okText: '确认清空',
       danger: true,
       onOk: function () {
@@ -6080,6 +6150,10 @@
         AttachStore.clear();
         wallData = {};
         WallStore.clear();
+        avatarData = '';
+        mineProfile = {};
+        try { localStorage.removeItem(LS_PROFILE); } catch (e) {}
+        AvatarStore.clear();
         wallState = { on: true, interval: 10, active: [] };
         saveWallSettings();
         wallShownId = null;
@@ -6093,6 +6167,7 @@
         renderCalendar();
         renderDayPanel();
         openDiaryFor(sel);
+        renderProfile();
         renderData();
         updateDiaryMoodUI();
         syncWallDisplay(true);
@@ -6487,13 +6562,15 @@
   var AttachStore = makeFileStore('riji.attach.v1', 'files', 'riji.attach.');
   var wallData = {};     // 自定义壁纸 id -> dataURL
   var WallStore = makeFileStore('riji.wall.v1', 'walls', 'riji.wall.');
+  var AvatarStore = makeFileStore('riji.avatar.v1', 'imgs', 'riji.avatar.');
 
-  var MOOD_PIC_TYPES = ['image/png', 'image/jpeg', 'image/webp', 'image/gif'];
+  var MOOD_PIC_TYPES = ['image/png', 'image/jpeg', 'image/webp', 'image/gif', 'image/apng'];
   function moodPicType(file) {
     var t = ((file && file.type) || '').toLowerCase();
     if (MOOD_PIC_TYPES.indexOf(t) >= 0) return t;
     var n = ((file && file.name) || '').toLowerCase();
     if (/\.gif$/.test(n)) return 'image/gif';
+    if (/\.apng$/.test(n)) return 'image/apng';
     if (/\.jpe?g$/.test(n)) return 'image/jpeg';
     if (/\.png$/.test(n)) return 'image/png';
     if (/\.webp$/.test(n)) return 'image/webp';
@@ -6523,7 +6600,7 @@
     r.onload = function () {
       var raw = String(r.result || '');
       if (!/^data:image\//.test(raw)) { cb('这张图读不出来'); return; }
-      if (type === 'image/gif' || type === 'image/webp') { cb(null, raw); return; }
+      if (imageIsAnimated(type, raw)) { cb(null, raw); return; }
       var img = new Image();
       img.onload = function () {
         try {
@@ -6543,6 +6620,99 @@
       img.src = raw;
     };
     r.readAsDataURL(file);
+  }
+
+  /* ---------- 我的：可改头像 / 昵称（只存本机） ---------- */
+  function normNick(v) {
+    var s = String(v == null ? '' : v).replace(/\s+/g, ' ').trim();
+    if (!s) return DEFAULT_NICK;
+    var a = Array.from(s);
+    if (a.length > 12) s = a.slice(0, 12).join('').trim();
+    return s || DEFAULT_NICK;
+  }
+  function getNickname() { return normNick(mineProfile && mineProfile.nickname); }
+  function renderProfile() {
+    if (!DEFAULT_AVATAR_HTML) {
+      var box = document.querySelector('[data-avatar-box]');
+      if (box) DEFAULT_AVATAR_HTML = box.innerHTML;
+    }
+    var nick = getNickname();
+    $$('[data-nick-text]').forEach(function (n) { n.textContent = nick; });
+    $$('[data-avatar-box]').forEach(function (b) {
+      if (avatarData) b.innerHTML = '<img src="' + avatarData + '" alt="头像">';
+      else if (DEFAULT_AVATAR_HTML) b.innerHTML = DEFAULT_AVATAR_HTML;
+    });
+  }
+  function saveProfile() {
+    if (!mineProfile || typeof mineProfile !== 'object') mineProfile = {};
+    try { localStorage.setItem(LS_PROFILE, JSON.stringify(mineProfile)); } catch (e) { toast(storageOK ? '保存失败：本机存储空间不足' : '保存失败：当前窗口不支持本机存储'); }
+  }
+  function editNickname() {
+    openDialog({
+      title: '修改昵称',
+      body: '<input class="one-line-input" id="nickInput" type="text" maxlength="12" placeholder="输入昵称（最多 12 个字）" autocomplete="off" spellcheck="false" value="' + esc(getNickname()) + '">',
+      okText: '保存',
+      onOk: function () {
+        var inp = document.getElementById('nickInput');
+        var val = normNick(inp ? inp.value : '');
+        var changed = val !== getNickname();
+        if (val === DEFAULT_NICK) delete mineProfile.nickname;
+        else mineProfile.nickname = val;
+        saveProfile();
+        renderProfile();
+        if (changed) toast(val === DEFAULT_NICK ? '已恢复默认昵称' : '昵称已修改');
+      }
+    });
+    var ni = document.getElementById('nickInput');
+    if (ni) {
+      ni.addEventListener('keydown', function (e) {
+        if (e.key === 'Enter') { e.preventDefault(); var ok = el.dlg.querySelector('[data-act="ok"]'); if (ok) ok.click(); }
+      });
+      setTimeout(function () { try { ni.focus(); ni.select(); } catch (e) {} }, 60);
+    }
+  }
+  function resetAvatar() {
+    avatarData = '';
+    AvatarStore.del('me');
+    renderProfile();
+    toast('已恢复默认头像');
+  }
+  function openAvatarDialog() {
+    var body = '<div class="avatar-edit-box"><span class="mine-avatar avatar-preview" aria-hidden="true">' +
+      (avatarData ? '<img src="' + avatarData + '" alt="">' : (DEFAULT_AVATAR_HTML || '')) + '</span></div>' +
+      '<div>选一张你喜欢的图片当头像吧。PNG / JPG / GIF / WebP 都可以（GIF 会动），最大 6MB。</div>' +
+      (avatarData ? '<button type="button" class="avatar-reset-btn" id="avatarResetBtn">恢复默认头像</button>' : '');
+    var dlg = openDialog({
+      title: '更换头像', body: body, okText: '选择图片',
+      onOk: function () { var ai = document.getElementById('avatarInput'); if (ai) { ai.value = ''; ai.click(); } }
+    });
+    var rb = document.getElementById('avatarResetBtn');
+    if (rb) rb.addEventListener('click', function () { dlg.close(); resetAvatar(); });
+  }
+  function bindProfileUI() {
+    var ab = document.getElementById('mineAvatarBtn');
+    if (ab) ab.addEventListener('click', openAvatarDialog);
+    var nb = document.getElementById('mineNickBtn');
+    if (nb) nb.addEventListener('click', editNickname);
+    var input = document.getElementById('avatarInput');
+    if (!input) return;
+    input.addEventListener('change', function () {
+      var file = this.files && this.files[0];
+      this.value = '';
+      if (!file) return;
+      var type = moodPicType(file);
+      if (!type) { toast('只支持 PNG / JPG / GIF / WebP 图片'); return; }
+      if (file.size > 6 * 1024 * 1024) { toast('图片有点大，选不超过 6MB 的吧'); return; }
+      readMoodPic(file, type, function (err, dataUrl) {
+        if (err || !dataUrl) { toast(err || '这张图读不出来'); return; }
+        AvatarStore.put('me', dataUrl).then(function (ok) {
+          if (!ok) { toast('保存失败：换张小一点的图试试（本机存储可能不够）'); return; }
+          avatarData = dataUrl;
+          renderProfile();
+          toast('头像已更新');
+        });
+      });
+    });
   }
 
   var IC_MOOD_SMILE = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="1.7"/><circle cx="8.8" cy="10.2" r="1.1" fill="currentColor"/><circle cx="15.2" cy="10.2" r="1.1" fill="currentColor"/><path d="M8.4 14.2q3.6 3 7.2 0" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>';
@@ -6658,12 +6828,14 @@
     renderWeatherSheet();
     var layer = document.getElementById('weatherLayer');
     if (!layer) return;
+    document.documentElement.classList.add('weather-sheet-open');
     layer.classList.remove('open');
     void layer.offsetWidth;
     layer.setAttribute('aria-hidden', 'false');
     layer.classList.add('open');
   }
   function closeWeatherSheet() {
+    document.documentElement.classList.remove('weather-sheet-open');
     var layer = document.getElementById('weatherLayer');
     if (!layer || !layer.classList.contains('open')) return;
     layer.classList.remove('open');
@@ -7445,6 +7617,11 @@
     bootWallDisplay();
     if (document.getElementById('wallLayer').classList.contains('open')) renderWallSheet();
   });
+  AvatarStore.all().then(function (map) {
+    var got = map && map.me;
+    if (typeof got === 'string' && /^data:image\//.test(got)) avatarData = got;
+    renderProfile();
+  });
   document.addEventListener('keydown', function (e) {
     if (e.key !== 'Escape') return;
     var iv = document.getElementById('imgViewer');
@@ -7483,6 +7660,8 @@
     if (typeof renderDiaryImages === 'function' && tab === 'diary') renderDiaryImages();
     if (typeof updateWallFit === 'function') updateWallFit();
   });
+  bindProfileUI();
+  renderProfile();
   bindIslandUI();
   syncIsland();
   renderCalendar();
