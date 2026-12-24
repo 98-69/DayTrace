@@ -18,6 +18,7 @@ import android.os.Environment;
 import android.provider.MediaStore;
 import android.provider.Settings;
 import android.util.Base64;
+import android.util.Log;
 import android.speech.RecognitionListener;
 import android.speech.RecognizerIntent;
 import android.speech.SpeechRecognizer;
@@ -48,6 +49,7 @@ import org.json.JSONObject;
 
 public class MainActivity extends Activity {
 
+    private static final String TAG = "RijiMain";
     private static final int REQ_FILE = 1001;
     private static final int REQ_VOICE = 1002;
     private static final int REQ_NOTIF = 1003;
@@ -246,9 +248,18 @@ public class MainActivity extends Activity {
                             else normal.add(u);
                         }
                         pendingImageMode = false;
+                        // 诊断：把实况照片检测结果直接提示出来，便于定位「为什么动图变 jpg」
+                        final String diag = LivePhotoGif.lastError;
                         web.post(new Runnable() {
                             @Override
                             public void run() {
+                                try {
+                                    if (gifs.size() > 0) {
+                                        Toast.makeText(MainActivity.this, "已把 " + gifs.size() + " 张动态照片转成 GIF", Toast.LENGTH_SHORT).show();
+                                    } else if (diag != null && diag.length() > 0 && resultRef.length == 1) {
+                                        Toast.makeText(MainActivity.this, "动态照片未识别: " + diag, Toast.LENGTH_LONG).show();
+                                    }
+                                } catch (Throwable t) {}
                                 for (String durl : gifs) {
                                     callJs("window.__onLivePhotoGif && window.__onLivePhotoGif(" +
                                             JSONObject.quote(durl) + ")");
@@ -367,9 +378,21 @@ public class MainActivity extends Activity {
     private String readUriToLiveGif(Uri uri) {
         try {
             byte[] data = readAllBytes(uri);
-            if (data == null || data.length < 64) return null;
-            return LivePhotoGif.convertToGifBase64(data);
+            if (data == null || data.length < 64) {
+                LivePhotoGif.lastError = "读到字节为空/过小";
+                Log.w(TAG, "readUriToLiveGif: 字节为空 data=" + (data == null ? "null" : data.length));
+                return null;
+            }
+            Log.i(TAG, "readUriToLiveGif: 读出 " + data.length + " 字节, 头=" +
+                    String.format("%02X%02X", data[0] & 0xFF, data[1] & 0xFF));
+            String gif = LivePhotoGif.convertToGifBase64(data);
+            if (gif == null) {
+                Log.w(TAG, "readUriToLiveGif 失败: " + LivePhotoGif.lastError);
+            }
+            return gif;
         } catch (Throwable t) {
+            LivePhotoGif.lastError = "读文件异常 " + t.getMessage();
+            Log.w(TAG, "readUriToLiveGif 异常", t);
             return null;
         }
     }

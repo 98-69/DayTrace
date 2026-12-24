@@ -33,28 +33,42 @@ public final class LivePhotoGif {
 
     private LivePhotoGif() {}
 
+    /** 最后一次转换的失败原因（供 MainActivity 用 Toast 反馈给用户，便于真机定位） */
+    public static volatile String lastError = "";
+
+    private static void fail(String why) {
+        lastError = why;
+        Log.w(TAG, why);
+    }
+
     /** 处理一个动态照片的完整流程，成功返回 GIF 的 base64（data:image/gif;base64, 前缀不在这里加），失败返回 null */
     public static String convertToGifBase64(byte[] data) {
+        lastError = "";
         try {
+            if (data == null || data.length < 64) { fail("数据为空/过小(" + (data == null ? 0 : data.length) + "B)"); return null; }
+
             long[] mp4 = locateMp4(data);
-            if (mp4 == null) return null;
+            if (mp4 == null) { fail("未找到尾部 MP4(ftyp)，文件可能非动态照片或被重编码"); return null; }
             int off = (int) mp4[0];
             int len = (int) mp4[1];
-            if (off < 0 || len <= 0 || off + len > data.length) return null;
+            if (off < 0 || len <= 0 || off + len > data.length) { fail("MP4 定位越界 off=" + off + " len=" + len + " total=" + data.length); return null; }
 
             // 校验尾部确实是 MP4（ftyp box）
-            if (!startsWithFtyp(data, off)) return null;
+            if (!startsWithFtyp(data, off)) { fail("定位处非 ftyp 头"); return null; }
 
             byte[] mp4Bytes = new byte[len];
             System.arraycopy(data, off, mp4Bytes, 0, len);
+            Log.i(TAG, "找到 MP4: off=" + off + " len=" + len + " 文件总长=" + data.length);
 
             Bitmap[] frames = decodeFrames(mp4Bytes);
-            if (frames == null || frames.length < 2) return null;
+            if (frames == null || frames.length < 2) { fail("解码抽帧失败，见 Log"); return null; }
 
             byte[] gif = encodeGif(frames, DELAY_CS);
-            if (gif == null) return null;
+            if (gif == null) { fail("GIF 编码失败"); return null; }
+            lastError = "";
             return Base64.encodeToString(gif, Base64.NO_WRAP);
         } catch (Throwable t) {
+            fail("异常: " + t.getClass().getSimpleName() + " " + t.getMessage());
             Log.w(TAG, "convert fail", t);
             return null;
         }
@@ -205,16 +219,19 @@ public final class LivePhotoGif {
             extractor.setDataSource(tmp.getAbsolutePath());
             int videoTrack = -1;
             MediaFormat fmt = null;
-            for (int i = 0; i < extractor.getTrackCount(); i++) {
+            int trackCount = extractor.getTrackCount();
+            for (int i = 0; i < trackCount; i++) {
                 MediaFormat f = extractor.getTrackFormat(i);
                 String mime = f.getString(MediaFormat.KEY_MIME);
                 if (mime != null && mime.startsWith("video/")) { videoTrack = i; fmt = f; break; }
             }
-            if (videoTrack < 0 || fmt == null) return null;
+            if (videoTrack < 0 || fmt == null) { fail("MP4 无视频轨道(共 " + trackCount + " 轨)"); return null; }
             extractor.selectTrack(videoTrack);
 
             String mime = fmt.getString(MediaFormat.KEY_MIME);
+            Log.i(TAG, "视频编码: " + mime);
             codec = MediaCodec.createDecoderByType(mime);
+            if (codec == null) { fail("不支持解码 " + mime); return null; }
             codec.configure(fmt, null, null, 0);
             codec.start();
 
@@ -278,9 +295,11 @@ public final class LivePhotoGif {
                     if (ow2 != ow || oh2 != oh) { ow = ow2; oh = oh2; }
                 }
             }
-            if (frames.size() < 2) return null;
+            if (frames.size() < 2) { fail("只抽出 " + frames.size() + " 帧(<2)"); return null; }
+            Log.i(TAG, "抽到 " + frames.size() + " 帧");
             out = frames.toArray(new Bitmap[0]);
         } catch (Throwable t) {
+            fail("解码异常: " + t.getClass().getSimpleName() + " " + t.getMessage());
             Log.w(TAG, "decodeFrames", t);
             out = null;
         } finally {
