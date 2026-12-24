@@ -57,6 +57,7 @@ public class MainActivity extends Activity {
 
     private WebView web;
     private ValueCallback<Uri[]> filePathCallback;
+    private boolean pendingImageMode = false;
     private volatile boolean pendingIsland = false;
     private SpeechRecognizer speechRecognizer;
     private SpeechRecognizer clickRecognizer;
@@ -121,6 +122,7 @@ public class MainActivity extends Activity {
                 }
                 boolean imageOnly = acceptAllOf(accept, "image/");
                 boolean audioOnly = acceptAllOf(accept, "audio/");
+                pendingImageMode = imageOnly;
                 try {
                     if (imageOnly) {
                         String title = "选择图片";
@@ -227,6 +229,33 @@ public class MainActivity extends Activity {
                     result = null;
                 }
             }
+            // 图片选择：逐张检测是否小米「动态照片（实况照片）」。是则在原生层抽 MP4 转成 GIF，
+            // 通过 JS 回传前端（WebView 的 <img> 只认 JPEG 封面，尾部视频会被忽略，所以必须原生转）。
+            if (pendingImageMode && result != null && result.length > 0) {
+                ArrayList<Uri> normal = new ArrayList<Uri>();
+                for (Uri u : result) {
+                    String gifB64 = readUriToLiveGif(u);
+                    if (gifB64 != null) {
+                        callJs("window.__onLivePhotoGif && window.__onLivePhotoGif(" +
+                                JSONObject.quote("data:image/gif;base64," + gifB64) + ")");
+                    } else {
+                        normal.add(u);
+                    }
+                }
+                pendingImageMode = false;
+                if (normal.size() == result.length) {
+                    // 没有动态照片，全部照旧交给 WebView
+                    cb.onReceiveValue(result);
+                } else if (normal.isEmpty()) {
+                    // 全部是动态照片，已通过 JS 回传，结束 chooser
+                    cb.onReceiveValue(null);
+                } else {
+                    // 混合：普通图走 WebView，动态照片已回传
+                    cb.onReceiveValue(normal.toArray(new Uri[0]));
+                }
+                return;
+            }
+            pendingImageMode = false;
             cb.onReceiveValue(result);
             return;
         }
@@ -321,6 +350,34 @@ public class MainActivity extends Activity {
                 try { web.evaluateJavascript(js, null); } catch (Exception e) {}
             }
         });
+    }
+
+    /** 读图片 Uri 的原始字节，若为动态照片则转成 GIF base64（不含 data: 前缀），否则返回 null */
+    private String readUriToLiveGif(Uri uri) {
+        try {
+            byte[] data = readAllBytes(uri);
+            if (data == null || data.length < 64) return null;
+            return LivePhotoGif.convertToGifBase64(data);
+        } catch (Throwable t) {
+            return null;
+        }
+    }
+
+    private byte[] readAllBytes(Uri uri) {
+        InputStream is = null;
+        try {
+            is = getContentResolver().openInputStream(uri);
+            if (is == null) return null;
+            ByteArrayOutputStream bos = new ByteArrayOutputStream();
+            byte[] buf = new byte[8192];
+            int n;
+            while ((n = is.read(buf)) > 0) bos.write(buf, 0, n);
+            return bos.toByteArray();
+        } catch (Throwable t) {
+            return null;
+        } finally {
+            if (is != null) { try { is.close(); } catch (Throwable t) {} }
+        }
     }
 
     public class Bridge {
