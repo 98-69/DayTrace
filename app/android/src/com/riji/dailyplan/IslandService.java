@@ -1,5 +1,8 @@
 package com.riji.dailyplan;
 
+import android.animation.Animator;
+import android.animation.AnimatorListenerAdapter;
+import android.animation.ValueAnimator;
 import android.app.AlarmManager;
 import android.app.Notification;
 import android.app.NotificationChannel;
@@ -38,6 +41,7 @@ import android.view.ViewConfiguration;
 import android.view.WindowManager;
 import android.view.animation.AccelerateInterpolator;
 import android.view.animation.DecelerateInterpolator;
+import android.view.animation.LinearInterpolator;
 import android.view.animation.OvershootInterpolator;
 import android.widget.FrameLayout;
 import android.widget.LinearLayout;
@@ -116,6 +120,7 @@ public class IslandService extends Service {
     private TextView tvTitle, tvTimeLabel, tvTime, tvSub, btnSnooze;
     private boolean overlayShown = false;
     private boolean overlayHiding = false;
+    private ValueAnimator hideAnim = null; // 胶囊收起动画（手动逐帧，兼容低版本）
     private int animSeq = 0;
     private int touchSlop = 0;
     private String lastOverlaySig = "";
@@ -790,6 +795,7 @@ public class IslandService extends Service {
         if (pill == null) return;
         final View v = pill;
         animSeq++;
+        cancelHideAnim();
         boolean resuming = (v.getVisibility() == View.VISIBLE && !overlayHiding
                 && (v.getTranslationY() < -dp(2) || v.getAlpha() < 0.98f));
         v.animate().cancel();
@@ -819,6 +825,7 @@ public class IslandService extends Service {
     /** 收起：像系统超级岛一样把卡片收成小胶囊再消失（拖拽中已向上滑出的继续滑走）；结束后才真正 GONE */
     private void hideOverlayAnimated(boolean immediate) {
         if (pill == null) {
+            cancelHideAnim();
             overlayShown = false;
             overlayHiding = false;
             lastOverlaySig = "";
@@ -830,18 +837,22 @@ public class IslandService extends Service {
             if (immediate) {
                 v.animate().cancel();
                 if (wrap != null) wrap.animate().cancel();
+                cancelHideAnim();
                 animSeq++;
                 v.setVisibility(View.GONE);
                 resetOverlayTransform();
             }
             return;
         }
+        // 已经在收起动画里（同一 tick 可能被调两次）：别重启动画，让它播完
+        if (overlayHiding && !immediate) return;
         overlayShown = false;
         lastOverlaySig = "";
         animSeq++;
         final int seq = animSeq;
         v.animate().cancel();
         if (wrap != null) wrap.animate().cancel();
+        cancelHideAnim();
         if (immediate) {
             overlayHiding = false;
             v.setVisibility(View.GONE);
@@ -851,8 +862,8 @@ public class IslandService extends Service {
         overlayHiding = true;
         boolean draggedUp = Math.abs(v.getTranslationY()) > dp(2)
                 || v.getAlpha() < 0.98f || v.getScaleX() < 0.99f;
-        if (draggedUp || wrap == null) {
-            // 用户已经向上拖（或甩）了一段：顺着惯性继续滑出去
+        if (wrap == null) {
+            // 异常兜底：没有外层容器时还是整块滑出
             v.setPivotX(dp(curWdp) / 2f);
             v.setPivotY(0f);
             v.animate()
@@ -877,7 +888,33 @@ public class IslandService extends Service {
                     .start();
             return;
         }
-        // 正常收起/稍后提醒：整张卡片不滑出屏幕，而是向顶部中央收成小胶囊，再缩小淡出
+        if (draggedUp) {
+            // 上滑甩掉之后也走胶囊收尾：先弹回顶部原位，再收成小胶囊淡出，不再整块滑出屏幕
+            v.animate()
+                    .translationY(0f)
+                    .alpha(1f)
+                    .scaleX(1f)
+                    .scaleY(1f)
+                    .setDuration(150)
+                    .setInterpolator(new DecelerateInterpolator(1.4f))
+                    .withLayer()
+                    .withEndAction(new Runnable() {
+                        @Override
+                        public void run() {
+                            if (seq != animSeq || overlayShown || pill != v || wrap != pillWrap) return;
+                            playCapsuleCollapse(v, wrap, seq);
+                        }
+                    })
+                    .start();
+            return;
+        }
+        playCapsuleCollapse(v, wrap, seq);
+    }
+
+    /** 整张卡片向顶部中央收成小胶囊，再缩小淡出；结束后才真正 GONE */
+    private void playCapsuleCollapse(final View v, final View wrap, final int seq) {
+        // 用单个 ValueAnimator 手动逐帧算两段：不依赖 ViewPropertyAnimator 的复用/嵌套 withEndAction，
+        // 旧版 Android 上也能稳定播完；中途被 show 打断时 seq 对不上直接丢弃这一帧。
         v.setTranslationY(0f);
         v.setAlpha(1f);
         v.setScaleX(1f);
@@ -889,40 +926,55 @@ public class IslandService extends Service {
         wrap.setAlpha(1f);
         wrap.setScaleX(1f);
         wrap.setScaleY(1f);
-        wrap.animate()
-                .scaleX(0.60f)
-                .scaleY(0.62f)
-                .translationY(-dp(5))
-                .setDuration(150L)
-                .setInterpolator(new DecelerateInterpolator(1.5f))
-                .withLayer()
-                .withEndAction(new Runnable() {
-                    @Override
-                    public void run() {
-                        if (seq != animSeq || overlayShown) return;
-                        wrap.animate()
-                                .scaleX(0.28f)
-                                .scaleY(0.32f)
-                                .translationY(-dp(20))
-                                .alpha(0f)
-                                .setDuration(180L)
-                                .setInterpolator(new AccelerateInterpolator(1.7f))
-                                .withLayer()
-                                .withEndAction(new Runnable() {
-                                    @Override
-                                    public void run() {
-                                        if (seq != animSeq || overlayShown) return;
-                                        overlayHiding = false;
-                                        if (pill == v) {
-                                            v.setVisibility(View.GONE);
-                                            resetOverlayTransform();
-                                        }
-                                    }
-                                })
-                                .start();
-                    }
-                })
-                .start();
+        final float lift1 = dp(5);
+        final float lift2 = dp(20);
+        final float split = 150f / 330f;
+        final DecelerateInterpolator dec = new DecelerateInterpolator(1.5f);
+        final AccelerateInterpolator acc = new AccelerateInterpolator(1.7f);
+        ValueAnimator a = ValueAnimator.ofFloat(0f, 1f);
+        a.setDuration(330L);
+        a.setInterpolator(new LinearInterpolator());
+        a.addUpdateListener(new ValueAnimator.AnimatorUpdateListener() {
+            @Override
+            public void onAnimationUpdate(ValueAnimator anim) {
+                if (seq != animSeq || pill != v || overlayShown) return;
+                float t = anim.getAnimatedFraction();
+                if (t < split) {
+                    float e = dec.getInterpolation(t / split);
+                    wrap.setScaleX(1f - 0.40f * e);
+                    wrap.setScaleY(1f - 0.38f * e);
+                    wrap.setTranslationY(-lift1 * e);
+                } else {
+                    float e = acc.getInterpolation((t - split) / (1f - split));
+                    wrap.setScaleX(0.60f - 0.32f * e);
+                    wrap.setScaleY(0.62f - 0.30f * e);
+                    wrap.setTranslationY(-lift1 - (lift2 - lift1) * e);
+                    wrap.setAlpha(1f - e);
+                }
+            }
+        });
+        a.addListener(new AnimatorListenerAdapter() {
+            @Override
+            public void onAnimationEnd(Animator animation) {
+                if (hideAnim == animation) hideAnim = null;
+                if (seq != animSeq || overlayShown) return;
+                overlayHiding = false;
+                if (pill == v) {
+                    v.setVisibility(View.GONE);
+                    resetOverlayTransform();
+                }
+            }
+        });
+        hideAnim = a;
+        a.start();
+    }
+
+    /** 取消正在播的胶囊收起动画（seq 变化后旧回调会自动失效） */
+    private void cancelHideAnim() {
+        if (hideAnim != null) {
+            try { hideAnim.cancel(); } catch (Exception e) {}
+            hideAnim = null;
+        }
     }
 
     /** 用户把卡片上滑甩掉：立刻收起并取消通知，不再为这一条重复弹出 */
@@ -1116,6 +1168,7 @@ public class IslandService extends Service {
 
     private void removeOverlay() {
         animSeq++;
+        cancelHideAnim();
         overlayHiding = false;
         if (pill != null) {
             try { pill.animate().cancel(); } catch (Exception e) {}
