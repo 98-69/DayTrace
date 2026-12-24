@@ -1856,7 +1856,7 @@
             </div>
             <p class="mine-pane-note">数据只存本机，没有账号和服务器；只有「检查更新」和天气「自动获取」会联网。</p>
             <p class="mine-pane-note">换设备前先导出 txt；图片、音频、壁纸不随 txt 导出。</p>
-<p class="ver">日迹 · v0.1.42 · 本机版</p>
+<p class="ver">日迹 · v0.1.43 · 本机版</p>
           </div>
         </div>
       </div>
@@ -3855,6 +3855,23 @@
     updateDiaryMeta();
     renderData();
   }
+  // 按 dataUrl 插入一张日记图片（复用「日记图片」按钮的同一套布局逻辑）
+  function insertDiaryImage(dataUrl, name, nw, nh, mime) {
+    var g = diaryFlowGeom();
+    var W = g ? g.w : 320;
+    var ratio = (nw > 0 && nh > 0) ? (nh / nw) : 0.75;
+    var dw = Math.min(150, Math.round(W * 0.45));
+    var dh = Math.max(DIARY_IMG_MIN, Math.min(420, Math.round(dw * ratio)));
+    if (dw > W) dw = W;
+    var meta = { id: 'm_' + uid(), type: 'image', mime: mime || 'image/gif', name: name || '图片', size: (dataUrl || '').length, createdAt: Date.now(), w: dw, h: dh, x: 0, y: 0, fw: W };
+    var pos = diaryDefaultImagePos(meta, W, diaryImageList());
+    meta.x = pos.x; meta.y = pos.y;
+    AttachStore.put(meta.id, dataUrl).then(function (ok) {
+      if (!ok) { toast('图片保存失败：本机空间不足'); return; }
+      mediaData[meta.id] = dataUrl;
+      addDiaryMedia(meta);
+    });
+  }
   function deleteDiaryMedia(id) {
     flushDiary();
     var rec = diary[sel];
@@ -3886,6 +3903,45 @@
       return head.indexOf('acTL') >= 0;
     } catch (e) { return false; }
   }
+
+  /* ===== 原生「动态照片（实况照片）」转 GIF 回传 =====
+     安卓端把小米/安卓实况照片（JPEG 尾部拼 MP4）抽成 GIF 后回调这里。
+     dataUrl 形如 data:image/gif;base64,...。按当前选择意图分发到日记图 / 心情图 / 头像。 */
+  var curImgIntent = null; // null | 'diary' | 'avatar' | { mood: idx }
+  window.__onLivePhotoGif = function (dataUrl) {
+    if (!dataUrl || !/^data:image\/gif;base64,/.test(dataUrl)) return;
+    var intent = curImgIntent;
+    curImgIntent = null;
+    if (!intent) return;
+    if (intent === 'diary') {
+      var img = new Image();
+      img.onload = function () {
+        var nw = img.naturalWidth || img.width || 360;
+        var nh = img.naturalHeight || img.height || 240;
+        insertDiaryImage(dataUrl, '动态照片', nw, nh, 'image/gif');
+      };
+      img.onerror = function () { insertDiaryImage(dataUrl, '动态照片', 360, 240, 'image/gif'); };
+      img.src = dataUrl;
+    } else if (intent === 'avatar') {
+      AvatarStore.put('me', dataUrl).then(function (ok) {
+        if (!ok) { toast('保存失败：换张小一点的图试试'); return; }
+        avatarData = dataUrl;
+        renderProfile();
+        toast('头像已更新');
+      });
+    } else if (intent && intent.mood != null) {
+      var idx = intent.mood;
+      var id = MOODS[idx].id;
+      MoodImg.put(id, dataUrl).then(function (ok) {
+        if (!ok) { toast('保存失败：换张小一点的图试试'); return; }
+        moodCustom[id] = dataUrl;
+        if (moodPick.open) setMoodPreview(idx, true);
+        updateDiaryMoodUI();
+        toast('已换成你的图');
+      });
+    }
+  };
+
   function readDiaryImage(file, cb) {
     resolveImageType(file, function (type) {
       if (!type) { cb('只支持 PNG / JPG / GIF / WebP 图片'); return; }
@@ -4117,10 +4173,11 @@
     var imgBtn = document.getElementById('addDiaryImg');
     var imgInput = document.getElementById('diaryImgInput');
     if (imgBtn && imgInput) {
-      imgBtn.addEventListener('click', function () { imgInput.value = ''; imgInput.click(); });
+      imgBtn.addEventListener('click', function () { curImgIntent = 'diary'; imgInput.value = ''; imgInput.click(); });
       imgInput.addEventListener('change', function () {
         var files = Array.prototype.slice.call(this.files || []);
         this.value = '';
+        curImgIntent = null;
         if (!files.length) return;
         if (files.length > 9) { toast('一次最多加 9 张图片'); files = files.slice(0, 9); }
         (function next(i) {
@@ -4128,21 +4185,8 @@
           var f = files[i];
           readDiaryImage(f, function (err, out) {
             if (err || !out) { if (err) toast(err); next(i + 1); return; }
-            var g = diaryFlowGeom();
-            var W = g ? g.w : 320;
-            var ratio = (out.nw > 0 && out.nh > 0) ? (out.nh / out.nw) : 0.75;
-            var dw = Math.min(150, Math.round(W * 0.45));
-            var dh = Math.max(DIARY_IMG_MIN, Math.min(420, Math.round(dw * ratio)));
-            if (dw > W) dw = W;
-            var meta = { id: 'm_' + uid(), type: 'image', mime: out.mime, name: f.name || '图片', size: out.dataUrl.length, createdAt: Date.now(), w: dw, h: dh, x: 0, y: 0, fw: W };
-            var pos = diaryDefaultImagePos(meta, W, diaryImageList());
-            meta.x = pos.x; meta.y = pos.y;
-            AttachStore.put(meta.id, out.dataUrl).then(function (ok) {
-              if (!ok) { toast('图片保存失败：本机空间不足'); next(i + 1); return; }
-              mediaData[meta.id] = out.dataUrl;
-              addDiaryMedia(meta);
-              next(i + 1);
-            });
+            insertDiaryImage(out.dataUrl, f.name || '图片', out.nw, out.nh, out.mime);
+            next(i + 1);
           });
         })(0);
       });
@@ -6933,7 +6977,7 @@
       (avatarData ? '<button type="button" class="avatar-reset-btn" id="avatarResetBtn">恢复默认头像</button>' : '');
     var dlg = openDialog({
       title: '更换头像', body: body, okText: '选择图片',
-      onOk: function () { var ai = document.getElementById('avatarInput'); if (ai) { ai.value = ''; ai.click(); } }
+      onOk: function () { var ai = document.getElementById('avatarInput'); if (ai) { curImgIntent = 'avatar'; ai.value = ''; ai.click(); } }
     });
     var rb = document.getElementById('avatarResetBtn');
     if (rb) rb.addEventListener('click', function () { dlg.close(); resetAvatar(); });
@@ -6948,6 +6992,7 @@
     input.addEventListener('change', function () {
       var file = this.files && this.files[0];
       this.value = '';
+      curImgIntent = null;
       if (!file) return;
       resolveImageType(file, function (type) {
         if (!type) { toast('只支持 PNG / JPG / GIF / WebP 图片'); return; }
@@ -7833,6 +7878,7 @@
     btn.addEventListener('click', function () {
       if (!moodPick.open) return;
       picIdx = curIdx();
+      curImgIntent = { mood: picIdx };
       input.value = '';
       input.click();
     });
@@ -7850,6 +7896,7 @@
     input.addEventListener('change', function () {
       var file = this.files && this.files[0];
       this.value = '';
+      curImgIntent = null;
       if (!file || picIdx < 0) return;
       var idx = picIdx;
       picIdx = -1;
