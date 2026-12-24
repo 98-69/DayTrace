@@ -959,6 +959,9 @@
     opacity: 0; visibility: hidden; transition: opacity 0.9s ease, visibility 0s linear 0.9s;
   }
   .diary-card.wx-on .diary-wx { opacity: var(--wx-k); visibility: visible; transition: opacity 0.9s ease; }
+  /* 照片壁纸 + 天气：isolate 建独立堆叠上下文，把 mix-blend-mode 限制在卡片内部。
+     否则切 tab 时 view 从 display:none 恢复 + opacity 动画，混合层会和 body 白底重新合成，整页闪白 */
+  .diary-card.wall-photo.wx-on { isolation: isolate; transform: translateZ(0); }
   /* 照片壁纸：按壁纸明暗自适应强度（浅色拉满、深色保持 78%），并按明暗换混合模式，让天气真的透出来 */
   .diary-card.wall-photo.wx-on .diary-wx { opacity: min(1, calc(var(--wx-k) * var(--wx-photo-gain, 1.22))); mix-blend-mode: var(--wx-blend, normal); }
   .diary-card.wall-photo.wx-on[data-wall-tone="light"] { --wx-photo-gain: 1.36; --wx-blend: multiply; }
@@ -1038,11 +1041,11 @@
       radial-gradient(80% 60% at 10% 0%, rgba(108, 122, 143, 0.35), rgba(255, 255, 255, 0) 70%);
   }
   .diary-card[data-wx="overcast"] .wx-cloud { background: radial-gradient(closest-side, rgba(77, 91, 112, 0.52), rgba(77, 91, 112, 0)); filter: blur(22px); }
-  /* 雨：两层斜雨丝 + 底部水汽，雷雨共用 */
+  /* 雨：两层斜雨丝 + 底部水汽，雷雨共用。
+     注意：这里不能用 mask-image 做底部淡出——mask 会让雨丝层退化成每帧 CPU 光栅化，
+     滚动时和手势争抢资源，是雨天/台风下滑动卡顿的主因。底部淡出交给 .wx-mist 水汽层兜底。 */
   .wx-rain {
     position: absolute; inset: -20% -15%; overflow: hidden;
-    -webkit-mask-image: linear-gradient(to bottom, rgba(0, 0, 0, 0.95) 0%, rgba(0, 0, 0, 0.7) 55%, rgba(0, 0, 0, 0) 92%);
-    mask-image: linear-gradient(to bottom, rgba(0, 0, 0, 0.95) 0%, rgba(0, 0, 0, 0.7) 55%, rgba(0, 0, 0, 0) 92%);
   }
   /* 雨丝用 transform 平移（合成器线程就能跑），不再逐帧改 background-position 触发整层重绘 */
   .wx-rain i { position: absolute; left: 0; right: 0; top: 0; bottom: auto; height: calc(100% + 180px); display: block; will-change: transform; }
@@ -1062,7 +1065,7 @@
   }
   @keyframes wxRainA { from { transform: translateY(-120px); } to { transform: translateY(0); } }
   @keyframes wxRainB { from { transform: translateY(-180px); } to { transform: translateY(0); } }
-  .wx-mist { position: absolute; left: 0; right: 0; bottom: 0; height: 32%; background: linear-gradient(to top, rgba(244, 248, 251, 0.42), rgba(244, 248, 251, 0)); filter: blur(4px); }
+  .wx-mist { position: absolute; left: 0; right: 0; bottom: 0; height: 38%; background: linear-gradient(to top, rgba(244, 248, 251, 0.5) 0%, rgba(244, 248, 251, 0.18) 55%, rgba(244, 248, 251, 0) 100%); filter: blur(4px); }
   .diary-card[data-wx="rain"] .wx-wash {
     background:
       linear-gradient(180deg, rgba(98, 128, 158, 0.50) 0%, rgba(130, 157, 181, 0.34) 40%, rgba(169, 191, 209, 0.16) 68%, rgba(207, 221, 232, 0) 90%),
@@ -1168,8 +1171,6 @@
   }
   .diary-card[data-wx="typhoon"] .wx-rain {
     inset: -24% -20%;
-    -webkit-mask-image: linear-gradient(to bottom, rgba(0, 0, 0, 0.95) 0%, rgba(0, 0, 0, 0.75) 60%, rgba(0, 0, 0, 0) 94%);
-    mask-image: linear-gradient(to bottom, rgba(0, 0, 0, 0.95) 0%, rgba(0, 0, 0, 0.75) 60%, rgba(0, 0, 0, 0) 94%);
   }
   .wx-cyclone {
     position: absolute; right: -56px; top: 24px; width: 236px; height: 236px; border-radius: 50%; opacity: 0.9;
@@ -1880,7 +1881,7 @@
               <div class="mine-about-h">备份</div>
               <p class="mine-pane-note">换设备前先导出 txt；图片、音频、壁纸不随 txt 导出。</p>
             </div>
-<p class="ver">日迹 · v0.1.47</p>
+<p class="ver">日迹 · v0.1.48</p>
           </div>
         </div>
       </div>
@@ -7630,7 +7631,8 @@
   })();
 
   /* 滚动时暂停天气动效，解决雨天/台风等重滤镜下滚动卡顿。
-     只针对承载日记卡片的主滚动容器 .content；手指一松、惯性滚停后恢复动画。 */
+     只监听 scroll（真正滚动了才暂停）；不再监听 touchmove——那会让手指一碰到屏幕、
+     还没滚就暂停动画，体验像"滤镜卡死"。惯性滚停后尽快恢复。 */
   (function bindWxScrollPause() {
     var scroller = document.getElementById('content');
     if (!scroller) return;
@@ -7641,10 +7643,9 @@
       timer = setTimeout(function () {
         timer = null;
         document.documentElement.classList.remove('wx-scrolling');
-      }, 140);
+      }, 90);
     }
     scroller.addEventListener('scroll', pause, { passive: true });
-    scroller.addEventListener('touchmove', pause, { passive: true });
   })();
 
   (function buildMoodDial() {
