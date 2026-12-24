@@ -555,6 +555,8 @@
   .row-ic.acc { background: var(--accent-soft); color: var(--accent-deep); }
   .row-ic.tea { background: var(--teal-soft); color: var(--teal); }
   .row-ic.gry { background: #F1EBE1; color: var(--ink2); }
+  .row-ic.gif { background: #EAF5EC; color: #4A9A5B; }
+  .row-tip { display: flex; align-items: center; gap: 12px; width: 100%; padding: 15px 16px; text-align: left; }
   .row-main { flex: 1; min-width: 0; }
   .row-main b { display: block; font-size: 15px; font-weight: 500; }
   .row-main small { display: block; font-size: 12px; color: var(--ink3); margin-top: 1px; line-height: 1.45; }
@@ -1785,6 +1787,12 @@
             </button>
           </div>
           <div class="card">
+            <div class="row-tip" id="livePhotoTip" role="note">
+              <span class="row-ic gif"><svg class="ic" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5" fill="none" stroke="currentColor" stroke-width="1.7"/><path d="M12 7.5v9M7.5 12h9" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/><circle cx="12" cy="12" r="2" fill="currentColor"/></svg></span>
+              <span class="row-main"><b>动态照片（实况）说明</b><small>小米相机拍的「动态照片」选进来会自动转成动图；若仍显示静态，可在相册「导出 GIF」后再导入，GIF 一定能动</small></span>
+            </div>
+          </div>
+          <div class="card">
             <button class="row-btn" id="btnWx" type="button">
               <span class="row-ic tea">
                 <svg class="ic" viewBox="0 0 24 24"><circle cx="8.4" cy="8.2" r="2.5" fill="none" stroke="currentColor" stroke-width="1.7"/><path d="M8.4 3.6v1.3M3.8 8.2h1.3M5.1 4.9l.9.9M11.5 4.9l-.9.9" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/><path d="M7.6 18h8.7a2.9 2.9 0 0 0 .5-5.8 4 4 0 0 0-7.7.7A2.5 2.5 0 0 0 7.6 18z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>
@@ -1852,7 +1860,7 @@
             </div>
             <p class="mine-pane-note">数据只存本机，没有账号和服务器；只有「检查更新」和天气「自动获取」会联网。</p>
             <p class="mine-pane-note">换设备前先导出 txt；图片、音频、壁纸不随 txt 导出。</p>
-<p class="ver">日迹 · v0.1.45</p>
+<p class="ver">日迹 · v0.1.46</p>
           </div>
         </div>
       </div>
