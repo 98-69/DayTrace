@@ -124,33 +124,21 @@ public class MainActivity extends Activity {
                 try {
                     if (imageOnly) {
                         String title = "选择图片";
-                        if (Build.VERSION.SDK_INT >= 33) {
-                            // Android 13+ 系统照片选择器：只显示图片，不用存储权限，也不会混进各种文件
-                            try {
-                                Intent pi = new Intent(MediaStore.ACTION_PICK_IMAGES);
-                                pi.setType("image/*");
-                                // 让系统照片选择器返回原始文件：默认可能会把 GIF/HEIC 等转码，GIF 就会变成静态图
-                                pi.putExtra(MediaStore.EXTRA_ACCEPT_ORIGINAL_MEDIA_FORMAT, true);
-                                if (multiple) {
-                                    int max = 12;
-                                    try {
-                                        int lim = MediaStore.getPickImagesMaxLimit();
-                                        if (lim > 1 && max > lim) max = lim;
-                                    } catch (Exception e) {}
-                                    pi.putExtra(MediaStore.EXTRA_PICK_IMAGES_MAX, max);
-                                }
-                                startActivityForResult(pi, REQ_FILE);
-                                return true;
-                            } catch (Exception e) {
-                                // 没有系统照片选择器：走下面只筛选图片的选择器
-                            }
+                        // 用 ACTION_OPEN_DOCUMENT（文档选择器）而非系统照片选择器：
+                        // 小米澎湃 OS / 部分国产 ROM 的照片选择器即使带了 EXTRA_ACCEPT_ORIGINAL_MEDIA_FORMAT
+                        // 仍会把 GIF 转码成静态 JPEG，导致动图「能选进来但不播」。文档选择器返回原始文件
+                        // URI，不转码，GIF / 动图 WebP / APNG 能原样读回。
+                        Intent od = new Intent(Intent.ACTION_OPEN_DOCUMENT);
+                        od.addCategory(Intent.CATEGORY_OPENABLE);
+                        od.setType("image/*");
+                        od.putExtra(Intent.EXTRA_ALLOW_MULTIPLE, multiple);
+                        // 带上前端 accept 里声明的具体图片类型（image/png,jpeg,webp,gif…），
+                        // 兼容旧系统；新系统也会据此缩小可选范围。
+                        String[] mimes = splitMimes(accept);
+                        if (mimes != null) {
+                            try { od.putExtra(Intent.EXTRA_MIME_TYPES, mimes); } catch (Exception e) {}
                         }
-                        // 旧系统 / 没有照片选择器的机型：只筛选图片的相册/文件选择
-                        Intent gi = new Intent(Intent.ACTION_GET_CONTENT);
-                        gi.addCategory(Intent.CATEGORY_OPENABLE);
-                        gi.setType("image/*");
-                        gi.putExtra(Intent.EXTRA_ALLOW_MULTIPLE, multiple);
-                        startActivityForResult(Intent.createChooser(gi, title), REQ_FILE);
+                        startActivityForResult(Intent.createChooser(od, title), REQ_FILE);
                         return true;
                     }
                     Intent intent = new Intent(Intent.ACTION_GET_CONTENT);
@@ -1142,6 +1130,20 @@ public class MainActivity extends Activity {
             if (!v.startsWith(prefix)) return false;
         }
         return any;
+    }
+
+    /** 把前端 accept（逗号分隔的 MIME 列表）拆成 EXTRA_MIME_TYPES 需要的 String[]；没有具体类型时返回 null */
+    private String[] splitMimes(String accept) {
+        if (accept == null || accept.length() == 0) return null;
+        String[] parts = accept.split(",");
+        ArrayList<String> out = new ArrayList<String>();
+        for (String p : parts) {
+            String v = p.trim().toLowerCase();
+            if (v.length() == 0) continue;
+            if (v.indexOf('/') < 0) continue;
+            if (!out.contains(v)) out.add(v);
+        }
+        return out.isEmpty() ? null : out.toArray(new String[0]);
     }
 
     /* ---------------- 灵动岛：权限与状态 ---------------- */
