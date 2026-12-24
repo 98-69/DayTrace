@@ -298,11 +298,12 @@
   .diary-editor:empty::before { content: attr(data-placeholder); color: #BDB1A2; pointer-events: none; }
   .diary-imgs { position: absolute; left: 0; top: 0; right: 0; bottom: 0; z-index: 2; pointer-events: none; }
   .diary-img {
-    position: absolute; border-radius: 14px; overflow: hidden; pointer-events: auto; touch-action: none;
+    position: absolute; border-radius: 14px; overflow: hidden; pointer-events: auto;
     background: #EFE7DB; box-shadow: 0 3px 12px rgba(60, 40, 20, 0.16);
     -webkit-user-select: none; user-select: none; cursor: grab;
   }
-  .diary-img.selected { box-shadow: 0 0 0 2px rgba(192, 83, 58, 0.62), 0 3px 12px rgba(60, 40, 20, 0.16); }
+  /* 未选中时放开触摸手势（touch-action 默认），滑过图片也能正常翻页；选中后才锁定手势供拖动 */
+  .diary-img.selected { box-shadow: 0 0 0 2px rgba(192, 83, 58, 0.62), 0 3px 12px rgba(60, 40, 20, 0.16); touch-action: none; }
   .diary-img.dragging { box-shadow: 0 8px 22px rgba(60, 40, 20, 0.26); z-index: 3; cursor: grabbing; }
   .diary-img img { width: 100%; height: 100%; object-fit: cover; display: block; pointer-events: none; -webkit-user-drag: none; user-select: none; }
   .diary-img-resize {
@@ -701,6 +702,7 @@
   /* ---------- 日记顶部：天气 / 背景 ---------- */
   .diary-top { justify-content: space-between; gap: 6px; }
   .diary-chips { display: flex; align-items: center; gap: 6px; flex: 1 1 auto; min-width: 0; flex-wrap: nowrap; }
+  .diary-top-right { display: flex; align-items: center; gap: 6px; flex: none; }
   .diary-top .mood-btn { flex: none; padding: 0 10px 0 4px; gap: 5px; font-size: 13px; white-space: nowrap; }
   .weather-btn-face { width: 26px; height: 26px; flex: none; display: flex; align-items: center; justify-content: center; border-radius: 50%; color: #5A4A3C; background: var(--line2); }
   .weather-btn-face svg { width: 19px; height: 19px; display: block; }
@@ -773,6 +775,40 @@
   .search-row em { display: block; margin-top: 3px; font-style: normal; font-size: 12.5px; line-height: 1.65; color: var(--ink2); overflow-wrap: anywhere; }
   .search-row em mark { background: #FBE3B8; color: #5A3A14; border-radius: 3px; padding: 0 2px; }
   .search-empty { padding: 26px 0 12px; text-align: center; font-size: 13px; color: var(--ink3); }
+
+  /* 日记日历（哪些天有日记 + 总字数） */
+  .dstat-summary { display: flex; gap: 10px; margin-top: 14px; }
+  .dstat-box {
+    flex: 1; text-align: center; padding: 12px 6px 10px; border-radius: 14px;
+    background: #FFFDF9; border: 1px solid var(--line2);
+  }
+  .dstat-box b { display: block; font-family: var(--serif); font-size: 24px; font-weight: 600; color: var(--accent-deep); letter-spacing: 0.5px; }
+  .dstat-box span { display: block; margin-top: 2px; font-size: 12px; color: var(--ink3); }
+  .dstat-month {
+    display: flex; align-items: center; justify-content: space-between; margin-top: 14px;
+    padding: 2px 2px 4px;
+  }
+  .dstat-month b { font-family: var(--serif); font-size: 16px; font-weight: 600; color: var(--ink); }
+  .dstat-month .icon-btn { width: 32px; height: 32px; }
+  .dstat-grid { display: grid; grid-template-columns: repeat(7, 1fr); row-gap: 2px; }
+  .dstat-wd { text-align: center; font-size: 11.5px; color: var(--ink3); padding: 2px 0 4px; font-weight: 500; }
+  .dstat-day {
+    position: relative; display: flex; flex-direction: column; align-items: center; justify-content: flex-start;
+    padding: 3px 0 4px; border-radius: 10px; min-height: 40px;
+  }
+  .dstat-day .num {
+    width: 30px; height: 30px; display: flex; align-items: center; justify-content: center;
+    border-radius: 50%; font-size: 13.5px; font-weight: 500; font-variant-numeric: tabular-nums;
+    color: var(--ink); transition: background 0.15s, color 0.15s;
+  }
+  .dstat-day.out .num { color: var(--ink3); opacity: 0.45; }
+  .dstat-day .mark { width: 5px; height: 5px; border-radius: 50%; background: var(--teal); margin-top: 2px; }
+  .dstat-day.today .num { color: var(--accent-deep); font-weight: 600; box-shadow: inset 0 0 0 1.5px var(--accent); }
+  .dstat-day.sel .num { background: var(--accent); color: #FFF9F4; font-weight: 600; box-shadow: none; }
+  .dstat-day:active .num { background: var(--line2); }
+  .dstat-day.sel:active .num { background: var(--accent-deep); }
+  .dstat-day[disabled] { cursor: default; opacity: 0.75; }
+  .dstat-tip { margin-top: 12px; font-size: 12px; color: var(--ink3); text-align: center; }
 
   /* 天气选择 */
   .weather-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px 2px; padding: 12px 0 2px; }
@@ -1002,7 +1038,13 @@
     mask-image: linear-gradient(to bottom, rgba(0, 0, 0, 0.95) 0%, rgba(0, 0, 0, 0.7) 55%, rgba(0, 0, 0, 0) 92%);
   }
   /* 雨丝用 transform 平移（合成器线程就能跑），不再逐帧改 background-position 触发整层重绘 */
-  .wx-rain i { position: absolute; left: 0; right: 0; top: 0; bottom: auto; height: calc(100% + 180px); display: block; }
+  .wx-rain i { position: absolute; left: 0; right: 0; top: 0; bottom: auto; height: calc(100% + 180px); display: block; will-change: transform; }
+  /* 滚动中暂停天气动效：滚动手势跟天气动画争抢合成资源，是雨天/台风下滚动卡顿的主因。
+     滚动一开始就整体暂停天气层动画，滚动停下（含惯性）后再恢复，肉眼几乎无感。 */
+  html.wx-scrolling .diary-wx,
+  html.wx-scrolling .diary-wx *,
+  html.wx-scrolling .diary-wx *::before,
+  html.wx-scrolling .diary-wx *::after { animation-play-state: paused !important; }
   .wx-r1 {
     background-image: repeating-linear-gradient(101deg, transparent 0 26px, rgba(255, 255, 255, 0.62) 26px 27px, transparent 27px 46px);
     background-size: 46px 120px; animation: wxRainA 0.9s linear infinite;
@@ -1571,10 +1613,16 @@
               <span id="diaryWeatherLabel">天气</span>
             </button>
           </div>
-          <button class="wall-btn" id="diaryWallBtn" type="button" aria-haspopup="dialog" aria-label="设置日记背景壁纸">
-            <svg class="ic" viewBox="0 0 24 24"><rect x="4" y="5.5" width="16" height="13" rx="3" fill="none" stroke="currentColor" stroke-width="1.7"/><circle cx="9" cy="10.2" r="1.4" fill="currentColor"/><path d="m5.5 17 4.4-4.2 3.1 2.8 2.6-2.3 3 3" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>
-            <span>背景</span>
-          </button>
+          <div class="diary-top-right">
+            <button class="wall-btn" id="diaryCalendarBtn" type="button" aria-haspopup="dialog" aria-label="日记日历（哪些天写过日记）" title="看看哪些天写过日记">
+              <svg class="ic" viewBox="0 0 24 24"><rect x="4" y="5.5" width="16" height="14" rx="3" fill="none" stroke="currentColor" stroke-width="1.7"/><path d="M8 3.5v3.5M16 3.5v3.5M4 10.5h16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/><circle cx="12" cy="15.2" r="1.4" fill="currentColor"/></svg>
+              <span>日历</span>
+            </button>
+            <button class="wall-btn" id="diaryWallBtn" type="button" aria-haspopup="dialog" aria-label="设置日记背景壁纸">
+              <svg class="ic" viewBox="0 0 24 24"><rect x="4" y="5.5" width="16" height="13" rx="3" fill="none" stroke="currentColor" stroke-width="1.7"/><circle cx="9" cy="10.2" r="1.4" fill="currentColor"/><path d="m5.5 17 4.4-4.2 3.1 2.8 2.6-2.3 3 3" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>
+              <span>背景</span>
+            </button>
+          </div>
         </div>
         <div class="diary-flow" id="diaryFlow">
           <div class="diary-wrap" id="diaryWrap" aria-hidden="true"></div>
@@ -1808,7 +1856,7 @@
             </div>
             <p class="mine-pane-note">数据只存本机，没有账号和服务器；只有「检查更新」和天气「自动获取」会联网。</p>
             <p class="mine-pane-note">换设备前先导出 txt；图片、音频、壁纸不随 txt 导出。</p>
-<p class="ver">日迹 · v0.1.41 · 本机版</p>
+<p class="ver">日迹 · v0.1.42 · 本机版</p>
           </div>
         </div>
       </div>
@@ -1899,6 +1947,37 @@
       </div>
       <div class="search-meta" id="diarySearchMeta"></div>
       <div class="search-list" id="diarySearchList"></div>
+    </div>
+  </section>
+
+  <!-- 日记日历：哪些天写过日记 + 总字数 -->
+  <section class="sheet-layer" id="diaryStatsLayer" aria-hidden="true">
+    <div class="sheet-panel" role="dialog" aria-modal="true" aria-labelledby="diaryStatsTitle">
+      <div class="sheet-head">
+        <span class="sheet-side left"></span>
+        <h2 class="sheet-title" id="diaryStatsTitle">日记日历</h2>
+        <button class="sheet-close" id="diaryStatsClose" type="button" aria-label="关闭日记日历">
+          <svg viewBox="0 0 24 24"><path d="M6.5 6.5l11 11M17.5 6.5l-11 11" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+        </button>
+      </div>
+      <div class="dstat-summary">
+        <div class="dstat-box"><b id="dstatDays">0</b><span>天有日记</span></div>
+        <div class="dstat-box"><b id="dstatWords">0</b><span>总字数</span></div>
+        <div class="dstat-box"><b id="dstatStreak">0</b><span>连续天数</span></div>
+      </div>
+      <div class="dstat-month">
+        <button class="icon-btn" id="dstatPrev" type="button" aria-label="上个月">
+          <svg class="ic" viewBox="0 0 24 24"><path d="m14.5 6-6 6 6 6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </button>
+        <b id="dstatMonthTitle"></b>
+        <button class="icon-btn" id="dstatNext" type="button" aria-label="下个月">
+          <svg class="ic" viewBox="0 0 24 24"><path d="m9.5 6 6 6-6 6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </button>
+      </div>
+      <div class="dstat-grid" id="dstatWd"><span class="dstat-wd">一</span><span class="dstat-wd">二</span><span class="dstat-wd">三</span><span class="dstat-wd">四</span><span class="dstat-wd">五</span><span class="dstat-wd">六</span><span class="dstat-wd">日</span></div>
+      <div class="dstat-grid" id="dstatGrid"></div>
+      <p class="dstat-tip">青点标记写过日记（含心情/天气）的日子，点一下跳到那天</p>
+      <button class="sheet-cancel" id="diaryStatsDone" type="button">完成</button>
     </div>
   </section>
 
@@ -3328,7 +3407,10 @@
     var tracking = false, pid = null, sx = 0, sy = 0, swiping = false;
     function skipTarget(target, pointerType) {
       if (!target || !target.closest) return false;
-      if (target.closest('button, a, input, select, .audio-pill, .diary-img')) return true;
+      if (target.closest('button, a, input, select, .audio-pill')) return true;
+      // 只有「已选中」的图片才拦下滑动（交给拖拽）；未选中的图片上滑过照常翻页
+      var img = target.closest('.diary-img');
+      if (img && img.classList.contains('selected')) return true;
       // 电脑上用鼠标在正文里拖是选字，不当成翻页；手机触摸可以滑
       if (pointerType === 'mouse' && target.closest('textarea, [contenteditable]')) return true;
       return false;
@@ -3588,7 +3670,16 @@
     if (!meta || !g) return;
     ensureDiaryImageRects(meta, g.w);
     var isResize = !!t.closest('[data-imgresize]');
-    if (imgSelId && imgSelId !== id) clearDiaryImgSelection();
+    // 未选中时：这一下只负责「选中」，不进入拖动。选中后再按住拖动才能移动，
+    // 避免滑动日记翻页时手指落在图片上就把图片拖走。
+    // 注意不 stopPropagation，让日记页的左右滑动翻页仍能收到这次按下、正常翻页；
+    // 翻页（切换日期）后选中会随重渲染自然清除。
+    if (imgSelId !== id) {
+      clearDiaryImgSelection();
+      selectDiaryImg(id);
+      e.preventDefault();
+      return;
+    }
     e.preventDefault();
     e.stopPropagation();
     try { card.setPointerCapture(e.pointerId); } catch (err) {}
@@ -3638,9 +3729,9 @@
       if (imgEdit !== ed || ev.pointerId !== ed.pid) return;
       cleanup();
       if (!ed.moved) {
+        // 已选中状态下再点一下（没拖动）：收起选中并打开大图（resize 手柄上的点按也一样收起）
+        clearDiaryImgSelection();
         if (ed.mode === 'move') {
-          if (imgSelId !== ed.meta.id) { selectDiaryImg(ed.meta.id); return; }
-          clearDiaryImgSelection();
           var src = mediaData[ed.meta.id];
           if (src) openImageViewer(src, ed.meta.id);
         }
@@ -3781,13 +3872,17 @@
     updateDiaryMeta();
     renderData();
   }
-  // 判断图片是否带动画：GIF / 动画 WebP 保留原图；APNG 是 PNG 里带 acTL 块，也要保留原图
+  // 判断图片是否带动画：GIF 一定动；WebP 看是否带 ANIM 块；APNG / 动画 PNG 看 acTL 块。
+  // 返回 true 才是动图；静态 WebP 和普通 PNG 不会被误判。
   function imageIsAnimated(type, raw) {
-    if (type === 'image/gif' || type === 'image/webp' || type === 'image/apng') return true;
-    if (type !== 'image/png') return false;
+    if (type === 'image/gif') return true;
+    if (type !== 'image/webp' && type !== 'image/png' && type !== 'image/apng') return false;
+    var b64 = '';
+    try { b64 = String(raw).split(',')[1] || ''; } catch (e) { return false; }
     try {
-      var b64 = String(raw).split(',')[1] || '';
-      var head = atob(b64.slice(0, 65536));
+      var head = atob(b64.slice(0, 131072));
+      if (type === 'image/webp') return head.indexOf('ANIM') >= 0;
+      // PNG / APNG：acTL 块表示动画（APNG）
       return head.indexOf('acTL') >= 0;
     } catch (e) { return false; }
   }
@@ -3808,6 +3903,7 @@
       if (!/^data:[^,]*;base64,/.test(raw)) { cb('这张图读不出来'); return; }
       raw = 'data:' + type + ';base64,' + raw.slice(raw.indexOf(',') + 1);
       if (imageIsAnimated(type, raw)) {
+        // 动图（GIF / 动图 WebP / APNG）保留原图字节，不压成静态图，交给 <img> 照常播放
         if (raw.length > 28 * 1024 * 1024) { cb('这张动图太大了（不超过 20MB）'); return; }
         cb(null, { dataUrl: raw, mime: type }); return;
       }
@@ -4851,6 +4947,113 @@
     });
   })();
 
+  /* ================= 日记日历：哪些天写过日记 + 总字数 ================= */
+  var dstatMonth = { y: 0, m: 0 };
+  // 某天是否有「日记内容」（正文文字 / 心情 / 天气，不含纯图片录音）
+  function dstatHasDiary(key) { return diaryHasTextMeta(diary[key]); }
+  function dstatAllKeys() {
+    return Object.keys(diary).filter(function (k) { return dstatHasDiary(k); });
+  }
+  function dstatWordCount(rec) {
+    if (!rec || !rec.text) return 0;
+    return rec.text.replace(/\s/g, '').length;
+  }
+  function dstatCompute() {
+    var keys = dstatAllKeys();
+    var words = 0;
+    for (var i = 0; i < keys.length; i++) words += dstatWordCount(diary[keys[i]]);
+    // 连续天数：从「今天或最近一个有日记的日子」往前数连续有日记的天数
+    var streak = 0;
+    var map = {};
+    for (var k2 = 0; k2 < keys.length; k2++) map[keys[k2]] = 1;
+    if (keys.length) {
+      var d = new Date();
+      d.setHours(0, 0, 0, 0);
+      // 从今天开始找，今天没写就退到昨天，最多退回 0 天
+      if (!map[keyOf(d)]) d.setDate(d.getDate() - 1);
+      while (map[keyOf(d)]) {
+        streak++;
+        d.setDate(d.getDate() - 1);
+      }
+    }
+    return { days: keys.length, words: words, streak: streak };
+  }
+  function renderDiaryStatsCalendar() {
+    var title = document.getElementById('dstatMonthTitle');
+    var grid = document.getElementById('dstatGrid');
+    if (!title || !grid) return;
+    title.textContent = dstatMonth.y + '年' + (dstatMonth.m + 1) + '月';
+    var first = new Date(dstatMonth.y, dstatMonth.m, 1);
+    var offset = (first.getDay() + 6) % 7;
+    var start = new Date(dstatMonth.y, dstatMonth.m, 1 - offset);
+    var html = '';
+    for (var i = 0; i < 42; i++) {
+      var d = new Date(start.getFullYear(), start.getMonth(), start.getDate() + i);
+      var k = keyOf(d);
+      var cls = 'dstat-day';
+      if (d.getMonth() !== dstatMonth.m) cls += ' out';
+      if (k === todayKey) cls += ' today';
+      if (k === sel) cls += ' sel';
+      var has = dstatHasDiary(k);
+      html += '<button class="' + cls + '" type="button" data-skey="' + k + '"' + (has ? '' : ' disabled') + '>' +
+        '<span class="num">' + d.getDate() + '</span>' +
+        (has ? '<span class="mark"></span>' : '') +
+      '</button>';
+    }
+    grid.innerHTML = html;
+  }
+  function openDiaryStats() {
+    flushDiary();
+    // 打开时停到当前选中日期所在的月份，也把总数算好
+    dstatMonth.y = parseKey(sel).getFullYear();
+    dstatMonth.m = parseKey(sel).getMonth();
+    var c = dstatCompute();
+    document.getElementById('dstatDays').textContent = c.days;
+    document.getElementById('dstatWords').textContent = c.words;
+    document.getElementById('dstatStreak').textContent = c.streak;
+    renderDiaryStatsCalendar();
+    var layer = document.getElementById('diaryStatsLayer');
+    if (!layer) return;
+    layer.classList.remove('open');
+    void layer.offsetWidth;
+    layer.setAttribute('aria-hidden', 'false');
+    layer.classList.add('open');
+  }
+  function closeDiaryStats() {
+    var layer = document.getElementById('diaryStatsLayer');
+    if (!layer || !layer.classList.contains('open')) return;
+    layer.classList.remove('open');
+    layer.setAttribute('aria-hidden', 'true');
+  }
+  (function bindDiaryStats() {
+    var btn = document.getElementById('diaryCalendarBtn');
+    if (btn) btn.addEventListener('click', openDiaryStats);
+    var layer = document.getElementById('diaryStatsLayer');
+    if (layer) layer.addEventListener('click', function (e) { if (e.target === layer) closeDiaryStats(); });
+    var closeBtn = document.getElementById('diaryStatsClose');
+    if (closeBtn) closeBtn.addEventListener('click', closeDiaryStats);
+    var done = document.getElementById('diaryStatsDone');
+    if (done) done.addEventListener('click', closeDiaryStats);
+    var prev = document.getElementById('dstatPrev');
+    if (prev) prev.addEventListener('click', function () {
+      dstatMonth.m--; if (dstatMonth.m < 0) { dstatMonth.m = 11; dstatMonth.y--; }
+      renderDiaryStatsCalendar();
+    });
+    var next = document.getElementById('dstatNext');
+    if (next) next.addEventListener('click', function () {
+      dstatMonth.m++; if (dstatMonth.m > 11) { dstatMonth.m = 0; dstatMonth.y++; }
+      renderDiaryStatsCalendar();
+    });
+    var grid = document.getElementById('dstatGrid');
+    if (grid) grid.addEventListener('click', function (e) {
+      var day = e.target.closest ? e.target.closest('[data-skey]') : null;
+      if (!day || day.disabled) return;
+      closeDiaryStats();
+      if (tab !== 'diary') switchTab('diary');
+      selectDate(day.getAttribute('data-skey'));
+    });
+  })();
+
   /* ================= 字体设置 ================= */
   var LS_FONT = 'riji.font.v1';
   var FONTS = [
@@ -5084,6 +5287,8 @@
       if (wallL && wallL.classList.contains('open')) { closeWallSheet(); return true; }
       var searchL = document.getElementById('searchLayer');
       if (searchL && searchL.classList.contains('open')) { closeDiarySearch(); return true; }
+      var statsL = document.getElementById('diaryStatsLayer');
+      if (statsL && statsL.classList.contains('open')) { closeDiaryStats(); return true; }
       var fontL = document.getElementById('fontLayer');
       if (fontL && fontL.classList.contains('open')) { closeFontSheet(); return true; }
       if (isRecording()) { cancelRec(); return true; }
@@ -7276,6 +7481,24 @@
     if (link) link.addEventListener('click', function () { closeWeatherSheet(); openWxSheet(); });
   })();
 
+  /* 滚动时暂停天气动效，解决雨天/台风等重滤镜下滚动卡顿。
+     只针对承载日记卡片的主滚动容器 .content；手指一松、惯性滚停后恢复动画。 */
+  (function bindWxScrollPause() {
+    var scroller = document.getElementById('content');
+    if (!scroller) return;
+    var timer = null;
+    function pause() {
+      if (timer) clearTimeout(timer);
+      document.documentElement.classList.add('wx-scrolling');
+      timer = setTimeout(function () {
+        timer = null;
+        document.documentElement.classList.remove('wx-scrolling');
+      }, 140);
+    }
+    scroller.addEventListener('scroll', pause, { passive: true });
+    scroller.addEventListener('touchmove', pause, { passive: true });
+  })();
+
   (function buildMoodDial() {
     moodDialEl = document.getElementById('moodDial');
     moodTicksEl = document.getElementById('moodTicks');
@@ -7704,6 +7927,8 @@
     if (wallL && wallL.classList.contains('open')) { e.preventDefault(); closeWallSheet(); return; }
     var searchL = document.getElementById('searchLayer');
     if (searchL && searchL.classList.contains('open')) { e.preventDefault(); closeDiarySearch(); return; }
+    var statsL = document.getElementById('diaryStatsLayer');
+    if (statsL && statsL.classList.contains('open')) { e.preventDefault(); closeDiaryStats(); return; }
     var fontL = document.getElementById('fontLayer');
     if (fontL && fontL.classList.contains('open')) { e.preventDefault(); closeFontSheet(); return; }
     if (tab === 'data' && isMineDetailOpen()) { e.preventDefault(); mineGoHome(); return; }
