@@ -5,7 +5,9 @@ import android.app.Activity;
 import android.app.NotificationManager;
 import android.content.ClipData;
 import android.content.ComponentName;
+import android.content.ContentUris;
 import android.content.ContentValues;
+import android.content.ContentResolver;
 import android.content.Intent;
 import android.content.SharedPreferences;
 import android.content.pm.PackageManager;
@@ -17,6 +19,8 @@ import android.os.Bundle;
 import android.os.Environment;
 import android.provider.MediaStore;
 import android.provider.Settings;
+import android.database.Cursor;
+import android.database.MatrixCursor;
 import android.util.Base64;
 import android.util.Log;
 import android.speech.RecognitionListener;
@@ -377,7 +381,7 @@ public class MainActivity extends Activity {
     /** 读图片 Uri 的原始字节，若为动态照片则转成 GIF base64（不含 data: 前缀），否则返回 null */
     private String readUriToLiveGif(Uri uri) {
         try {
-            byte[] data = readAllBytes(uri);
+            byte[] data = readRawBytes(uri);
             if (data == null || data.length < 64) {
                 LivePhotoGif.lastError = "读到字节为空/过小";
                 Log.w(TAG, "readUriToLiveGif: 字节为空 data=" + (data == null ? "null" : data.length));
@@ -395,6 +399,123 @@ public class MainActivity extends Activity {
             Log.w(TAG, "readUriToLiveGif 异常", t);
             return null;
         }
+    }
+
+    /**
+     * 读图片的「原始字节」，优先拿磁盘真实文件（含动态照片尾部的 MP4）。
+     *
+     * 关键：ACTION_OPEN_DOCUMENT 返回的 content:// URI，openInputStream 会被 MediaProvider
+     * 处理成「只返回 JPEG 封面」，把动态照片尾部拼的 MP4 剥掉，导致永远找不到 ftyp。
+     * 所以这里先反查真实文件路径（DATA 列），直接读磁盘上的完整文件字节。
+     */
+    private byte[] readRawBytes(Uri uri) {
+        // 1) 反查真实路径，直接读文件
+        String path = resolveRealPath(uri);
+        if (path != null && path.length() > 0) {
+            try {
+                File f = new File(path);
+                if (f.exists() && f.canRead()) {
+                    long len = f.length();
+                    if (len > 0 && len < 256 * 1024 * 1024) { // 上限 256MB，防异常文件
+                        FileInputStream fis = new FileInputStream(f);
+                        try {
+                            byte[] buf = new byte[(int) len];
+                            int off = 0, n;
+                            while (off < buf.length && (n = fis.read(buf, off, buf.length - off)) > 0) off += n;
+                            fis.close();
+                            Log.i(TAG, "readRawBytes: 从磁盘读 " + off + " 字节 path=" + path);
+                            return buf;
+                        } finally {
+                            try { fis.close(); } catch (Throwable t) {}
+                        }
+                    }
+                }
+            } catch (Throwable t) {
+                Log.w(TAG, "readRawBytes 磁盘读取失败，回退 openInputStream: " + t.getMessage());
+            }
+        }
+        // 2) 回退：openInputStream（可能只返回封面，但聊胜于无）
+        return readAllBytes(uri);
+    }
+
+    /** 把 content:// URI 反查成真实文件路径（标准做法，兼容 MediaStore / DocumentsProvider） */
+    private String resolveRealPath(Uri uri) {
+        if (uri == null) return null;
+        String scheme = uri.getScheme();
+        try {
+            if (ContentResolver.SCHEME_FILE.equals(scheme)) {
+                return uri.getPath();
+            }
+            if (ContentResolver.SCHEME_CONTENT.equals(scheme)) {
+                // 先按 MediaStore 通用查询 DATA 列（多数小米 ROM 支持）
+                String[] proj = { MediaStore.MediaColumns.DATA, MediaStore.MediaColumns.DISPLAY_NAME };
+                Cursor c = null;
+                try {
+                    c = getContentResolver().query(uri, proj, null, null, null);
+                    if (c != null && c.moveToFirst()) {
+                        int col = c.getColumnIndex(MediaStore.MediaColumns.DATA);
+                        if (col >= 0) {
+                            String data = c.getString(col);
+                            if (data != null && data.length() > 0) return data;
+                        }
+                        int ncol = c.getColumnIndex(MediaStore.MediaColumns.DISPLAY_NAME);
+                        if (ncol >= 0) {
+                            String name = c.getString(ncol);
+                            if (name != null && name.toLowerCase().contains("mvimg")) {
+                                // 名字是 MVIMG 但 DATA 为空，尝试从 Downloads/Camera 常规目录拼路径
+                                String guess = guessMvimgPath(name);
+                                if (guess != null) return guess;
+                            }
+                        }
+                    }
+                } catch (Throwable t) {
+                    Log.w(TAG, "resolveRealPath query 失败: " + t.getMessage());
+                } finally {
+                    if (c != null) { try { c.close(); } catch (Throwable t) {} }
+                }
+
+                // MediaProvider 的 documents URI：document/image:123 → 转 media URI 再查
+                try {
+                    String docId = android.provider.DocumentsContract.getDocumentId(uri);
+                    if (docId != null) {
+                        String[] parts = docId.split(":");
+                        String id = parts.length > 1 ? parts[parts.length - 1] : docId;
+                        if (id.matches("\\d+")) {
+                            Uri mediaUri = ContentUris.withAppendedId(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, Long.parseLong(id));
+                            String[] proj2 = { MediaStore.MediaColumns.DATA };
+                            Cursor c2 = getContentResolver().query(mediaUri, proj2, null, null, null);
+                            if (c2 != null) {
+                                try {
+                                    if (c2.moveToFirst()) {
+                                        int col2 = c2.getColumnIndex(MediaStore.MediaColumns.DATA);
+                                        if (col2 >= 0) { String d = c2.getString(col2); if (d != null && d.length() > 0) return d; }
+                                    }
+                                } finally { c2.close(); }
+                            }
+                        }
+                    }
+                } catch (Throwable t) {
+                    Log.w(TAG, "resolveRealPath documents 解析失败: " + t.getMessage());
+                }
+            }
+        } catch (Throwable t) {
+            Log.w(TAG, "resolveRealPath 异常: " + t.getMessage());
+        }
+        return null;
+    }
+
+    /** 已知 MVIMG 文件名，按常见相册目录拼真实路径（兜底） */
+    private String guessMvimgPath(String name) {
+        String[] dirs = {
+            Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DCIM).getAbsolutePath() + "/Camera/",
+            Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DCIM).getAbsolutePath() + "/Screenshots/",
+            Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_PICTURES).getAbsolutePath() + "/"
+        };
+        for (String dir : dirs) {
+            File f = new File(dir + name);
+            if (f.exists()) return f.getAbsolutePath();
+        }
+        return null;
     }
 
     private byte[] readAllBytes(Uri uri) {
