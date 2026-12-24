@@ -641,6 +641,16 @@ public class MainActivity extends Activity {
             }
         }
 
+        /** 返回真实安装版本号（versionName），供前端「检查更新」按版本裁剪公告用，避免读 .ver 文字被 WebView 缓存误导 */
+        @JavascriptInterface
+        public String getVersion() {
+            try {
+                return getPackageManager().getPackageInfo(getPackageName(), 0).versionName;
+            } catch (Exception e) {
+                return "";
+            }
+        }
+
         /** 日记录音前确认麦克风权限：已有权限立刻回调 true，否则申请后回调 window.__onMicPerm(ok) */
         @JavascriptInterface
         public void requestMic() {
