@@ -37,6 +37,7 @@ import android.view.View;
 import android.view.ViewConfiguration;
 import android.view.WindowManager;
 import android.view.animation.AccelerateInterpolator;
+import android.view.animation.DecelerateInterpolator;
 import android.view.animation.OvershootInterpolator;
 import android.widget.FrameLayout;
 import android.widget.LinearLayout;
@@ -765,6 +766,23 @@ public class IslandService extends Service {
         pill.setAlpha(1f);
         pill.setScaleX(1f);
         pill.setScaleY(1f);
+        resetCapsuleValues();
+    }
+
+    /** 只重置卡片外框的形态（不碰整窗拖拽位移） */
+    private void resetCapsuleValues() {
+        if (pillWrap == null) return;
+        pillWrap.setTranslationX(0f);
+        pillWrap.setTranslationY(0f);
+        pillWrap.setScaleX(1f);
+        pillWrap.setScaleY(1f);
+        pillWrap.setAlpha(1f);
+    }
+
+    private void resetCapsuleTransform() {
+        if (pillWrap == null) return;
+        pillWrap.animate().cancel();
+        resetCapsuleValues();
     }
 
     /** 像通知一样从顶部滑下来：从屏幕上沿外、略小略透明 → 落到位并带一点回弹 */
@@ -775,7 +793,9 @@ public class IslandService extends Service {
         boolean resuming = (v.getVisibility() == View.VISIBLE && !overlayHiding
                 && (v.getTranslationY() < -dp(2) || v.getAlpha() < 0.98f));
         v.animate().cancel();
+        if (pillWrap != null) pillWrap.animate().cancel();
         overlayHiding = false;
+        if (!resuming) resetCapsuleTransform();
         v.setVisibility(View.VISIBLE);
         v.setPivotX(dp(curWdp) / 2f);
         v.setPivotY(0f);
@@ -796,7 +816,7 @@ public class IslandService extends Service {
                 .start();
     }
 
-    /** 向上滑出并淡出，结束后才真正 GONE（immediate=true 时立即移除） */
+    /** 收起：像系统超级岛一样把卡片收成小胶囊再消失（拖拽中已向上滑出的继续滑走）；结束后才真正 GONE */
     private void hideOverlayAnimated(boolean immediate) {
         if (pill == null) {
             overlayShown = false;
@@ -805,9 +825,11 @@ public class IslandService extends Service {
             return;
         }
         final View v = pill;
+        final View wrap = pillWrap;
         if (!overlayShown && !overlayHiding) {
             if (immediate) {
                 v.animate().cancel();
+                if (wrap != null) wrap.animate().cancel();
                 animSeq++;
                 v.setVisibility(View.GONE);
                 resetOverlayTransform();
@@ -819,6 +841,7 @@ public class IslandService extends Service {
         animSeq++;
         final int seq = animSeq;
         v.animate().cancel();
+        if (wrap != null) wrap.animate().cancel();
         if (immediate) {
             overlayHiding = false;
             v.setVisibility(View.GONE);
@@ -826,25 +849,77 @@ public class IslandService extends Service {
             return;
         }
         overlayHiding = true;
-        v.setPivotX(dp(curWdp) / 2f);
-        v.setPivotY(0f);
-        v.animate()
-                .translationY(hiddenOffsetPx())
-                .alpha(0f)
-                .scaleX(0.96f)
-                .scaleY(0.96f)
-                .setDuration(EXIT_MS)
-                .setInterpolator(new AccelerateInterpolator(1.6f))
+        boolean draggedUp = Math.abs(v.getTranslationY()) > dp(2)
+                || v.getAlpha() < 0.98f || v.getScaleX() < 0.99f;
+        if (draggedUp || wrap == null) {
+            // 用户已经向上拖（或甩）了一段：顺着惯性继续滑出去
+            v.setPivotX(dp(curWdp) / 2f);
+            v.setPivotY(0f);
+            v.animate()
+                    .translationY(hiddenOffsetPx())
+                    .alpha(0f)
+                    .scaleX(0.96f)
+                    .scaleY(0.96f)
+                    .setDuration(EXIT_MS)
+                    .setInterpolator(new AccelerateInterpolator(1.6f))
+                    .withLayer()
+                    .withEndAction(new Runnable() {
+                        @Override
+                        public void run() {
+                            if (seq != animSeq || overlayShown) return;
+                            overlayHiding = false;
+                            if (pill == v) {
+                                v.setVisibility(View.GONE);
+                                resetOverlayTransform();
+                            }
+                        }
+                    })
+                    .start();
+            return;
+        }
+        // 正常收起/稍后提醒：整张卡片不滑出屏幕，而是向顶部中央收成小胶囊，再缩小淡出
+        v.setTranslationY(0f);
+        v.setAlpha(1f);
+        v.setScaleX(1f);
+        v.setScaleY(1f);
+        wrap.setPivotX(dp(curWdp) / 2f);
+        wrap.setPivotY(0f);
+        wrap.setTranslationX(0f);
+        wrap.setTranslationY(0f);
+        wrap.setAlpha(1f);
+        wrap.setScaleX(1f);
+        wrap.setScaleY(1f);
+        wrap.animate()
+                .scaleX(0.60f)
+                .scaleY(0.62f)
+                .translationY(-dp(5))
+                .setDuration(150L)
+                .setInterpolator(new DecelerateInterpolator(1.5f))
                 .withLayer()
                 .withEndAction(new Runnable() {
                     @Override
                     public void run() {
                         if (seq != animSeq || overlayShown) return;
-                        overlayHiding = false;
-                        if (pill == v) {
-                            v.setVisibility(View.GONE);
-                            resetOverlayTransform();
-                        }
+                        wrap.animate()
+                                .scaleX(0.28f)
+                                .scaleY(0.32f)
+                                .translationY(-dp(20))
+                                .alpha(0f)
+                                .setDuration(180L)
+                                .setInterpolator(new AccelerateInterpolator(1.7f))
+                                .withLayer()
+                                .withEndAction(new Runnable() {
+                                    @Override
+                                    public void run() {
+                                        if (seq != animSeq || overlayShown) return;
+                                        overlayHiding = false;
+                                        if (pill == v) {
+                                            v.setVisibility(View.GONE);
+                                            resetOverlayTransform();
+                                        }
+                                    }
+                                })
+                                .start();
                     }
                 })
                 .start();
@@ -869,7 +944,7 @@ public class IslandService extends Service {
 
             @Override
             public boolean onTouch(View v, MotionEvent e) {
-                if (adjusting || pill == null) return false;
+                if (adjusting || pill == null || overlayHiding) return false;
                 switch (e.getActionMasked()) {
                     case MotionEvent.ACTION_DOWN: {
                         downRawY = e.getRawY();

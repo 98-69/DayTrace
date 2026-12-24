@@ -129,6 +129,8 @@ public class MainActivity extends Activity {
                             try {
                                 Intent pi = new Intent(MediaStore.ACTION_PICK_IMAGES);
                                 pi.setType("image/*");
+                                // 让系统照片选择器返回原始文件：默认可能会把 GIF/HEIC 等转码，GIF 就会变成静态图
+                                pi.putExtra(MediaStore.EXTRA_ACCEPT_ORIGINAL_MEDIA_FORMAT, true);
                                 if (multiple) {
                                     int max = 12;
                                     try {
