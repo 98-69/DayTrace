@@ -1161,6 +1161,10 @@ public class IslandService extends Service {
         if (activeItem == null) return "";
         long remain = miniDeadline - System.currentTimeMillis();
         if (miniDeadline > 0 && remain > 0) {
+            if (remain < 60000) {
+                long sec = (remain + 999) / 1000;
+                return sec + " 秒";
+            }
             long min = (remain + 59999) / 60000;
             return min < 60 ? (min + " 分钟") : ((min / 60) + " 小时");
         }
@@ -1518,9 +1522,9 @@ public class IslandService extends Service {
         activeItem = new Item(hm, "测试灵动岛", "还有 58 分钟");
         activeKey = "__test__";
         activeUntil = now + showMs();
-        // 测试：模拟事项在 58 分钟后开始，紧凑态胶囊会显示倒计时
-        activeBaseMs = now + 58L * 60 * 1000L;
-        miniDeadline = now + 58L * 60 * 1000L;
+        // 测试只做预览：展开 showMs 秒后收成紧凑态，紧凑态再显示约 5 秒就彻底消失，不再挂 58 分钟
+        activeBaseMs = 0;
+        miniDeadline = now + showMs() + 5000L;
         lastOverlaySig = "";
         lastNotifSig = "";
         vibrateOnce();
