@@ -909,6 +909,8 @@
     position: absolute; left: 0; right: 0; top: 0; height: var(--wall-h, 100%); z-index: 0; pointer-events: none; opacity: 0;
     background-position: center top; background-size: cover; background-repeat: no-repeat;
     transition: opacity 0.9s ease;
+    /* 提升为合成层：滚动时壁纸作为纹理平移，不逐帧重新光栅化（消除照片壁纸长日记的掉帧和闪白） */
+    will-change: transform, opacity; transform: translateZ(0); backface-visibility: hidden;
   }
   .wall-layer.on { opacity: 1; }
   .wall-layer::after { content: ""; position: absolute; inset: 0; background: rgba(251, 247, 240, var(--wall-veil, 0.1)); }
@@ -917,6 +919,7 @@
   .wall-page {
     position: absolute; left: 0; right: 0; top: 0; height: var(--wall-h, 100%); pointer-events: none;
     background-position: center top; background-size: cover; background-repeat: no-repeat;
+    will-change: transform; transform: translateZ(0); backface-visibility: hidden;
   }
   .wall-page::after { content: ""; position: absolute; inset: 0; background: rgba(251, 247, 240, var(--wall-veil, 0.1)); }
   .diary-card.wall-photo .wall-page::after { content: none; }
@@ -1935,7 +1938,7 @@
                 </div></div>
               </div>
             </div>
-<p class="ver">日迹 · v0.1.50</p>
+<p class="ver">日迹 · v0.1.51</p>
           </div>
         </div>
       </div>
@@ -3737,7 +3740,7 @@
     var html = '';
     for (var j = 0; j < list.length; j++) {
       var m = list[j];
-      html += '<div class="diary-img' + (m.id === imgSelId ? ' selected' : '') + '" data-iid="' + esc(m.id) + '" style="left:' + Math.round(g.padL + m.x) + 'px;top:' + Math.round(g.padT + m.y) + 'px;width:' + Math.round(m.w) + 'px;height:' + Math.round(m.h) + 'px">' +
+      html += '<div class="diary-img' + (m.id === imgSelId ? ' selected' : '') + '" data-iid="' + esc(m.id) + '" style="left:0;top:0;transform:translate(' + Math.round(g.padL + m.x) + 'px,' + Math.round(g.padT + m.y) + 'px);width:' + Math.round(m.w) + 'px;height:' + Math.round(m.h) + 'px">' +
         '<img src="' + mediaData[m.id] + '" alt="" draggable="false">' +
         '<span class="diary-img-resize" data-imgresize="' + esc(m.id) + '" role="button" aria-label="拖动调整图片大小"><i></i></span>' +
       '</div>';
@@ -3779,10 +3782,12 @@
     imgEdit = ed;
     card.classList.add('dragging');
     function applyLive() {
-      ed.card.style.left = Math.round(ed.g.padL + ed.meta.x) + 'px';
-      ed.card.style.top = Math.round(ed.g.padT + ed.meta.y) + 'px';
-      ed.card.style.width = Math.round(ed.meta.w) + 'px';
-      ed.card.style.height = Math.round(ed.meta.h) + 'px';
+      // 移动只改 transform（合成器线程，不触发布局）；调整尺寸才改 width/height（频率低）
+      ed.card.style.transform = 'translate(' + Math.round(ed.g.padL + ed.meta.x) + 'px,' + Math.round(ed.g.padT + ed.meta.y) + 'px)';
+      if (ed.mode === 'resize') {
+        ed.card.style.width = Math.round(ed.meta.w) + 'px';
+        ed.card.style.height = Math.round(ed.meta.h) + 'px';
+      }
       if (!diaryWrapRaf) {
         diaryWrapRaf = requestAnimationFrame(function () {
           diaryWrapRaf = 0;
