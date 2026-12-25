@@ -99,24 +99,8 @@
 
   /* ---------- 电脑宽屏：日历与当日日程左右并排 ---------- */
   @media (min-width: 1000px) and (min-height: 620px) {
-    .app { width: 100%; max-width: 980px; height: min(900px, calc(100vh - 48px)); }
+    .app { width: 100%; max-width: 820px; height: min(900px, calc(100vh - 48px)); }
     .content { padding: 0 34px 24px; }
-    #view-cal.active {
-      display: grid;
-      grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-      grid-template-rows: auto auto auto auto 1fr;
-      column-gap: 44px;
-    }
-    #view-cal > .brand-row { grid-column: 1 / -1; }
-    #view-cal > .month-row { grid-column: 1; grid-row: 2; }
-    #view-cal > .weekdays { grid-column: 1; grid-row: 3; }
-    #view-cal > .grid { grid-column: 1; grid-row: 4; }
-    #view-cal > .legend { grid-column: 1; grid-row: 5; }
-    #view-cal > .day-head {
-      grid-column: 2; grid-row: 2; align-self: start;
-      border-top: 0; margin-top: 0; padding: 8px 2px 10px;
-    }
-    #view-cal > .notes { grid-column: 2; grid-row: 3 / span 3; align-self: start; }
     .day { min-height: 58px; padding: 5px 0 6px; }
     .day .num { width: 38px; height: 38px; font-size: 15.5px; }
     #view-diary > *:not(.brand-row),
@@ -542,8 +526,14 @@
   .stats { display: grid; grid-template-columns: repeat(3, 1fr); margin-top: 12px; background: var(--card); border: 1px solid var(--line2); border-radius: 18px; overflow: hidden; }
   .stat { padding: 16px 6px 14px; text-align: center; }
   .stat + .stat { border-left: 1px solid var(--line2); }
-  .stat.clickable { cursor: pointer; -webkit-tap-highlight-color: transparent; }
+  .stat.clickable { cursor: pointer; -webkit-tap-highlight-color: transparent; position: relative; }
   .stat.clickable:active { background: var(--line2); }
+  .stat.clickable::after {
+    content: ""; position: absolute; top: 9px; right: 10px; width: 5px; height: 5px;
+    border-top: 1.4px solid var(--ink3); border-right: 1.4px solid var(--ink3);
+    transform: rotate(45deg); opacity: 0.5;
+  }
+  .stat.clickable:focus-visible { outline: 2px solid var(--accent); outline-offset: -3px; }
   .stat b { display: block; font-family: var(--serif); font-size: 25px; font-weight: 600; line-height: 1.2; font-variant-numeric: tabular-nums; }
   .stat span { font-size: 12px; color: var(--ink2); }
   .stat .unit { font-size: 12px; color: var(--ink3); font-family: inherit; font-weight: 400; margin-left: 2px; }
@@ -807,6 +797,7 @@
   }
   .dstat-day.out .num { color: var(--ink3); opacity: 0.45; }
   .dstat-day .mark { width: 5px; height: 5px; border-radius: 50%; background: var(--teal); margin-top: 2px; }
+  .dstat-day .mark.gold { background: #D99A2B; }
   .dstat-day.today .num { color: var(--accent-deep); font-weight: 600; box-shadow: inset 0 0 0 1.5px var(--accent); }
   .dstat-day.sel .num { background: var(--accent); color: #FFF9F4; font-weight: 600; box-shadow: none; }
   .dstat-day:active .num { background: var(--line2); }
@@ -1549,26 +1540,35 @@
   #diaryCard.swipe-prev { animation: diaryPrev 0.24s cubic-bezier(0.2, 0.8, 0.3, 1); }
   @media (prefers-reduced-motion: reduce) { #diaryCard.swipe-next, #diaryCard.swipe-prev { animation: none; } }
   /* ---------- 长期计划（习惯打卡） ---------- */
-  .pill-btn.plan-open { color: var(--accent-deep); border-color: #EBD3C8; background: #FFFBF7; }
-  @media (max-width: 380px) {
-    .brand-actions { gap: 5px; }
-    .brand-actions .pill-btn { padding: 5px 9px; font-size: 12px; gap: 3px; }
-    .brand-actions .pill-btn .ic { font-size: 13px; }
-  }
   .plan-layer { z-index: 76; }
   .plan-panel { max-height: 92%; padding-bottom: calc(env(safe-area-inset-bottom, 0px) + 16px); }
-  .plan-cards { font-size: 12px; white-space: nowrap; padding-left: 0; }
-  .plan-sum { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 12px; }
-  .plan-sum-box { text-align: center; padding: 10px 4px 8px; border-radius: 14px; background: #FFFDF9; border: 1px solid var(--line2); }
-  .plan-sum-box b { display: block; font-family: var(--serif); font-size: 22px; font-weight: 600; color: var(--accent-deep); line-height: 1.15; font-variant-numeric: tabular-nums; }
+  .plan-cards {
+    display: inline-flex; align-items: center; padding: 2px 9px; border-radius: 999px;
+    background: #FFF7E8; border: 1px solid #F0DFC0; color: #8A6A2B; font-size: 11.5px; font-weight: 600; white-space: nowrap;
+  }
+  .plan-makeup-next { font-size: 11.5px; color: var(--ink3); white-space: nowrap; }
+  /* 日历页下方：长期计划内联区 */
+  .plan-home { margin-top: 16px; padding-top: 14px; border-top: 1px solid var(--line2); }
+  .plan-home-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; padding: 0 2px; }
+  .plan-home-title { min-width: 0; }
+  .plan-home-title h2 { margin: 0; font-family: var(--serif); font-size: 18px; font-weight: 600; letter-spacing: 1px; color: var(--ink); line-height: 1.25; }
+  .plan-home-sub { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 8px; margin-top: 5px; }
+  .plan-add-mini { flex: none; padding: 6px 12px 6px 10px; font-size: 12.5px; font-weight: 600; color: var(--accent-deep); background: #FFFBF7; border-color: #EBD3C8; }
+  .plan-add-mini .ic { font-size: 13px; }
+  .plan-sum { display: grid; grid-template-columns: repeat(3, 1fr); margin-top: 11px; background: var(--card); border: 1px solid var(--line2); border-radius: 16px; overflow: hidden; }
+  .plan-sum-box { text-align: center; padding: 11px 4px 9px; }
+  .plan-sum-box + .plan-sum-box { border-left: 1px solid var(--line2); }
+  .plan-sum-box b { display: block; font-family: var(--serif); font-size: 21px; font-weight: 600; color: var(--accent-deep); line-height: 1.15; font-variant-numeric: tabular-nums; }
   .plan-sum-box span { display: block; margin-top: 2px; font-size: 11.5px; color: var(--ink3); }
-  .plan-list { display: flex; flex-direction: column; gap: 10px; margin-top: 12px; }
-  .plan-empty { text-align: center; padding: 14px 10px 6px; }
-  .plan-empty-dog { width: 84px; height: 84px; margin: 0 auto 4px; }
+  .plan-list { display: flex; flex-direction: column; gap: 10px; margin-top: 11px; }
+  .plan-empty { text-align: center; padding: 10px 10px 8px; }
+  .plan-empty-dog { width: 78px; height: 78px; margin: 0 auto 4px; }
   .plan-empty-dog svg { width: 100%; height: 100%; display: block; }
   .plan-empty b { display: block; font-size: 14.5px; font-weight: 600; color: var(--ink); }
-  .plan-empty span { display: block; margin-top: 4px; font-size: 12.5px; line-height: 1.6; color: var(--ink3); }
-  .plan-card { background: #FFFDF9; border: 1px solid var(--line2); border-radius: 18px; padding: 12px 13px 11px; }
+  .plan-empty span { display: block; margin: 4px auto 0; max-width: 260px; font-size: 12.5px; line-height: 1.65; color: var(--ink3); }
+  .plan-empty-add { display: inline-flex; align-items: center; gap: 4px; margin-top: 12px; padding: 9px 16px; border-radius: 999px; background: var(--accent); color: #FFF9F4; font-size: 13px; font-weight: 600; }
+  .plan-empty-add:active { background: var(--accent-deep); }
+  .plan-card { background: #FFFDF9; border: 1px solid var(--line2); border-radius: 18px; padding: 12px 13px 11px; box-shadow: 0 3px 12px rgba(80, 55, 30, 0.04); }
   .plan-top { display: flex; align-items: center; gap: 10px; }
   .plan-ic { flex: none; width: 40px; height: 40px; border-radius: 13px; display: flex; align-items: center; justify-content: center; color: #FFFDF8; }
   .plan-ic svg { width: 22px; height: 22px; display: block; }
@@ -1591,9 +1591,7 @@
   .plan-check.done:active { background: #CDE2DD; }
   .plan-mini { flex: none; height: 42px; padding: 0 11px; border-radius: 13px; background: #FBF4EA; border: 1px solid var(--line2); color: var(--ink2); font-size: 12.5px; font-weight: 500; }
   .plan-mini:active { background: var(--line2); }
-  .plan-add { display: block; width: 100%; margin-top: 12px; padding: 12px 0; border-radius: 14px; border: 1px dashed #D8C7B5; background: #FFFDF9; color: var(--accent-deep); font-size: 14px; font-weight: 600; }
-  .plan-add:active { background: var(--accent-soft); }
-  .plan-tip { margin: 10px 2px 0; font-size: 11.5px; line-height: 1.6; color: var(--ink3); text-align: center; }
+  .plan-tip { margin: 12px 2px 2px; font-size: 11.5px; line-height: 1.65; color: var(--ink3); text-align: center; }
   /* 新建 / 编辑计划 */
   .plan-field { margin-top: 13px; }
   .plan-label { display: block; margin: 0 2px 6px; font-size: 12.5px; color: var(--ink2); }
@@ -1626,11 +1624,11 @@
   .plan-mk-btn:disabled { opacity: 0.4; }
   .plan-mk-btn.ghost { background: #FBF4EA; border: 1px solid var(--line2); color: var(--ink2); font-weight: 500; }
   .plan-mk-empty { padding: 18px 0 8px; text-align: center; font-size: 12.5px; color: var(--ink3); }
-  /* 日历页：今日计划速览 */
-  .plan-strip { display: flex; align-items: center; gap: 7px; padding: 8px 2px 2px; overflow-x: auto; -webkit-overflow-scrolling: touch; scrollbar-width: none; }
+  /* 日历页：今日计划速览（长期计划内联区里的一行） */
+  .plan-strip { display: flex; align-items: center; gap: 7px; margin-top: 10px; padding: 1px 1px 2px; overflow-x: auto; -webkit-overflow-scrolling: touch; scrollbar-width: none; }
   .plan-strip::-webkit-scrollbar { display: none; }
   .plan-strip-label { flex: none; font-size: 11.5px; color: var(--ink3); padding-right: 1px; }
-  .plan-strip-chip { flex: none; display: inline-flex; align-items: center; gap: 6px; padding: 3px 4px 3px 10px; border-radius: 999px; background: #FFFDF9; border: 1px solid var(--line); color: var(--ink); font-size: 12.5px; }
+  .plan-strip-chip { flex: none; display: inline-flex; align-items: center; gap: 6px; padding: 3px 4px 3px 10px; border-radius: 999px; background: #FFFDF9; border: 1px solid var(--line); color: var(--ink); font-size: 12.5px; box-shadow: 0 1px 4px rgba(80, 55, 30, 0.05); }
   .plan-strip-chip:active { background: var(--line2); }
   .plan-strip-dot { flex: none; width: 8px; height: 8px; border-radius: 50%; display: block; }
   .plan-strip-name { max-width: 118px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -1649,11 +1647,6 @@
   .plan-cheer-dog svg { width: 100%; height: 100%; display: block; }
   .plan-cheer-text { font-size: 13px; font-weight: 600; color: var(--ink); }
   .dot-p { background: #D99A2B; }
-  @media (min-width: 1000px) and (min-height: 620px) {
-    #view-cal > .plan-strip { grid-column: 2; grid-row: 2; align-self: start; padding: 2px 2px 8px; }
-    #view-cal > .day-head { grid-row: 3; }
-    #view-cal > .notes { grid-row: 4 / span 2; }
-  }
   /* 周计划（每周循环） */
   .wp-list { display: flex; flex-direction: column; gap: 6px; margin-top: 9px; }
   .wp-item { display: flex; align-items: center; gap: 8px; width: 100%; text-align: left; padding: 8px 9px; border-radius: 12px; background: #FFFFFF; border: 1px solid var(--line2); color: var(--ink); font-size: 13.5px; transition: background 0.15s, opacity 0.15s; }
@@ -1697,10 +1690,6 @@
       <div class="brand-row">
         <div class="brand"><span class="brand-dot"></span>日迹</div>
         <div class="brand-actions">
-          <button class="pill-btn plan-open" id="planOpen" type="button" aria-label="长期计划与打卡">
-            <svg class="ic" viewBox="0 0 24 24"><path d="M12 3.8l2.5 5 5.5.8-4 3.9.9 5.5L12 16.4 7.1 19l.9-5.5-4-3.9 5.5-.8z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/></svg>
-            <span>长期计划</span>
-          </button>
           <button class="pill-btn" id="calToday" type="button">回到今天</button>
         </div>
       </div>
@@ -1716,7 +1705,27 @@
       <div class="weekdays"><span>一</span><span>二</span><span>三</span><span>四</span><span>五</span><span>六</span><span>日</span></div>
       <div class="grid" id="calGrid"></div>
       <div class="legend"><span><i class="dot dot-d"></i>有日记/心情</span><span><i class="dot dot-p"></i>有打卡</span></div>
-      <div class="plan-strip hidden" id="planStrip" aria-label="今日长期计划"></div>
+
+      <!-- 长期计划：直接放在日历下面 -->
+      <section class="plan-home" id="planHome" aria-label="长期计划">
+        <div class="plan-home-head">
+          <div class="plan-home-title">
+            <h2>长期计划</h2>
+            <div class="plan-home-sub">
+              <span class="plan-cards" id="planMakeupBadge">补签卡 ×0</span>
+              <span class="plan-makeup-next" id="planMakeupNext"></span>
+            </div>
+          </div>
+          <button class="pill-btn plan-add-mini" id="planAdd" type="button" aria-label="新建长期计划">
+            <svg class="ic" viewBox="0 0 24 24"><path d="M12 5.5v13M5.5 12h13" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/></svg>
+            <span>新建计划</span>
+          </button>
+        </div>
+        <div class="plan-sum" id="planSum"></div>
+        <div class="plan-strip hidden" id="planStrip" aria-label="今日长期计划"></div>
+        <div class="plan-list" id="planList"></div>
+        <p class="plan-tip">连续打卡满 7 天送 1 张补签卡（最多攒 3 张），漏打的日子可以补上。记录只存本机。</p>
+      </section>
 
     </section>
 
@@ -1821,9 +1830,9 @@
           </div>
         </div>
         <div class="stats">
-          <div class="stat clickable" id="statDiaryBox" title="看看哪些天写过日记"><b id="stDiary">0</b><span>篇日记</span></div>
-          <div class="stat"><b id="stDays">0</b><span>天有记录</span></div>
-          <div class="stat" title="长期计划累计打卡的天数"><b id="stCheckin">0</b><span>天已打卡</span></div>
+          <div class="stat clickable" id="statDiaryBox" data-stat="diary" role="button" tabindex="0" title="点开看哪些天写过日记"><b id="stDiary">0</b><span>篇日记</span></div>
+          <div class="stat clickable" id="statDaysBox" data-stat="days" role="button" tabindex="0" title="点开看哪些天有记录"><b id="stDays">0</b><span>天有记录</span></div>
+          <div class="stat clickable" id="statCheckinBox" data-stat="checkin" role="button" tabindex="0" title="点开看哪些天打过卡"><b id="stCheckin">0</b><span>天已打卡</span></div>
         </div>
         <div class="mine-grid-card">
           <div class="mine-grid">
@@ -1993,7 +2002,7 @@
                 </div></div>
               </div>
             </div>
-<p class="ver">日迹 · v0.1.58</p>
+<p class="ver">日迹 · v0.1.59</p>
           </div>
         </div>
       </div>
@@ -2065,23 +2074,6 @@
     </div>
   </section>
 
-  <!-- 长期计划 -->
-  <section class="sheet-layer plan-layer" id="planLayer" aria-hidden="true">
-    <div class="sheet-panel plan-panel" role="dialog" aria-modal="true" aria-labelledby="planTitle">
-      <div class="sheet-head">
-        <span class="sheet-side left plan-cards" id="planMakeupBadge">补签卡 ×1</span>
-        <h2 class="sheet-title" id="planTitle">长期计划</h2>
-        <button class="sheet-close" id="planClose" type="button" aria-label="关闭长期计划">
-          <svg viewBox="0 0 24 24"><path d="M6.5 6.5l11 11M17.5 6.5l-11 11" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
-        </button>
-      </div>
-      <div class="plan-sum" id="planSum"></div>
-      <div class="plan-list" id="planList"></div>
-      <button class="plan-add" id="planAdd" type="button">＋ 新建长期计划</button>
-      <p class="plan-tip">每天 / 每周几次 / 指定星期 / 周计划都行；每周送 1 张补签卡（最多攒 3 张），漏打的日子可以补上。打卡记录只存本机。</p>
-    </div>
-  </section>
-
   <!-- 新建 / 编辑长期计划 -->
   <section class="sheet-layer plan-layer" id="planEditLayer" aria-hidden="true">
     <div class="sheet-panel plan-panel" role="dialog" aria-modal="true" aria-labelledby="planEditTitle">
@@ -2145,11 +2137,7 @@
           <svg viewBox="0 0 24 24"><path d="M6.5 6.5l11 11M17.5 6.5l-11 11" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
         </button>
       </div>
-      <div class="dstat-summary">
-        <div class="dstat-box"><b id="dstatDays">0</b><span>天有日记</span></div>
-        <div class="dstat-box"><b id="dstatWords">0</b><span>总字数</span></div>
-        <div class="dstat-box"><b id="dstatStreak">0</b><span>连续天数</span></div>
-      </div>
+      <div class="dstat-summary" id="dstatSummary"></div>
       <div class="dstat-month">
         <button class="icon-btn" id="dstatPrev" type="button" aria-label="上个月">
           <svg class="ic" viewBox="0 0 24 24"><path d="m14.5 6-6 6 6 6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
@@ -2161,8 +2149,8 @@
       </div>
       <div class="dstat-grid" id="dstatWd"><span class="dstat-wd">一</span><span class="dstat-wd">二</span><span class="dstat-wd">三</span><span class="dstat-wd">四</span><span class="dstat-wd">五</span><span class="dstat-wd">六</span><span class="dstat-wd">日</span></div>
       <div class="dstat-grid" id="dstatGrid"></div>
-      <p class="dstat-tip">绿点标记写过日记（含心情/天气）的日子，点一下跳到那天</p>
-      <div class="dstat-search">
+      <p class="dstat-tip" id="dstatTip">青点标记写过日记（含心情/天气）的日子，点一下跳到那天</p>
+      <div class="dstat-search" id="dstatSearch">
         <div class="search-bar">
           <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.2" fill="none" stroke="currentColor" stroke-width="1.9"/><path d="m15.8 15.8 4.2 4.2" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/></svg>
           <input id="dstatSearchInput" type="text" inputmode="search" enterkeyhint="search" placeholder="搜索日记：正文、心情、天气、录音名" autocomplete="off" spellcheck="false">
@@ -4283,10 +4271,31 @@
     });
   })();
 
-  /* ================= 日记日历：哪些天写过日记 + 总字数 ================= */
+  /* ================= 统计小日历：篇日记 / 天有记录 / 天已打卡 ================= */
   var dstatMonth = { y: 0, m: 0 };
+  var dstatMode = 'diary';
+  var DSTAT_MODES = {
+    diary: { title: '日记日历', tip: '青点标记写过日记（含心情/天气）的日子，点一下跳到那天' },
+    days: { title: '记录日历', tip: '青点标记有记录的日子（正文、心情、天气、图片、音频都算），点一下跳到那天' },
+    checkin: { title: '打卡日历', tip: '金点标记长期计划打过卡（含补签）的日子，点一下跳到那天' }
+  };
   // 某天是否有「日记内容」（正文文字 / 心情 / 天气，不含纯图片录音）
   function dstatHasDiary(key) { return diaryHasTextMeta(diary[key]); }
+  // 某天是否有「记录」（正文 / 心情 / 天气 / 图片 / 音频）
+  function dstatHasRecord(key) { return !!(diary[key] && diaryHasContent(diary[key])); }
+  // 某天是否有长期计划打卡（任意一个计划，含补签）
+  function dstatHasCheckin(key) {
+    if (typeof planLog !== 'object' || !planLog) return false;
+    for (var id in planLog) {
+      if (Object.prototype.hasOwnProperty.call(planLog, id) && planLog[id] && planLog[id][key]) return true;
+    }
+    return false;
+  }
+  function dstatDayHas(key) {
+    if (dstatMode === 'checkin') return dstatHasCheckin(key);
+    if (dstatMode === 'days') return dstatHasRecord(key);
+    return dstatHasDiary(key);
+  }
   function dstatAllKeys() {
     return Object.keys(diary).filter(function (k) { return dstatHasDiary(k); });
   }
@@ -4294,25 +4303,42 @@
     if (!rec || !rec.text) return 0;
     return rec.text.replace(/\s/g, '').length;
   }
+  // 按天连续：当前连续（今天没记就从昨天数起）+ 历史最长
+  function dstatDayStreak(hasFn) {
+    var map = {};
+    Object.keys(diary).forEach(function (k) { if (diary[k] && hasFn(k)) map[k] = 1; });
+    var days = Object.keys(map).sort();
+    var cur = 0;
+    if (days.length) {
+      var d = new Date();
+      d.setHours(0, 0, 0, 0);
+      if (!map[keyOf(d)]) d.setDate(d.getDate() - 1);
+      while (map[keyOf(d)]) { cur++; d.setDate(d.getDate() - 1); }
+    }
+    var best = 0, run = 0, prev = '';
+    days.forEach(function (k) {
+      run = (prev && addDays(prev, 1) === k) ? run + 1 : 1;
+      if (run > best) best = run;
+      prev = k;
+    });
+    return { cur: cur, best: best };
+  }
+  // 三格摘要：[数值, 标签] × 3
   function dstatCompute() {
+    if (dstatMode === 'checkin') {
+      var gs = planGlobalStats();
+      return [[gs.days, '天已打卡'], [gs.cur, '当前连续'], [gs.best, '最长连续']];
+    }
+    if (dstatMode === 'days') {
+      var recDays = Object.keys(diary).filter(function (k) { return diary[k] && diaryHasContent(diary[k]); }).length;
+      var st = dstatDayStreak(dstatHasRecord);
+      return [[recDays, '天有记录'], [st.cur, '连续天数'], [st.best, '最长连续']];
+    }
     var keys = dstatAllKeys();
     var words = 0;
     for (var i = 0; i < keys.length; i++) words += dstatWordCount(diary[keys[i]]);
-    // 连续天数：从「今天或最近一个有日记的日子」往前数连续有日记的天数
-    var streak = 0;
-    var map = {};
-    for (var k2 = 0; k2 < keys.length; k2++) map[keys[k2]] = 1;
-    if (keys.length) {
-      var d = new Date();
-      d.setHours(0, 0, 0, 0);
-      // 从今天开始找，今天没写就退到昨天，最多退回 0 天
-      if (!map[keyOf(d)]) d.setDate(d.getDate() - 1);
-      while (map[keyOf(d)]) {
-        streak++;
-        d.setDate(d.getDate() - 1);
-      }
-    }
-    return { days: keys.length, words: words, streak: streak };
+    var st2 = dstatDayStreak(dstatHasDiary);
+    return [[keys.length, '天有日记'], [words, '总字数'], [st2.cur, '连续天数']];
   }
   function renderDiaryStatsCalendar() {
     var title = document.getElementById('dstatMonthTitle');
@@ -4322,6 +4348,7 @@
     var first = new Date(dstatMonth.y, dstatMonth.m, 1);
     var offset = (first.getDay() + 6) % 7;
     var start = new Date(dstatMonth.y, dstatMonth.m, 1 - offset);
+    var markCls = 'mark' + (dstatMode === 'checkin' ? ' gold' : '');
     var html = '';
     for (var i = 0; i < 42; i++) {
       var d = new Date(start.getFullYear(), start.getMonth(), start.getDate() + i);
@@ -4330,23 +4357,33 @@
       if (d.getMonth() !== dstatMonth.m) cls += ' out';
       if (k === todayKey) cls += ' today';
       if (k === sel) cls += ' sel';
-      var has = dstatHasDiary(k);
+      var has = dstatDayHas(k);
       html += '<button class="' + cls + '" type="button" data-skey="' + k + '"' + (has ? '' : ' disabled') + '>' +
         '<span class="num">' + d.getDate() + '</span>' +
-        (has ? '<span class="mark"></span>' : '') +
+        (has ? '<span class="' + markCls + '"></span>' : '') +
       '</button>';
     }
     grid.innerHTML = html;
   }
-  function openDiaryStats() {
+  function openDiaryStats(mode) {
+    dstatMode = (mode === 'days' || mode === 'checkin') ? mode : 'diary';
+    var conf = DSTAT_MODES[dstatMode];
     flushDiary();
-    // 打开时停到当前选中日期所在的月份，也把总数算好
+    // 打开时停到当前选中日期所在的月份，也把三格摘要算好
     dstatMonth.y = parseKey(sel).getFullYear();
     dstatMonth.m = parseKey(sel).getMonth();
-    var c = dstatCompute();
-    document.getElementById('dstatDays').textContent = c.days;
-    document.getElementById('dstatWords').textContent = c.words;
-    document.getElementById('dstatStreak').textContent = c.streak;
+    var titleEl = document.getElementById('diaryStatsTitle');
+    if (titleEl) titleEl.textContent = conf.title;
+    var tipEl = document.getElementById('dstatTip');
+    if (tipEl) tipEl.textContent = conf.tip;
+    var sumEl = document.getElementById('dstatSummary');
+    if (sumEl) {
+      sumEl.innerHTML = dstatCompute().map(function (b) {
+        return '<div class="dstat-box"><b>' + b[0] + '</b><span>' + b[1] + '</span></div>';
+      }).join('');
+    }
+    var searchEl = document.getElementById('dstatSearch');
+    if (searchEl) searchEl.classList.toggle('hidden', dstatMode === 'checkin');
     renderDiaryStatsCalendar();
     var layer = document.getElementById('diaryStatsLayer');
     if (!layer) return;
@@ -4362,9 +4399,18 @@
     layer.setAttribute('aria-hidden', 'true');
   }
   (function bindDiaryStats() {
-    // 入口改到「我的」页的「篇日记」统计项上（日记页不再放日历按钮，避免顶部拥挤）
-    var statBtn = document.getElementById('statDiaryBox');
-    if (statBtn) statBtn.addEventListener('click', openDiaryStats);
+    // 入口在「我的」页三格统计上：篇日记 / 天有记录 / 天已打卡
+    function bindStat(id, mode) {
+      var box = document.getElementById(id);
+      if (!box) return;
+      box.addEventListener('click', function () { openDiaryStats(mode); });
+      box.addEventListener('keydown', function (e) {
+        if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openDiaryStats(mode); }
+      });
+    }
+    bindStat('statDiaryBox', 'diary');
+    bindStat('statDaysBox', 'days');
+    bindStat('statCheckinBox', 'checkin');
     var layer = document.getElementById('diaryStatsLayer');
     if (layer) layer.addEventListener('click', function (e) { if (e.target === layer) closeDiaryStats(); });
     var closeBtn = document.getElementById('diaryStatsClose');
@@ -4685,8 +4731,6 @@
       if (peL && peL.classList.contains('open')) { closePlanEditor(); return true; }
       var pmL = document.getElementById('planMakeupLayer');
       if (pmL && pmL.classList.contains('open')) { closePlanMakeup(); return true; }
-      var plL = document.getElementById('planLayer');
-      if (plL && plL.classList.contains('open')) { closePlanLayer(); return true; }
       if (isRecording()) { cancelRec(); return true; }
       if (tab === 'data' && isMineDetailOpen()) { mineGoHome(); return true; }
     } catch (e) {}
@@ -5710,9 +5754,9 @@
         plans = [];
         planLog = {};
         weekLog = {};
-        planMakeup = { left: 1, lastWeek: planWeekKey(todayKey) };
+        planMakeup = { v: 2, left: 0, lastAwardDay: '' };
         try { localStorage.removeItem(LS_PLANS); localStorage.removeItem(LS_PLANLOG); localStorage.removeItem(LS_WEEKLOG); localStorage.removeItem(LS_PLANMAKEUP); } catch (e) {}
-        closePlanLayer(); closePlanEditor(); closePlanMakeup();
+        closePlanEditor(); closePlanMakeup();
         wallState = { on: true, interval: 10, active: [] };
         saveWallSettings();
         wallShownId = null;
@@ -5723,6 +5767,7 @@
         closeWeatherSheet();
         closeWallSheet();
         renderCalendar();
+        renderPlanHome();
         openDiaryFor(sel);
         renderProfile();
         renderData();
@@ -7221,7 +7266,8 @@
   var LS_PLANLOG = 'riji.planlog.v1';
   var LS_WEEKLOG = 'riji.weeklog.v1';
   var LS_PLANMAKEUP = 'riji.planmakeup.v1';
-  var PLAN_WEEK_MAX = 3;          // 补签卡最多攒几张（每周送 1 张）
+  var PLAN_MAKEUP_MAX = 3;        // 补签卡最多攒几张
+  var PLAN_MAKEUP_DAYS = 7;       // 连续打卡满 7 天送 1 张
   var PLAN_MILESTONES = [1, 7, 21, 30, 60, 100, 200, 365];
   var PLAN_PRAISE = ['又搞定一天', '今天也没落下', '慢慢来，比较快', '又近了一点', '稳稳的', '算你厉害'];
   var PLAN_COLORS = ['#C0533A', '#D99A2B', '#3C7A72', '#5B85B8', '#8A6BB0', '#C96A85', '#6A9A5B', '#9A7B5B'];
@@ -7269,8 +7315,9 @@
   var planMakeup = (function () {
     var o = readStore(LS_PLANMAKEUP);
     return {
-      left: (typeof o.left === 'number' && o.left >= 0) ? Math.min(PLAN_WEEK_MAX, Math.floor(o.left)) : 1,
-      lastWeek: typeof o.lastWeek === 'string' ? o.lastWeek : ''
+      v: o.v === 2 ? 2 : 1,
+      left: (typeof o.left === 'number' && o.left >= 0) ? Math.min(PLAN_MAKEUP_MAX, Math.floor(o.left)) : 0,
+      lastAwardDay: typeof o.lastAwardDay === 'string' ? o.lastAwardDay : ''
     };
   })();
   var planEditId = '';
@@ -7360,17 +7407,32 @@
     return 7;
   }
 
-  /* ---- 补签卡：每周一送 1 张，最多攒 3 张 ---- */
-  function planRefreshMakeup() {
-    var wk = planWeekKey(todayKey);
-    if (!planMakeup.lastWeek) { planMakeup = { left: 1, lastWeek: wk }; saveMakeup(); return; }
-    if (planMakeup.lastWeek !== wk) {
-      var diff = Math.round((parseKey(wk).getTime() - parseKey(planMakeup.lastWeek).getTime()) / (7 * 86400000));
-      if (!(diff > 0)) diff = 1;
-      planMakeup.left = Math.min(PLAN_WEEK_MAX, (planMakeup.left || 0) + diff);
-      planMakeup.lastWeek = wk;
+  /* ---- 补签卡：连续打卡满 7 天送 1 张，最多攒 3 张 ---- */
+  function planMakeupRemain() {
+    var cur = planGlobalStats().cur;
+    var rem = PLAN_MAKEUP_DAYS - (cur % PLAN_MAKEUP_DAYS);
+    if (cur > 0 && cur % PLAN_MAKEUP_DAYS === 0 && planMakeup.lastAwardDay === todayKey) rem = PLAN_MAKEUP_DAYS;
+    return rem;
+  }
+  // 打完卡（或打开应用）时结算一次：连续天数正好到 7 / 14 / 21… 就送 1 张，同一天不重复送
+  function planRefreshMakeup(silent) {
+    var cur = planGlobalStats().cur;
+    if (planMakeup.v !== 2) {
+      // 旧版按周送卡的账：把当前连续天数当作已结算，不补发
+      planMakeup.v = 2;
+      planMakeup.lastAwardDay = '';
       saveMakeup();
+      return 0;
     }
+    if (cur > 0 && cur % PLAN_MAKEUP_DAYS === 0 && planMakeup.lastAwardDay !== todayKey) {
+      planMakeup.lastAwardDay = todayKey;
+      var got = 0;
+      if ((planMakeup.left || 0) < PLAN_MAKEUP_MAX) { planMakeup.left = (planMakeup.left || 0) + 1; got = 1; }
+      saveMakeup();
+      if (got && !silent) toast('连续打卡 ' + cur + ' 天，补签卡 +1');
+      return got;
+    }
+    return 0;
   }
 
   function planKindOn(p, key) { var l = planLog[p.id]; return l ? (l[key] || '') : ''; }
@@ -7555,11 +7617,17 @@
     '</div>';
   }
 
-  function renderPlanSheet() {
+  function renderPlanHome() {
     var listEl = document.getElementById('planList');
     var sumEl = document.getElementById('planSum');
     var badge = document.getElementById('planMakeupBadge');
+    var nextEl = document.getElementById('planMakeupNext');
     if (badge) badge.textContent = '补签卡 ×' + (planMakeup.left || 0);
+    if (nextEl) {
+      nextEl.textContent = (planMakeup.left || 0) >= PLAN_MAKEUP_MAX
+        ? '已攒满 ' + PLAN_MAKEUP_MAX + ' 张'
+        : ('再连续 ' + planMakeupRemain() + ' 天送 1 张');
+    }
     if (sumEl) {
       var gs = planGlobalStats();
       sumEl.innerHTML = '<div class="plan-sum-box"><b>' + gs.days + '</b><span>累计打卡天数</span></div>' +
@@ -7569,7 +7637,8 @@
     if (!listEl) return;
     if (!plans.length) {
       listEl.innerHTML = '<div class="plan-empty"><div class="plan-empty-dog">' + moodFaceSVG(getMood('happy')) + '</div>' +
-        '<b>还没有长期计划</b><span>定一个想坚持的小目标：每天喝八杯水、每周跑三次，或者排一张每周循环的周计划</span></div>';
+        '<b>还没有长期计划</b><span>定一个想坚持的小目标：每天喝八杯水、每周跑三次，或者排一张每周循环的周计划</span>' +
+        '<button class="plan-empty-add" type="button" data-plan-new>＋ 新建第一个计划</button></div>';
       return;
     }
     listEl.innerHTML = plans.map(planCardHTML).join('');
@@ -7627,8 +7696,7 @@
 
   function refreshPlansUI() {
     renderCalendar();
-    var pl = document.getElementById('planLayer');
-    if (pl && pl.classList.contains('open')) renderPlanSheet();
+    renderPlanHome();
     if (tab === 'data') renderData();
   }
 
@@ -7642,7 +7710,7 @@
       delete planLog[id][key];
       if (!Object.keys(planLog[id]).length) delete planLog[id];
       if (had === 'makeup') {
-        planMakeup.left = Math.min(PLAN_WEEK_MAX, (planMakeup.left || 0) + 1);
+        planMakeup.left = Math.min(PLAN_MAKEUP_MAX, (planMakeup.left || 0) + 1);
         saveMakeup();
       }
       savePlanLog();
@@ -7652,6 +7720,7 @@
     }
     planLog[id][key] = 'done';
     savePlanLog();
+    planRefreshMakeup();
     var total = planTotal(p), goal = p.goal || 30;
     var ms = PLAN_MILESTONES.indexOf(total) >= 0;
     var text;
@@ -7680,7 +7749,7 @@
       if (!Object.keys(weekLog[id][itemId]).length) delete weekLog[id][itemId];
       if (!Object.keys(weekLog[id]).length) delete weekLog[id];
       if (had === 'makeup') {
-        planMakeup.left = Math.min(PLAN_WEEK_MAX, (planMakeup.left || 0) + 1);
+        planMakeup.left = Math.min(PLAN_MAKEUP_MAX, (planMakeup.left || 0) + 1);
         saveMakeup();
       }
       saveWeekLog();
@@ -7696,6 +7765,7 @@
     if (!planLog[id]) planLog[id] = {};
     if (!planLog[id][todayKey]) planLog[id][todayKey] = 'done'; // 当天算有打卡（日历金点 / 已打卡天数）
     saveWeekLog(); savePlanLog();
+    planRefreshMakeup();
     var doneAfter = wpWeekDoneCount(p, wk), totalItems = wpItems(p).length;
     var totalAll = planTotal(p);
     var ms = PLAN_MILESTONES.indexOf(totalAll) >= 0;
@@ -7707,24 +7777,6 @@
     planVibrate();
     refreshPlansUI();
     return true;
-  }
-
-  /* ---- 打开 / 关闭 ---- */
-  function openPlanLayer() {
-    planRefreshMakeup();
-    renderPlanSheet();
-    var layer = document.getElementById('planLayer');
-    if (!layer) return;
-    layer.classList.remove('open');
-    void layer.offsetWidth;
-    layer.setAttribute('aria-hidden', 'false');
-    layer.classList.add('open');
-  }
-  function closePlanLayer() {
-    var layer = document.getElementById('planLayer');
-    if (!layer || !layer.classList.contains('open')) return;
-    layer.classList.remove('open');
-    layer.setAttribute('aria-hidden', 'true');
   }
 
   /* ---- 新建 / 编辑计划 ---- */
@@ -7974,8 +8026,9 @@
   function openPlanMakeup(id) {
     if (!planById(id)) return;
     planMakeupId = id;
-    planRefreshMakeup();
+    planRefreshMakeup(true);
     renderPlanMakeup();
+    renderPlanHome();
     var layer = document.getElementById('planMakeupLayer');
     if (layer) {
       layer.classList.remove('open');
@@ -8024,7 +8077,7 @@
     if (!p) { body.innerHTML = '<div class="plan-mk-empty">计划已经不在了</div>'; return; }
     if (p.freq === 'weekplan') {
       var wpRows = wpMakeupRows(p);
-      body.innerHTML = '<div class="plan-mk-cards">补签卡 <b>×' + (planMakeup.left || 0) + '</b><small>每周送 1 张，最多攒 ' + PLAN_WEEK_MAX + ' 张；补上的这一项算本周完成，也接得上连续达标周数</small></div>' +
+      body.innerHTML = '<div class="plan-mk-cards">补签卡 <b>×' + (planMakeup.left || 0) + '</b><small>连续打卡满 ' + PLAN_MAKEUP_DAYS + ' 天送 1 张，最多攒 ' + PLAN_MAKEUP_MAX + ' 张；补上的这一项算本周完成，也接得上连续达标周数</small></div>' +
         (wpRows || '<div class="plan-mk-empty">没有要补签的周计划项</div>') +
         '<p class="plan-tip">这里补的是上周没完成的项、以及本周已经错过的星期项；补完可以随时撤销、退回补签卡。</p>';
       return;
@@ -8042,14 +8095,14 @@
           '<button class="plan-mk-btn" type="button" data-mk-do="' + k + '"' + (can ? '' : ' disabled') + '>' + (can ? '用 1 张补签' : '补签卡不够') + '</button></div>';
       }
     }
-    body.innerHTML = '<div class="plan-mk-cards">补签卡 <b>×' + (planMakeup.left || 0) + '</b><small>每周送 1 张，最多攒 ' + PLAN_WEEK_MAX + ' 张；补上的日子算打卡，也接得上连续天数</small></div>' +
+    body.innerHTML = '<div class="plan-mk-cards">补签卡 <b>×' + (planMakeup.left || 0) + '</b><small>连续打卡满 ' + PLAN_MAKEUP_DAYS + ' 天送 1 张，最多攒 ' + PLAN_MAKEUP_MAX + ' 张；补上的日子算打卡，也接得上连续天数</small></div>' +
       (rows || '<div class="plan-mk-empty">最近 7 天没有这个计划要打卡的日子</div>') +
       '<p class="plan-tip">这里补的是最近 7 天漏掉的日子；补签会算进累计次数和连续天数。</p>';
   }
   function planMakeupDo(key) {
     var p = planById(planMakeupId); if (!p) return;
     planRefreshMakeup();
-    if ((planMakeup.left || 0) <= 0) { toast('补签卡用完了，下周会再送一张'); renderPlanMakeup(); return; }
+    if ((planMakeup.left || 0) <= 0) { toast('补签卡用完了，连续打卡满 7 天会再送一张'); renderPlanMakeup(); return; }
     if (key >= todayKey) return;
     if (!planLog[p.id]) planLog[p.id] = {};
     if (planLog[p.id][key]) return;
@@ -8063,7 +8116,7 @@
     if (!planLog[planMakeupId] || planLog[planMakeupId][key] !== 'makeup') return;
     delete planLog[planMakeupId][key];
     if (!Object.keys(planLog[planMakeupId]).length) delete planLog[planMakeupId];
-    planMakeup.left = Math.min(PLAN_WEEK_MAX, (planMakeup.left || 0) + 1);
+    planMakeup.left = Math.min(PLAN_MAKEUP_MAX, (planMakeup.left || 0) + 1);
     savePlanLog(); saveMakeup();
     renderPlanMakeup(); refreshPlansUI();
     toast('已撤销补签，补签卡退回');
@@ -8073,7 +8126,7 @@
     var parts = String(spec || '').split('|'), itemId = parts[0], wk = parts[1];
     var it = wpItemById(p, itemId); if (!it || !wk) return;
     planRefreshMakeup();
-    if ((planMakeup.left || 0) <= 0) { toast('补签卡用完了，下周会再送一张'); renderPlanMakeup(); return; }
+    if ((planMakeup.left || 0) <= 0) { toast('补签卡用完了，连续打卡满 7 天会再送一张'); renderPlanMakeup(); return; }
     if (wk > planWeekKey(todayKey)) return;
     if (!weekLog[p.id]) weekLog[p.id] = {};
     if (!weekLog[p.id][itemId]) weekLog[p.id][itemId] = {};
@@ -8090,25 +8143,20 @@
     delete weekLog[planMakeupId][itemId][wk];
     if (!Object.keys(weekLog[planMakeupId][itemId]).length) delete weekLog[planMakeupId][itemId];
     if (!Object.keys(weekLog[planMakeupId]).length) delete weekLog[planMakeupId];
-    planMakeup.left = Math.min(PLAN_WEEK_MAX, (planMakeup.left || 0) + 1);
+    planMakeup.left = Math.min(PLAN_MAKEUP_MAX, (planMakeup.left || 0) + 1);
     saveWeekLog(); saveMakeup();
     renderPlanMakeup(); refreshPlansUI();
     toast('已撤销补签，补签卡退回');
   }
 
   (function bindPlanUI() {
-    var openBtn = document.getElementById('planOpen');
-    if (openBtn) openBtn.addEventListener('click', openPlanLayer);
-    var layer = document.getElementById('planLayer');
-    if (layer) layer.addEventListener('click', function (e) { if (e.target === layer) closePlanLayer(); });
-    var closeBtn = document.getElementById('planClose');
-    if (closeBtn) closeBtn.addEventListener('click', closePlanLayer);
     var addBtn = document.getElementById('planAdd');
     if (addBtn) addBtn.addEventListener('click', function () { openPlanEditor(''); });
     var list = document.getElementById('planList');
     if (list) list.addEventListener('click', function (e) {
       var t = e.target.closest ? e.target.closest('button') : null;
       if (!t) return;
+      if (t.hasAttribute('data-plan-new')) { openPlanEditor(''); return; }
       if (t.hasAttribute('data-wp-check')) {
         var card = t.closest ? t.closest('.plan-card') : null;
         if (card) toggleWeekItem(card.getAttribute('data-plan-id'), t.getAttribute('data-wp-check'));
@@ -8147,8 +8195,9 @@
       else if (t.hasAttribute('data-mk-wku')) planMakeupUndoWP(t.getAttribute('data-mk-wku'));
     });
   })();
-  planRefreshMakeup();
+  planRefreshMakeup(true);
   renderPlanStrip();
+  renderPlanHome();
 
 
   /* ================= 启动 ================= */
@@ -8215,8 +8264,6 @@
     if (peL2 && peL2.classList.contains('open')) { e.preventDefault(); closePlanEditor(); return; }
     var pmL2 = document.getElementById('planMakeupLayer');
     if (pmL2 && pmL2.classList.contains('open')) { e.preventDefault(); closePlanMakeup(); return; }
-    var plL2 = document.getElementById('planLayer');
-    if (plL2 && plL2.classList.contains('open')) { e.preventDefault(); closePlanLayer(); return; }
     if (tab === 'data' && isMineDetailOpen()) { e.preventDefault(); mineGoHome(); return; }
   });
   if (!storageOK) document.getElementById('storageWarn').classList.remove('hidden');
@@ -8254,6 +8301,7 @@
         if (wasToday) sel = todayKey;
         if (typeof planRefreshMakeup === 'function') planRefreshMakeup();
         renderCalendar();
+        if (typeof renderPlanHome === 'function') renderPlanHome();
       }
       if (tab === 'diary') {
         // 「每次打开」：从后台回到应用也算打开一次，换一张；按间隔则只重排计时
