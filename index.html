@@ -1938,7 +1938,7 @@
                 </div></div>
               </div>
             </div>
-<p class="ver">日迹 · v0.1.51</p>
+<p class="ver">日迹 · v0.1.52</p>
           </div>
         </div>
       </div>
@@ -4464,7 +4464,9 @@
     var hasWall = card.classList.contains('has-wall') && !!wallShownId && wallShownId !== 'paper';
     // 纸面模式下天气动效同样按整页复制一份（syncWxScenes），末页也要补满整页，否则最后一段动效带会被文字高度截断
     var wxPageFill = card.classList.contains('wx-on');
-    var need = hasWall ? total - 1 : 0;
+    // 照片壁纸只铺第 1 页（.wall-layer），后续页用照片同色系纯色延续（card.backgroundColor）。
+    // 之前每页都补一张大图背景（wall-page），长日记滚到底时 N 张大图同时合成，是严重掉帧和闪白的根因。
+    var need = 0;
     while (box.children.length > need) box.removeChild(box.lastChild);
     while (box.children.length < need) {
       var d = document.createElement('div');
