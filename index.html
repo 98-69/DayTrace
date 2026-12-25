@@ -959,14 +959,12 @@
     opacity: 0; visibility: hidden; transition: opacity 0.9s ease, visibility 0s linear 0.9s;
   }
   .diary-card.wx-on .diary-wx { opacity: var(--wx-k); visibility: visible; transition: opacity 0.9s ease; }
-  /* 照片壁纸 + 天气：isolate 建独立堆叠上下文，把 mix-blend-mode 限制在卡片内部。
-     否则切 tab 时 view 从 display:none 恢复 + opacity 动画，混合层会和 body 白底重新合成，整页闪白 */
-  .diary-card.wall-photo.wx-on { isolation: isolate; transform: translateZ(0); }
-  /* 照片壁纸：按壁纸明暗自适应强度（浅色拉满、深色保持 78%），并按明暗换混合模式，让天气真的透出来 */
-  .diary-card.wall-photo.wx-on .diary-wx { opacity: min(1, calc(var(--wx-k) * var(--wx-photo-gain, 1.22))); mix-blend-mode: var(--wx-blend, normal); }
-  .diary-card.wall-photo.wx-on[data-wall-tone="light"] { --wx-photo-gain: 1.36; --wx-blend: multiply; }
-  .diary-card.wall-photo.wx-on[data-wall-tone="dark"] { --wx-photo-gain: 1; --wx-blend: screen; }
-  .diary-card.wall-photo.wx-on[data-wall-tone="mid"] { --wx-photo-gain: 1.22; --wx-blend: soft-light; }
+  /* 照片壁纸 + 天气：不用 mix-blend-mode（混合层滚动时每帧都要和照片重新混合，是滑动掉帧和切屏闪白的共同主因），
+     改用纯 opacity 半透明叠加，滚动时天气层只随卡片平移、不重新混合 */
+  .diary-card.wall-photo.wx-on .diary-wx { opacity: min(1, calc(var(--wx-k) * var(--wx-photo-gain, 1.22))); }
+  .diary-card.wall-photo.wx-on[data-wall-tone="light"] { --wx-photo-gain: 1.36; }
+  .diary-card.wall-photo.wx-on[data-wall-tone="dark"] { --wx-photo-gain: 1; }
+  .diary-card.wall-photo.wx-on[data-wall-tone="mid"] { --wx-photo-gain: 1.22; }
   .diary-card.wall-photo.wx-on .diary-wx::after {
     content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; z-index: 4;
     box-shadow: inset 0 0 44px 12px var(--wx-edge, rgba(40, 52, 70, 0.25));
@@ -1937,7 +1935,7 @@
                 </div></div>
               </div>
             </div>
-<p class="ver">日迹 · v0.1.49</p>
+<p class="ver">日迹 · v0.1.50</p>
           </div>
         </div>
       </div>
@@ -7618,12 +7616,10 @@
     syncWxControls();
     updateWxSummary();
   }
+  /* 设置面板里的天气示例：固定用雨天演示（和面板文案「先用雨天做示例」一致），不跟当天实际天气走 */
   function getWxPreviewWeatherId() {
-    var rec = diary[sel];
-    var w = rec && getWeather(rec.weather);
-    return w ? w.id : 'rain';
+    return 'rain';
   }
-  /* 设置面板里的天气示例：还没选天气时用雨天演示 */
   function syncWxSample() {
     var sample = document.getElementById('wxSample');
     var layer = document.getElementById('wxSampleLayer');
@@ -7642,6 +7638,9 @@
         layer.innerHTML = wxSceneHTML(wid);
         wxSampleId = wid;
       }
+      // 示例只有一个场景，直接标成 live，否则会被「非视口页暂停」的规则误暂停，导致示例动效不动
+      var sc = layer.firstChild;
+      if (sc) sc.classList.add('wx-live');
     } else if (wxSampleId || layer.firstChild) {
       layer.innerHTML = '';
       wxSampleId = '';
