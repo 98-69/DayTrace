@@ -186,13 +186,23 @@
   .dot-n { background: var(--accent); }
   .dot-d { background: var(--teal); }
   .day.out .num { color: var(--ink3); opacity: 0.5; }
-  .day.out .dots { opacity: 0.45; }
+  /* 日历格高光：日记（青）/ 记录（蓝）/ 打卡（金）；同一天多个就拼色 */
+  .day.hl-d { background: #DCEBE5; }
+  .day.hl-r { background: #DFE6F2; }
+  .day.hl-p { background: #F6E7C6; }
+  .day.hl-d.hl-p { background: linear-gradient(135deg, #DCEBE5 0 50%, #F6E7C6 50% 100%); }
+  .day.hl-r.hl-p { background: linear-gradient(135deg, #DFE6F2 0 50%, #F6E7C6 50% 100%); }
+  .day.out.hl-d, .day.out.hl-r, .day.out.hl-p { opacity: 0.55; }
   .day.today .num { color: var(--accent-deep); font-weight: 600; box-shadow: inset 0 0 0 1.5px var(--accent); }
   .day.sel .num { background: var(--accent); color: #FFF9F4; font-weight: 600; box-shadow: none; }
   .day:active .num { background: var(--line2); }
   .day.sel:active .num { background: var(--accent-deep); }
-  .legend { display: flex; justify-content: flex-end; gap: 14px; padding: 2px 4px 0; font-size: 11.5px; color: var(--ink3); }
+  .legend { display: flex; justify-content: flex-end; gap: 12px; padding: 4px 4px 0; font-size: 11.5px; color: var(--ink3); }
   .legend span { display: inline-flex; align-items: center; gap: 5px; }
+  .hl-sw { display: inline-block; width: 12px; height: 12px; border-radius: 4px; }
+  .hl-sw.hl-d { background: #DCEBE5; }
+  .hl-sw.hl-r { background: #DFE6F2; }
+  .hl-sw.hl-p { background: #F6E7C6; }
 
   /* ---------- day panel ---------- */
   .day-head { display: flex; align-items: flex-end; justify-content: space-between; padding: 16px 2px 10px; border-top: 1px solid var(--line2); margin-top: 8px; }
@@ -796,8 +806,9 @@
     color: var(--ink); transition: background 0.15s, color 0.15s;
   }
   .dstat-day.out .num { color: var(--ink3); opacity: 0.45; }
-  .dstat-day .mark { width: 5px; height: 5px; border-radius: 50%; background: var(--teal); margin-top: 2px; }
-  .dstat-day .mark.gold { background: #D99A2B; }
+  .dstat-day.hl { background: #DCEBE5; }
+  .dstat-day.hl.hl-rec { background: #DFE6F2; }
+  .dstat-day.hl.hl-gold { background: #F6E7C6; }
   .dstat-day.today .num { color: var(--accent-deep); font-weight: 600; box-shadow: inset 0 0 0 1.5px var(--accent); }
   .dstat-day.sel .num { background: var(--accent); color: #FFF9F4; font-weight: 600; box-shadow: none; }
   .dstat-day:active .num { background: var(--line2); }
@@ -1598,16 +1609,35 @@
   .plan-name-input { width: 100%; height: 44px; padding: 0 13px; border-radius: 14px; border: 1px solid var(--line); background: #FFFDF9; outline: none; font-size: 16px; color: var(--ink); }
   .plan-name-input:focus { border-color: var(--accent); }
   .plan-name-input::placeholder { color: var(--ink3); font-size: 14px; }
-  .plan-icon-grid { display: grid; grid-template-columns: repeat(6, 1fr); gap: 7px; }
-  .plan-icon-opt { height: 42px; border-radius: 13px; background: #FFFDF9; border: 1px solid var(--line2); color: var(--ink2); display: flex; align-items: center; justify-content: center; }
+  .plan-icon-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 7px; }
+  .plan-icon-opt { height: 44px; border-radius: 13px; background: #FFFDF9; border: 1px solid var(--line2); color: var(--ink2); display: flex; align-items: center; justify-content: center; overflow: hidden; }
   .plan-icon-opt svg { width: 21px; height: 21px; display: block; }
   .plan-icon-opt.on { color: #FFFDF8; border-color: transparent; }
+  .plan-icon-opt img { width: 100%; height: 100%; object-fit: cover; border-radius: 12px; display: block; }
+  .plan-icon-custom { border-style: dashed; color: var(--ink3); font-size: 20px; line-height: 1; }
+  .plan-icon-custom.on { border-style: solid; color: #FFFDF8; }
+  .plan-custom-box { margin-top: 8px; padding: 9px 10px; border-radius: 13px; background: #FFFDF9; border: 1px solid var(--line2); }
+  .plan-custom-row { display: flex; align-items: center; gap: 7px; }
+  .plan-custom-row + .plan-custom-row { margin-top: 8px; }
+  .plan-custom-label { flex: none; font-size: 12px; color: var(--ink2); }
+  .plan-emoji-input { flex: 1; min-width: 0; height: 34px; padding: 0 9px; border-radius: 9px; border: 1px solid var(--line); background: #FFFDF9; outline: none; font-size: 16px; color: var(--ink); }
+  .plan-emoji-input:focus { border-color: var(--accent); }
+  .plan-custom-pick { flex: none; height: 34px; padding: 0 12px; }
+  .plan-custom-hint { font-size: 11px; color: var(--ink3); }
+  .plan-ic-img { width: 100%; height: 100%; object-fit: cover; border-radius: inherit; display: block; }
+  .plan-ic-emo { display: block; font-size: 21px; line-height: 1; }
   .plan-color-row { display: flex; gap: 9px; flex-wrap: wrap; padding: 2px; }
   .plan-color-opt { width: 30px; height: 30px; border-radius: 50%; border: 2px solid transparent; box-shadow: inset 0 0 0 2px #FFFDF9; }
   .plan-color-opt.on { box-shadow: 0 0 0 2px var(--ink); border-color: #FFFDF9; }
   .plan-seg { display: flex; flex-wrap: wrap; gap: 5px; background: transparent; padding: 0; }
   .plan-seg .seg-btn { background: #FFFDF9; border: 1px solid var(--line2); padding: 6px 12px; font-size: 13px; }
   .plan-seg .seg-btn.active { background: var(--accent-soft); color: var(--accent-deep); border-color: #E8CDBF; box-shadow: none; font-weight: 600; }
+  .plan-goal-custom { display: flex; align-items: center; gap: 6px; margin-top: 8px; padding: 0 2px; font-size: 12.5px; color: var(--ink2); }
+  .plan-goal-input { width: 82px; height: 34px; padding: 0 9px; border-radius: 9px; border: 1px solid var(--line); background: #FFFDF9; outline: none; font-size: 16px; font-weight: 600; color: var(--accent-deep); font-variant-numeric: tabular-nums; }
+  .plan-goal-input:focus { border-color: var(--accent); }
+  .plan-goal-input::placeholder { color: var(--ink3); font-weight: 400; font-size: 13px; }
+  .plan-goal-input::-webkit-outer-spin-button, .plan-goal-input::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+  .plan-goal-input[type="number"] { -moz-appearance: textfield; appearance: textfield; }
   .plan-wd-row { display: flex; gap: 7px; justify-content: space-between; }
   .plan-wd { flex: 1; height: 38px; border-radius: 12px; background: #FFFDF9; border: 1px solid var(--line2); color: var(--ink2); font-size: 13px; }
   .plan-wd.on { background: var(--accent); color: #FFF9F4; border-color: var(--accent); font-weight: 600; }
@@ -1704,7 +1734,7 @@
       </div>
       <div class="weekdays"><span>一</span><span>二</span><span>三</span><span>四</span><span>五</span><span>六</span><span>日</span></div>
       <div class="grid" id="calGrid"></div>
-      <div class="legend"><span><i class="dot dot-d"></i>有日记/心情</span><span><i class="dot dot-p"></i>有打卡</span></div>
+      <div class="legend"><span><i class="hl-sw hl-d"></i>日记</span><span><i class="hl-sw hl-r"></i>记录</span><span><i class="hl-sw hl-p"></i>打卡</span></div>
 
       <!-- 长期计划：直接放在日历下面 -->
       <section class="plan-home" id="planHome" aria-label="长期计划">
@@ -2002,13 +2032,14 @@
                 </div></div>
               </div>
             </div>
-<p class="ver">日迹 · v0.1.59</p>
+<p class="ver">日迹 · v0.1.60</p>
           </div>
         </div>
       </div>
       <input type="file" id="fileInput" class="hidden" multiple accept=".txt,.json,text/plain,application/json">
       <input type="file" id="moodPicInput" class="hidden" accept="image/png,image/jpeg,image/webp,image/gif">
       <input type="file" id="avatarInput" class="hidden" accept="image/png,image/jpeg,image/webp,image/gif">
+      <input type="file" id="planIconInput" class="hidden" accept="image/png,image/jpeg,image/webp,image/gif">
     </section>
   </main>
 
@@ -2149,7 +2180,7 @@
       </div>
       <div class="dstat-grid" id="dstatWd"><span class="dstat-wd">一</span><span class="dstat-wd">二</span><span class="dstat-wd">三</span><span class="dstat-wd">四</span><span class="dstat-wd">五</span><span class="dstat-wd">六</span><span class="dstat-wd">日</span></div>
       <div class="dstat-grid" id="dstatGrid"></div>
-      <p class="dstat-tip" id="dstatTip">青点标记写过日记（含心情/天气）的日子，点一下跳到那天</p>
+      <p class="dstat-tip" id="dstatTip">青底高亮写过日记（含心情/天气）的日子，点一下跳到那天</p>
       <div class="dstat-search" id="dstatSearch">
         <div class="search-bar">
           <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.2" fill="none" stroke="currentColor" stroke-width="1.9"/><path d="m15.8 15.8 4.2 4.2" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/></svg>
@@ -2422,12 +2453,14 @@
       if (k === todayKey) cls += ' today';
       if (k === sel) cls += ' sel';
       var rec = diary[k];
-      var hasD = diaryHasContent(rec);
-      var dots = (hasD ? '<i class="dot dot-d"></i>' : '') + (planDays[k] ? '<i class="dot dot-p"></i>' : '');
+      var hl = '';
+      if (diaryHasTextMeta(rec)) hl += ' hl-d';        // 有日记（正文 / 心情 / 天气）
+      else if (diaryHasContent(rec)) hl += ' hl-r';    // 有记录（只有图片 / 音频）
+      if (planDays[k]) hl += ' hl-p';                  // 有长期计划打卡
       var moodHTML = moodDayThumb(rec && getMood(rec.mood));
-      html += '<button class="' + cls + '" type="button" data-key="' + k + '">' +
+      html += '<button class="' + cls + hl + '" type="button" data-key="' + k + '">' +
                 '<span class="num">' + d.getDate() + '</span>' +
-                '<span class="day-sub">' + moodHTML + '<span class="dots">' + dots + '</span></span>' +
+                '<span class="day-sub">' + moodHTML + '</span>' +
               '</button>';
     }
     el.grid.innerHTML = html;
@@ -4275,9 +4308,9 @@
   var dstatMonth = { y: 0, m: 0 };
   var dstatMode = 'diary';
   var DSTAT_MODES = {
-    diary: { title: '日记日历', tip: '青点标记写过日记（含心情/天气）的日子，点一下跳到那天' },
-    days: { title: '记录日历', tip: '青点标记有记录的日子（正文、心情、天气、图片、音频都算），点一下跳到那天' },
-    checkin: { title: '打卡日历', tip: '金点标记长期计划打过卡（含补签）的日子，点一下跳到那天' }
+    diary: { title: '日记日历', tip: '青底高亮写过日记（含心情/天气）的日子，点一下跳到那天' },
+    days: { title: '记录日历', tip: '蓝底高亮有记录的日子（正文、心情、天气、图片、音频都算），点一下跳到那天' },
+    checkin: { title: '打卡日历', tip: '金底高亮长期计划打过卡（含补签）的日子，点一下跳到那天' }
   };
   // 某天是否有「日记内容」（正文文字 / 心情 / 天气，不含纯图片录音）
   function dstatHasDiary(key) { return diaryHasTextMeta(diary[key]); }
@@ -4348,7 +4381,7 @@
     var first = new Date(dstatMonth.y, dstatMonth.m, 1);
     var offset = (first.getDay() + 6) % 7;
     var start = new Date(dstatMonth.y, dstatMonth.m, 1 - offset);
-    var markCls = 'mark' + (dstatMode === 'checkin' ? ' gold' : '');
+    var hlCls = dstatMode === 'checkin' ? ' hl hl-gold' : (dstatMode === 'days' ? ' hl hl-rec' : ' hl');
     var html = '';
     for (var i = 0; i < 42; i++) {
       var d = new Date(start.getFullYear(), start.getMonth(), start.getDate() + i);
@@ -4358,9 +4391,9 @@
       if (k === todayKey) cls += ' today';
       if (k === sel) cls += ' sel';
       var has = dstatDayHas(k);
+      if (has) cls += hlCls;
       html += '<button class="' + cls + '" type="button" data-skey="' + k + '"' + (has ? '' : ' disabled') + '>' +
         '<span class="num">' + d.getDate() + '</span>' +
-        (has ? '<span class="' + markCls + '"></span>' : '') +
       '</button>';
     }
     grid.innerHTML = html;
@@ -5751,6 +5784,8 @@
         mineProfile = {};
         try { localStorage.removeItem(LS_PROFILE); } catch (e) {}
         AvatarStore.clear();
+        planIconData = {};
+        PlanIconStore.clear();
         plans = [];
         planLog = {};
         weekLog = {};
@@ -6471,7 +6506,12 @@
     var tip = document.getElementById('weatherAutoTip');
     if (tip) {
       var brief = weatherBriefLine(rec);
-      if (cur && brief) tip.innerHTML = '已记录：<b>' + esc(brief) + '</b>' + (rec.weatherInfo && rec.weatherInfo.city ? '（' + esc(rec.weatherInfo.city) + ' 附近）' : '');
+      if (cur && brief) {
+        var wi = rec.weatherInfo || {};
+        var wt = (wi.time && String(wi.time).length >= 16) ? String(wi.time).slice(11, 16) : '';
+        if (!wt && wi.at) { var wd = new Date(wi.at); wt = pad(wd.getHours()) + ':' + pad(wd.getMinutes()); }
+        tip.innerHTML = '已记录：<b>' + esc(brief) + '</b>' + (wi.city ? '（' + esc(wi.city) + ' 附近）' : '') + (wt ? ' · ' + esc(wt) + ' 更新' : '');
+      }
       else if (cur) tip.textContent = '已选：' + cur.name;
       else tip.textContent = '天气按气象天气码归类，只留自动获取能对上的；风速到 12 级记作台风。';
     }
@@ -6499,12 +6539,16 @@
     if (btn) { try { btn.focus({ preventScroll: true }); } catch (e) {} }
   }
 
+  // 给每次请求加个时间戳参数，绕开 WebView / 代理 / CDN 的旧缓存（不然天气会一直返回第一次的结果）
+  function bustUrl(url) {
+    return url + (url.indexOf('?') >= 0 ? '&' : '?') + '_=' + Date.now() + Math.floor(Math.random() * 1000);
+  }
   function fetchJson(url, ms) {
     return new Promise(function (resolve, reject) {
       var done = false;
       var to = setTimeout(function () { if (!done) { done = true; reject(new Error('timeout')); } }, ms || 8000);
       try {
-        fetch(url, { cache: 'no-store' }).then(function (r) {
+        fetch(bustUrl(url), { cache: 'no-store' }).then(function (r) {
           return r.ok ? r.json() : Promise.reject(new Error('http ' + r.status));
         }).then(function (j) {
           if (!done) { done = true; clearTimeout(to); resolve(j); }
@@ -6514,22 +6558,33 @@
       } catch (e) { clearTimeout(to); reject(e); }
     });
   }
-  // 按网络 IP 粗定位（无需定位权限）：先用 geojs，失败再试 ipwho.is
+  // 按网络 IP 粗定位（无需定位权限）：ipwho.is（带城市名）→ geojs → ipapi.co，一个不行换下一个
   function getGeoCoords() {
     function byIpWho() {
       return fetchJson('https://ipwho.is/', 7000).then(function (j) {
         if (j && j.success !== false && typeof j.latitude === 'number' && typeof j.longitude === 'number') {
-          return { lat: j.latitude, lon: j.longitude, city: j.city || '' };
+          return { lat: j.latitude, lon: j.longitude, city: j.city || j.region || '' };
         }
         throw new Error('geo');
       });
     }
-    return fetchJson('https://get.geojs.io/v1/ip/geo.json', 7000).then(function (j) {
-      if (j && j.latitude != null && j.longitude != null && isFinite(+j.latitude) && isFinite(+j.longitude)) {
-        return { lat: +j.latitude, lon: +j.longitude, city: j.city || '' };
-      }
-      return byIpWho();
-    }, byIpWho);
+    function byGeojs() {
+      return fetchJson('https://get.geojs.io/v1/ip/geo.json', 7000).then(function (j) {
+        if (j && j.latitude != null && j.longitude != null && isFinite(+j.latitude) && isFinite(+j.longitude)) {
+          return { lat: +j.latitude, lon: +j.longitude, city: j.city || j.region || '' };
+        }
+        throw new Error('geo');
+      });
+    }
+    function byIpapi() {
+      return fetchJson('https://ipapi.co/json/', 7000).then(function (j) {
+        if (j && typeof j.latitude === 'number' && typeof j.longitude === 'number' && isFinite(j.latitude) && isFinite(j.longitude)) {
+          return { lat: j.latitude, lon: j.longitude, city: j.city || j.region || '' };
+        }
+        throw new Error('geo');
+      });
+    }
+    return byIpWho().catch(byGeojs).catch(byIpapi);
   }
   function wmoToWeather(code, wind) {
     code = +code;
@@ -6572,6 +6627,7 @@
           city: c.city || '',
           at: Date.now()
         };
+        if (typeof cur.time === 'string') info.time = cur.time;
         if (typeof cur.temperature_2m === 'number') info.temp = cur.temperature_2m;
         if (typeof cur.apparent_temperature === 'number') info.feels = cur.apparent_temperature;
         if (typeof cur.relative_humidity_2m === 'number') info.humidity = cur.relative_humidity_2m;
@@ -6579,7 +6635,8 @@
         var key = weatherPick.key || sel;
         setDayWeather(key, wid, info);
         renderWeatherSheet();
-        toast('已自动填好天气：' + w.name + (typeof info.temp === 'number' ? ' ' + Math.round(info.temp) + '℃' : ''));
+        var tStr = (info.time && info.time.length >= 16) ? info.time.slice(11, 16) : '';
+        toast('已自动填好天气：' + w.name + (typeof info.temp === 'number' ? ' ' + Math.round(info.temp) + '℃' : '') + (tStr ? '（' + tStr + ' 更新）' : ''));
         setTimeout(closeWeatherSheet, 380);
       });
     }).catch(function () {
@@ -7272,6 +7329,8 @@
   var PLAN_PRAISE = ['又搞定一天', '今天也没落下', '慢慢来，比较快', '又近了一点', '稳稳的', '算你厉害'];
   var PLAN_COLORS = ['#C0533A', '#D99A2B', '#3C7A72', '#5B85B8', '#8A6BB0', '#C96A85', '#6A9A5B', '#9A7B5B'];
   var PLAN_GOALS = [7, 21, 30, 60, 100];
+  // 旧版用过的图标 id 对应到精简后的经典图标
+  var PLAN_ICON_LEGACY = { cup: 'drop', pen: 'book', clock: 'moon', music: 'heart', star: 'sun' };
   var PLAN_WD = ['一', '二', '三', '四', '五', '六', '日'];
   var PLAN_ICONS = [
     { id: 'drop', svg: '<svg viewBox="0 0 24 24"><path d="M12 3.6C12 3.6 6.2 9.8 6.2 14a5.8 5.8 0 0 0 11.6 0C17.8 9.8 12 3.6 12 3.6Z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M9.4 14.4a2.8 2.8 0 0 0 2.2 2.8" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>' },
@@ -7281,11 +7340,6 @@
     { id: 'heart', svg: '<svg viewBox="0 0 24 24"><path d="M12 19.6S5.2 15.4 5.2 10.5A3.8 3.8 0 0 1 12 7.9a3.8 3.8 0 0 1 6.8 2.6c0 4.9-6.8 9.1-6.8 9.1Z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg>' },
     { id: 'sun', svg: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M12 3.2v2.2M12 18.6v2.2M3.2 12h2.2M18.6 12h2.2M5.8 5.8l1.6 1.6M16.6 16.6l1.6 1.6M18.2 5.8l-1.6 1.6M7.4 16.6l-1.6 1.6" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>' },
     { id: 'leaf', svg: '<svg viewBox="0 0 24 24"><path d="M5.2 18.8C5.2 10.5 10 5.4 19 5.4c0 8.8-5.2 13.8-13.2 13.8" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M5.4 18.6c2.6-4.4 5.6-7.4 9.6-9.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>' },
-    { id: 'pen', svg: '<svg viewBox="0 0 24 24"><path d="M4.4 19.6l4.4-1.1L19 8.3l-3.3-3.3L5.5 15.2z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="m14 6.7 3.3 3.3" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>' },
-    { id: 'music', svg: '<svg viewBox="0 0 24 24"><path d="M9.2 17.4V6.6l9-2v10.6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/><circle cx="6.8" cy="17.4" r="2.4" fill="none" stroke="currentColor" stroke-width="1.8"/><circle cx="15.8" cy="15.2" r="2.4" fill="none" stroke="currentColor" stroke-width="1.8"/></svg>' },
-    { id: 'cup', svg: '<svg viewBox="0 0 24 24"><path d="M6.2 5.6h11.6l-1.5 13.8H7.7z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M7.4 10.2c1.6.9 3 .9 4.6 0s3-.9 4.6 0" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>' },
-    { id: 'star', svg: '<svg viewBox="0 0 24 24"><path d="M12 3.8l2.5 5 5.5.8-4 3.9.9 5.5L12 16.4 7.1 19l.9-5.5-4-3.9 5.5-.8z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg>' },
-    { id: 'clock', svg: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.2" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M12 7.6V12l3 1.8" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>' }
   ];
 
   function loadPlanArr() {
@@ -7309,6 +7363,8 @@
     }
     return out;
   }
+  var planIconData = {};               // 自定义图标 key -> dataURL（只存本机）
+  var PlanIconStore = makeFileStore('riji.planicon.v1', 'icons', 'riji.planicon.');
   var plans = loadPlanArr();
   var planLog = readStore(LS_PLANLOG);      // { planId: { 'YYYY-MM-DD': 'done' | 'makeup' } }（日历点 / 已打卡天数也用）
   var weekLog = loadWeekLog();              // { planId: { itemId: { weekKey: 'done' | 'makeup' } } }（周计划的每一项）
@@ -7332,6 +7388,62 @@
 
   function planIconById(id) { for (var i = 0; i < PLAN_ICONS.length; i++) if (PLAN_ICONS[i].id === id) return PLAN_ICONS[i]; return null; }
   function planIconSvg(id) { var ic = planIconById(id) || PLAN_ICONS[0]; return ic.svg; }
+  // 图标类型：'builtin'（内置）/ 'emo'（自定义表情或字）/ 'img'（自定义图片）/ ''（无效）
+  function planIconKind(icon) {
+    icon = String(icon || '');
+    if (icon.indexOf('emo:') === 0) return icon.length > 4 ? 'emo' : '';
+    if (icon.indexOf('img:') === 0) return icon.length > 4 ? 'img' : '';
+    return planIconById(icon) ? 'builtin' : '';
+  }
+  function planIconHTML(icon) {
+    icon = String(icon || '');
+    if (icon.indexOf('emo:') === 0) return '<span class="plan-ic-emo">' + esc(icon.slice(4)) + '</span>';
+    if (icon.indexOf('img:') === 0) {
+      var d = planIconData[icon.slice(4)];
+      if (d) return '<img class="plan-ic-img" src="' + d + '" alt="">';
+      return planIconSvg(PLAN_ICONS[0].id);
+    }
+    return planIconSvg(icon);
+  }
+  // 自定义图片图标没人用了就删掉，别一直占本机存储
+  function planIconPrune(icon) {
+    icon = String(icon || '');
+    if (icon.indexOf('img:') !== 0) return;
+    var key = icon.slice(4);
+    if (!key) return;
+    for (var i = 0; i < plans.length; i++) if (plans[i].icon === icon) return;
+    delete planIconData[key];
+    PlanIconStore.del(key);
+  }
+  // 自定义计划图标：压成 128×128 的方形小图（居中裁剪；JPEG/WebP 用 JPEG 存，其余用 PNG）
+  function readPlanIcon(file, type, cb) {
+    var r = new FileReader();
+    r.onerror = function () { cb('读取图片失败'); };
+    r.onload = function () {
+      var raw = String(r.result || '');
+      if (!/^data:[^,]*;base64,/.test(raw)) { cb('这张图读不出来'); return; }
+      raw = 'data:' + type + ';base64,' + raw.slice(raw.indexOf(',') + 1);
+      var img = new Image();
+      img.onload = function () {
+        try {
+          var w = img.naturalWidth || img.width, h = img.naturalHeight || img.height;
+          if (!w || !h) { cb('这张图读不出来'); return; }
+          var side = Math.min(w, h);
+          var sx = Math.round((w - side) / 2), sy = Math.round((h - side) / 2);
+          var cv = document.createElement('canvas');
+          cv.width = 128; cv.height = 128;
+          var ctx = cv.getContext('2d');
+          ctx.drawImage(img, sx, sy, side, side, 0, 0, 128, 128);
+          var jpg = type === 'image/jpeg' || type === 'image/webp';
+          if (jpg) { ctx.globalCompositeOperation = 'destination-over'; ctx.fillStyle = '#ffffff'; ctx.fillRect(0, 0, 128, 128); }
+          cb(null, jpg ? cv.toDataURL('image/jpeg', 0.86) : cv.toDataURL('image/png'));
+        } catch (e) { cb('这张图读不出来'); }
+      };
+      img.onerror = function () { cb('这张图读不出来'); };
+      img.src = raw;
+    };
+    r.readAsDataURL(file);
+  }
   function planById(id) { for (var i = 0; i < plans.length; i++) if (plans[i].id === id) return plans[i]; return null; }
 
   // 读进来的旧/坏数据兜一下
@@ -7344,7 +7456,7 @@
     if (!pp.weekdays.length) pp.weekdays = [1, 2, 3, 4, 5];
     if (typeof pp.goal !== 'number' || pp.goal < 1) pp.goal = 30;
     if (typeof pp.color !== 'string' || !/^#[0-9A-Fa-f]{6}$/.test(pp.color)) pp.color = PLAN_COLORS[0];
-    if (!planIconById(pp.icon)) pp.icon = PLAN_ICONS[0].id;
+    if (!planIconKind(pp.icon)) pp.icon = PLAN_ICON_LEGACY[pp.icon] || PLAN_ICONS[0].id;
     if (pp.freq === 'weekplan') {
       if (!Array.isArray(pp.items)) pp.items = [];
       pp.items = pp.items.filter(function (it) { return it && typeof it.id === 'string' && it.id && typeof it.name === 'string'; }).map(function (it) {
@@ -7571,7 +7683,7 @@
     '</div>';
     return '<div class="plan-card" data-plan-id="' + esc(p.id) + '">' +
       '<div class="plan-top">' +
-        '<span class="plan-ic" style="background:' + esc(p.color) + '">' + planIconSvg(p.icon) + '</span>' +
+        '<span class="plan-ic" style="background:' + esc(p.color) + '">' + planIconHTML(p.icon) + '</span>' +
         '<div class="plan-title"><b>' + esc(p.name) + '</b><small>' + esc(sub) + '</small></div>' +
         '<div class="plan-ring" title="本周 ' + doneCount + ' / ' + totalItems + ' 项">' +
           '<svg viewBox="0 0 44 44"><circle class="ring-bg" cx="22" cy="22" r="18"/><circle class="ring-fg" cx="22" cy="22" r="18" stroke="' + esc(p.color) + '" stroke-dasharray="' + circ + '" stroke-dashoffset="' + off.toFixed(1) + '"/></svg>' +
@@ -7602,7 +7714,7 @@
     '</div>';
     return '<div class="plan-card" data-plan-id="' + esc(p.id) + '">' +
       '<div class="plan-top">' +
-        '<span class="plan-ic" style="background:' + esc(p.color) + '">' + planIconSvg(p.icon) + '</span>' +
+        '<span class="plan-ic" style="background:' + esc(p.color) + '">' + planIconHTML(p.icon) + '</span>' +
         '<div class="plan-title"><b>' + esc(p.name) + '</b><small>' + esc(sub) + '</small></div>' +
         '<div class="plan-ring" title="累计 ' + total + ' / ' + goal + ' 次">' +
           '<svg viewBox="0 0 44 44"><circle class="ring-bg" cx="22" cy="22" r="18"/><circle class="ring-fg" cx="22" cy="22" r="18" stroke="' + esc(p.color) + '" stroke-dasharray="' + circ + '" stroke-dashoffset="' + off.toFixed(1) + '"/></svg>' +
@@ -7786,10 +7898,12 @@
     var p = planEditId ? planById(planEditId) : null;
     planDraft = p ? {
       name: p.name, icon: p.icon, color: p.color, freq: p.freq,
+      iconData: (String(p.icon || '').indexOf('img:') === 0 ? (planIconData[String(p.icon).slice(4)] || '') : ''),
+      customOpen: (String(p.icon || '').indexOf('emo:') === 0 || String(p.icon || '').indexOf('img:') === 0),
       weeklyTarget: p.weeklyTarget || 3, weekdays: (p.weekdays || [1, 2, 3, 4, 5]).slice(),
       goal: p.goal || 30,
       items: (p.freq === 'weekplan' ? wpItems(p) : []).map(function (it) { return { id: it.id, name: it.name, days: (it.days || []).slice() }; })
-    } : { name: '', icon: PLAN_ICONS[0].id, color: PLAN_COLORS[0], freq: 'daily', weeklyTarget: 3, weekdays: [1, 2, 3, 4, 5], goal: 30, items: [newDraftItem()] };
+    } : { name: '', icon: PLAN_ICONS[0].id, iconData: '', customOpen: false, color: PLAN_COLORS[0], freq: 'daily', weeklyTarget: 3, weekdays: [1, 2, 3, 4, 5], goal: 30, items: [newDraftItem()] };
     if (!planDraft.items || !planDraft.items.length) planDraft.items = [newDraftItem()];
     var title = document.getElementById('planEditTitle');
     if (title) title.textContent = p ? '编辑计划' : '新建计划';
@@ -7815,10 +7929,30 @@
     var box = document.getElementById('planForm');
     if (!box || !planDraft) return;
     var d = planDraft;
+    var icKind = planIconKind(d.icon);
     var iconBtns = PLAN_ICONS.map(function (ic) {
       var on = d.icon === ic.id;
       return '<button class="plan-icon-opt' + (on ? ' on' : '') + '" type="button" data-picon="' + ic.id + '" aria-pressed="' + (on ? 'true' : 'false') + '" aria-label="图标 ' + ic.id + '"' + (on ? ' style="background:' + d.color + '"' : '') + '>' + ic.svg + '</button>';
     }).join('');
+    var customOn = icKind === 'emo' || icKind === 'img';
+    var customInner = '＋';
+    if (icKind === 'emo') customInner = '<span class="plan-ic-emo">' + esc(d.icon.slice(4)) + '</span>';
+    else if (icKind === 'img') {
+      var cdata = d.iconData || planIconData[String(d.icon).slice(4)] || '';
+      if (cdata) customInner = '<img src="' + cdata + '" alt="">';
+    }
+    iconBtns += '<button class="plan-icon-opt plan-icon-custom' + (customOn ? ' on' : '') + '" type="button" data-picon-custom aria-pressed="' + (customOn ? 'true' : 'false') + '" aria-label="自定义图标"' + (customOn ? ' style="background:' + d.color + '"' : '') + '>' + customInner + '</button>';
+    var customBox = '';
+    if (d.customOpen || customOn) {
+      var emojiVal = icKind === 'emo' ? d.icon.slice(4) : '';
+      customBox = '<div class="plan-custom-box" id="planIconBox">' +
+        '<div class="plan-custom-row"><span class="plan-custom-label">表情 / 字</span>' +
+          '<input class="plan-emoji-input" id="planIconEmoji" type="text" maxlength="8" placeholder="比如 🏃 或 早" autocomplete="off" value="' + esc(emojiVal) + '"></div>' +
+        '<div class="plan-custom-row"><span class="plan-custom-label">或者选图</span>' +
+          '<button class="plan-mini plan-custom-pick" id="planIconPick" type="button">从相册选图</button>' +
+          '<span class="plan-custom-hint">压成 128px 小图，只存本机</span></div>' +
+      '</div>';
+    }
     var colorBtns = PLAN_COLORS.map(function (c) {
       return '<button class="plan-color-opt' + (d.color === c ? ' on' : '') + '" type="button" data-pcolor="' + c + '" style="background:' + c + '" aria-label="颜色 ' + c + '"></button>';
     }).join('');
@@ -7855,13 +7989,14 @@
     box.innerHTML =
       '<div class="plan-field"><label class="plan-label" for="planNameInput">计划名称</label>' +
         '<input class="plan-name-input" id="planNameInput" type="text" maxlength="16" placeholder="比如：每天喝八杯水" autocomplete="off" value="' + esc(d.name) + '"></div>' +
-      '<div class="plan-field"><span class="plan-label">图标</span><div class="plan-icon-grid" id="planIconGrid">' + iconBtns + '</div></div>' +
+      '<div class="plan-field"><span class="plan-label">图标（点最后一个可以自己定）</span><div class="plan-icon-grid" id="planIconGrid">' + iconBtns + '</div>' + customBox + '</div>' +
       '<div class="plan-field"><span class="plan-label">颜色</span><div class="plan-color-row" id="planColorRow">' + colorBtns + '</div></div>' +
       '<div class="plan-field"><span class="plan-label">频率</span><div class="seg plan-seg" id="planFreqSeg">' + freqBtns + '</div></div>' +
       (d.freq === 'weekly' ? '<div class="plan-field"><span class="plan-label">每周目标次数</span><div class="seg plan-seg" id="planWeeklySeg">' + wtBtns + '</div></div>' : '') +
       (d.freq === 'weekdays' ? '<div class="plan-field"><span class="plan-label">哪些天要打卡</span><div class="plan-wd-row" id="planWdRow">' + wdBtns + '</div></div>' : '') +
       itemsHtml +
-      (d.freq !== 'weekplan' ? '<div class="plan-field"><span class="plan-label">总目标（累计打卡次数）</span><div class="seg plan-seg" id="planGoalSeg">' + goalBtns + '</div></div>' : '') +
+      (d.freq !== 'weekplan' ? '<div class="plan-field"><span class="plan-label">总目标（累计打卡次数）</span><div class="seg plan-seg" id="planGoalSeg">' + goalBtns + '</div>' +
+        '<div class="plan-goal-custom"><span>自定义</span><input class="plan-goal-input" id="planGoalCustom" type="number" inputmode="numeric" min="1" max="9999" step="1" placeholder="次数" aria-label="自定义总目标次数" value="' + (PLAN_GOALS.indexOf(d.goal) >= 0 ? '' : esc(String(d.goal || ''))) + '"><span>次</span></div></div>' : '') +
       '<div class="plan-edit-actions">' +
         '<button class="btn ghost" id="planEditCancel" type="button">取消</button>' +
         '<button class="btn primary" id="planEditSave" type="button">保存</button>' +
@@ -7877,6 +8012,30 @@
       var t = e.target;
       if (!t) return;
       if (t.id === 'planNameInput') { planDraft.name = t.value; return; }
+      if (t.id === 'planIconEmoji') {
+        var emo = Array.from(String(t.value || '').replace(/\s+/g, '')).slice(0, 3).join('');
+        planDraft.icon = emo ? ('emo:' + emo) : 'emo:';
+        planDraft.iconData = '';
+        var bi = box.querySelectorAll('#planIconGrid [data-picon]');
+        for (var bi2 = 0; bi2 < bi.length; bi2++) { bi[bi2].classList.remove('on'); bi[bi2].setAttribute('aria-pressed', 'false'); bi[bi2].removeAttribute('style'); }
+        var cbtn = box.querySelector('.plan-icon-custom');
+        if (cbtn) {
+          if (!cbtn.getAttribute('style')) cbtn.setAttribute('style', 'background:' + planDraft.color);
+          cbtn.classList.add('on');
+          cbtn.setAttribute('aria-pressed', 'true');
+          cbtn.innerHTML = emo ? '<span class="plan-ic-emo">' + esc(emo) + '</span>' : '＋';
+        }
+        return;
+      }
+      if (t.id === 'planGoalCustom') {
+        var gn = parseInt(t.value, 10);
+        planDraft.goal = (isFinite(gn) && gn >= 1) ? Math.min(9999, gn) : 0;
+        var segG = document.getElementById('planGoalSeg');
+        if (segG) Array.prototype.forEach.call(segG.querySelectorAll('.seg-btn'), function (b) {
+          b.classList.toggle('active', Number(b.getAttribute('data-pgoal')) === planDraft.goal);
+        });
+        return;
+      }
       if (t.classList && t.classList.contains('plan-item-name')) {
         var wrap = t.closest ? t.closest('[data-pi-id]') : null;
         if (!wrap) return;
@@ -7890,7 +8049,18 @@
       if (t.id === 'planEditCancel') { closePlanEditor(); return; }
       if (t.id === 'planEditSave') { savePlanEditor(); return; }
       if (t.id === 'planEditDel') { planDeleteConfirm(); return; }
-      if (t.hasAttribute('data-picon')) { planDraft.icon = t.getAttribute('data-picon'); renderPlanEditor(); return; }
+      if (t.hasAttribute('data-picon')) { planDraft.icon = t.getAttribute('data-picon'); planDraft.iconData = ''; planDraft.customOpen = false; renderPlanEditor(); return; }
+      if (t.hasAttribute('data-picon-custom')) {
+        planDraft.customOpen = true;
+        renderPlanEditor();
+        try { var emoInp = document.getElementById('planIconEmoji'); if (emoInp) emoInp.focus(); } catch (err) {}
+        return;
+      }
+      if (t.id === 'planIconPick') {
+        var pif = document.getElementById('planIconInput');
+        if (pif) { curImgIntent = 'planicon'; pif.value = ''; pif.click(); }
+        return;
+      }
       if (t.hasAttribute('data-pcolor')) { planDraft.color = t.getAttribute('data-pcolor'); renderPlanEditor(); return; }
       if (t.hasAttribute('data-pfreq')) {
         planDraft.freq = t.getAttribute('data-pfreq');
@@ -7966,11 +8136,28 @@
       }
       if (!items.length) { toast('先写一项每周要做的事'); return; }
     }
+    var goal = Math.floor(Number(planDraft.goal));
+    if (!isFinite(goal) || goal < 1) { toast('总目标写个 1–9999 的次数'); return; }
+    if (goal > 9999) goal = 9999;
+    var oldPlan = planEditId ? planById(planEditId) : null;
+    var oldIcon = oldPlan ? String(oldPlan.icon || '') : '';
+    var icon = String(planDraft.icon || PLAN_ICONS[0].id);
+    if (icon === 'emo:') icon = (oldIcon.indexOf('emo:') === 0 && oldIcon.length > 4) ? oldIcon : PLAN_ICONS[0].id;
+    if (icon === 'img:new') {
+      if (planDraft.iconData) {
+        var ik = 'c' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+        planIconData[ik] = planDraft.iconData;
+        PlanIconStore.put(ik, planDraft.iconData);
+        icon = 'img:' + ik;
+      } else if (oldIcon.indexOf('img:') === 0) icon = oldIcon;
+      else icon = PLAN_ICONS[0].id;
+    }
+    if (planIconKind(icon) === '') icon = PLAN_ICONS[0].id;
     var data = {
-      name: name, icon: planDraft.icon, color: planDraft.color, freq: planDraft.freq,
+      name: name, icon: icon, color: planDraft.color, freq: planDraft.freq,
       weeklyTarget: Math.max(1, Math.min(7, planDraft.weeklyTarget || 3)),
       weekdays: planDraft.weekdays.slice().sort(function (a, b) { return a - b; }),
-      goal: planDraft.goal || 30
+      goal: goal
     };
     if (items) data.items = items;
     if (planEditId) {
@@ -7998,6 +8185,7 @@
       plans.push(data);
       toast('已新建计划：' + name);
     }
+    if (oldIcon && oldIcon !== icon) planIconPrune(oldIcon);
     savePlans();
     closePlanEditor();
     refreshPlansUI();
@@ -8011,10 +8199,12 @@
       okText: '删除', danger: true,
       onOk: function () {
         var id = p.id;
+        var delIcon = String(p.icon || '');
         plans = plans.filter(function (x) { return x.id !== id; });
         delete planLog[id];
         delete weekLog[id];
         savePlans(); savePlanLog(); saveWeekLog();
+        planIconPrune(delIcon);
         closePlanEditor(); closePlanMakeup();
         refreshPlansUI();
         toast('已删除计划');
@@ -8194,6 +8384,26 @@
       else if (t.hasAttribute('data-mk-wk')) planMakeupDoWP(t.getAttribute('data-mk-wk'));
       else if (t.hasAttribute('data-mk-wku')) planMakeupUndoWP(t.getAttribute('data-mk-wku'));
     });
+    var iconInp = document.getElementById('planIconInput');
+    if (iconInp) iconInp.addEventListener('change', function () {
+      var file = this.files && this.files[0];
+      this.value = '';
+      curImgIntent = null;
+      if (!file) return;
+      resolveImageType(file, function (type) {
+        if (!type) { toast('只支持 PNG / JPG / GIF / WebP 图片'); return; }
+        if (file.size > 20 * 1024 * 1024) { toast('图片有点大，选不超过 20MB 的吧'); return; }
+        readPlanIcon(file, type, function (err, dataUrl) {
+          if (err || !dataUrl) { toast(err || '这张图读不出来'); return; }
+          if (!planDraft) return;
+          planDraft.iconData = dataUrl;
+          planDraft.icon = 'img:new';
+          planDraft.customOpen = true;
+          renderPlanEditor();
+          toast('图标选好了，点保存生效');
+        });
+      });
+    });
   })();
   planRefreshMakeup(true);
   renderPlanStrip();
@@ -8237,6 +8447,16 @@
     wallReady = true;
     bootWallDisplay();
     if (document.getElementById('wallLayer').classList.contains('open')) renderWallSheet();
+  });
+  PlanIconStore.all().then(function (map) {
+    var clean = {};
+    if (map) {
+      for (var k in map) {
+        if (Object.prototype.hasOwnProperty.call(map, k) && typeof map[k] === 'string' && /^data:image\//.test(map[k])) clean[k] = map[k];
+      }
+    }
+    planIconData = clean;
+    renderPlanHome();
   });
   AvatarStore.all().then(function (map) {
     var got = map && map.me;
