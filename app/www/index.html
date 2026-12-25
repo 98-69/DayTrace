@@ -539,7 +539,7 @@
 
   /* ---------- data / backup ---------- */
   .data-title { margin: 0; font-family: var(--serif); font-size: 22px; font-weight: 600; }
-  .stats { display: grid; grid-template-columns: repeat(4, 1fr); margin-top: 12px; background: var(--card); border: 1px solid var(--line2); border-radius: 18px; overflow: hidden; }
+  .stats { display: grid; grid-template-columns: repeat(3, 1fr); margin-top: 12px; background: var(--card); border: 1px solid var(--line2); border-radius: 18px; overflow: hidden; }
   .stat { padding: 16px 6px 14px; text-align: center; }
   .stat + .stat { border-left: 1px solid var(--line2); }
   .stat.clickable { cursor: pointer; -webkit-tap-highlight-color: transparent; }
@@ -1654,6 +1654,36 @@
     #view-cal > .day-head { grid-row: 3; }
     #view-cal > .notes { grid-row: 4 / span 2; }
   }
+  /* 周计划（每周循环） */
+  .wp-list { display: flex; flex-direction: column; gap: 6px; margin-top: 9px; }
+  .wp-item { display: flex; align-items: center; gap: 8px; width: 100%; text-align: left; padding: 8px 9px; border-radius: 12px; background: #FFFFFF; border: 1px solid var(--line2); color: var(--ink); font-size: 13.5px; transition: background 0.15s, opacity 0.15s; }
+  .wp-item:active { background: #F8F1E7; }
+  .wp-tick { flex: none; width: 21px; height: 21px; border-radius: 50%; border: 1.6px solid #CDBBA8; display: flex; align-items: center; justify-content: center; color: #FFF9F4; font-size: 12px; font-weight: 700; background: #FFFDF9; }
+  .wp-item.done .wp-tick { background: var(--teal); border-color: var(--teal); }
+  .wp-item.done { background: #F7FAF8; }
+  .wp-item.done .wp-name { color: var(--ink3); text-decoration: line-through; }
+  .wp-item.off { opacity: 0.66; }
+  .wp-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .wp-days { flex: none; font-size: 11px; color: var(--ink3); max-width: 44%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .plan-mini-wide { flex: 1; }
+  .plan-item-edit { background: #FFFFFF; border: 1px solid var(--line2); border-radius: 13px; padding: 8px 9px 7px; margin-bottom: 7px; }
+  .plan-item-row { display: flex; align-items: center; gap: 7px; }
+  .plan-item-no { flex: none; width: 20px; text-align: center; font-size: 12px; color: var(--ink3); font-variant-numeric: tabular-nums; }
+  .plan-item-name { flex: 1; min-width: 0; height: 34px; padding: 0 9px; border-radius: 9px; border: 1px solid var(--line); background: #FFFDF9; outline: none; font-size: 16px; color: var(--ink); }
+  .plan-item-name:focus { border-color: var(--accent); }
+  .plan-item-name::placeholder { color: var(--ink3); font-size: 12.5px; }
+  .plan-item-del { flex: none; width: 28px; height: 28px; border-radius: 50%; color: var(--ink3); font-size: 16px; display: flex; align-items: center; justify-content: center; }
+  .plan-item-del:active { background: var(--line2); }
+  .plan-item-days { display: flex; align-items: center; flex-wrap: wrap; gap: 4px; margin-top: 6px; padding-left: 27px; }
+  .plan-item-days-l { font-size: 11px; color: var(--ink3); margin-right: 2px; }
+  .wp-day { flex: none !important; width: 26px; height: 26px; padding: 0; border-radius: 50%; font-size: 11.5px; }
+  .plan-item-any { font-size: 10.5px; color: var(--ink3); margin-left: 2px; }
+  .plan-item-add { display: block; width: 100%; padding: 9px 0; border-radius: 11px; border: 1px dashed #D8C7B5; background: #FFFDF9; color: var(--accent-deep); font-size: 13px; font-weight: 600; }
+  .plan-item-add:active { background: var(--accent-soft); }
+  @media (min-width: 1000px) and (min-height: 620px) {
+    #view-cal.active { display: block; max-width: 560px; margin-left: auto; margin-right: auto; }
+  }
+
 </style>
 </head>
 <body>
@@ -1671,10 +1701,6 @@
             <svg class="ic" viewBox="0 0 24 24"><path d="M12 3.8l2.5 5 5.5.8-4 3.9.9 5.5L12 16.4 7.1 19l.9-5.5-4-3.9 5.5-.8z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/></svg>
             <span>长期计划</span>
           </button>
-          <button class="pill-btn quick-open" id="quickOpen" type="button" aria-label="一句话：快捷添加待办或日程">
-            <svg class="ic" viewBox="0 0 24 24"><path d="M12 5.5v13M5.5 12h13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
-            <span id="quickOpenLabel">一句话</span>
-          </button>
           <button class="pill-btn" id="calToday" type="button">回到今天</button>
         </div>
       </div>
@@ -1689,18 +1715,9 @@
       </div>
       <div class="weekdays"><span>一</span><span>二</span><span>三</span><span>四</span><span>五</span><span>六</span><span>日</span></div>
       <div class="grid" id="calGrid"></div>
-      <div class="legend"><span><i class="dot dot-n"></i>有日程</span><span><i class="dot dot-d"></i>有日记/心情</span><span><i class="dot dot-p"></i>有打卡</span></div>
+      <div class="legend"><span><i class="dot dot-d"></i>有日记/心情</span><span><i class="dot dot-p"></i>有打卡</span></div>
       <div class="plan-strip hidden" id="planStrip" aria-label="今日长期计划"></div>
 
-      <div class="day-head">
-        <div class="day-head-l">
-          <h2 class="day-title" id="dayTitle"></h2>
-          <span class="day-week" id="dayWeek"></span>
-          <span class="chip-today hidden" id="dayToday">今天</span>
-        </div>
-        <span class="day-count" id="dayCount"></span>
-      </div>
-      <ul class="notes" id="noteList"></ul>
     </section>
 
     <!-- ============ 日记 ============ -->
@@ -1800,21 +1817,16 @@
               <b data-nick-text>日迹</b>
               <button type="button" class="mine-nick-edit" id="mineNickBtn" aria-label="修改昵称" title="修改昵称"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4.2L19.4 8.8l-4.2-4.2L4 15.8V20Z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="m13.6 6.2 4.2 4.2" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></button>
             </div>
-            <small>只存在这台设备里的日程与日记</small>
+            <small>只存在这台设备里的日记与长期计划</small>
           </div>
         </div>
         <div class="stats">
-          <div class="stat"><b id="stNotes">0</b><span>条日程</span></div>
           <div class="stat clickable" id="statDiaryBox" title="看看哪些天写过日记"><b id="stDiary">0</b><span>篇日记</span></div>
           <div class="stat"><b id="stDays">0</b><span>天有记录</span></div>
           <div class="stat" title="长期计划累计打卡的天数"><b id="stCheckin">0</b><span>天已打卡</span></div>
         </div>
         <div class="mine-grid-card">
           <div class="mine-grid">
-            <button class="mine-tile hidden" id="tileIsland" type="button" data-pane="island" aria-label="灵动岛设置">
-              <span class="mine-ic acc"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="6" width="16" height="7" rx="3.5" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M8 16.5h8M10 19.5h4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></span>
-              <span class="mine-label">灵动岛</span>
-            </button>
             <button class="mine-tile" id="tileSettings" type="button" data-pane="settings" aria-label="设置">
               <span class="mine-ic tea"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h10.5M19.5 7h.5M4 12h2.5M11 12h9M4 17h12.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><circle cx="17" cy="7" r="2.1" fill="none" stroke="currentColor" stroke-width="1.8"/><circle cx="8.8" cy="12" r="2.1" fill="none" stroke="currentColor" stroke-width="1.8"/><circle cx="19.2" cy="17" r="2.1" fill="none" stroke="currentColor" stroke-width="1.8"/></svg></span>
               <span class="mine-label">设置</span>
@@ -1841,56 +1853,8 @@
           <button class="icon-btn" id="mineBack" type="button" aria-label="返回我的">
             <svg class="ic" viewBox="0 0 24 24"><path d="m14.5 6-6 6 6 6" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></svg>
           </button>
-          <h1 class="data-title" id="mineDetailTitle">灵动岛</h1>
+          <h1 class="data-title" id="mineDetailTitle">设置</h1>
           <span class="mine-detail-sp"></span>
-        </div>
-
-        <!-- 灵动岛 -->
-        <div class="mine-pane hidden" id="pane-island">
-          <div class="card hidden" id="islandCard">
-            <button class="row-btn" id="btnIsland" type="button" role="switch" aria-checked="false">
-              <span class="row-ic acc">
-                <svg class="ic" viewBox="0 0 24 24"><rect x="4" y="6" width="16" height="7" rx="3.5" fill="none" stroke="currentColor" stroke-width="1.7"/><path d="M8 16.5h8M10 19.5h4" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>
-              </span>
-              <span class="row-main"><b>日程/待办灵动岛</b><small id="islandSub">开启后在事项开始前 1 小时弹出，只显示 15 秒</small></span>
-              <span class="switch" id="islandSwitch" aria-hidden="true"></span>
-            </button>
-            <div class="island-opts" id="islandOpts">
-              <div class="opt-row">
-                <span class="opt-label">显示时长</span>
-                <span class="opt-slider"><input type="range" class="opt-range" id="islandShowSec" min="5" max="120" step="5" value="15" aria-label="灵动岛显示时长（秒）"></span>
-                <b class="opt-val" id="islandShowSecVal">15 秒</b>
-              </div>
-              <div class="opt-row">
-                <span class="opt-label">提前提醒</span>
-                <div class="seg opt-seg" id="islandAheadSeg">
-                  <button class="seg-btn" type="button" data-min="15">15 分</button>
-                  <button class="seg-btn" type="button" data-min="30">30 分</button>
-                  <button class="seg-btn active" type="button" data-min="60">1 小时</button>
-                  <button class="seg-btn" type="button" data-min="120">2 小时</button>
-                </div>
-              </div>
-              <div class="opt-row">
-                <span class="opt-label">距状态栏</span>
-                <span class="opt-slider"><input type="range" class="opt-range" id="islandOffset" min="0" max="60" step="2" value="4" aria-label="灵动岛与状态栏的间距（dp）"></span>
-                <b class="opt-val" id="islandOffsetVal">4 dp</b>
-              </div>
-              <button class="opt-row opt-toggle" id="rowAtStart" type="button" role="switch" aria-checked="true">
-                <span class="opt-label">到点再弹一次</span>
-                <span class="switch sm on" id="swAtStart" aria-hidden="true"></span>
-              </button>
-              <button class="opt-row opt-toggle" id="rowVibrate" type="button" role="switch" aria-checked="true">
-                <span class="opt-label">弹出时震动一下</span>
-                <span class="switch sm on" id="swVibrate" aria-hidden="true"></span>
-              </button>
-              <button class="opt-row opt-toggle" id="rowMerge" type="button" role="switch" aria-checked="true">
-                <span class="opt-label">多个事项合并一条</span>
-                <span class="switch sm on" id="swMerge" aria-hidden="true"></span>
-              </button>
-              <button class="island-test" id="btnIslandTest" type="button">测试灵动岛（示例，弹 15 秒）</button>
-              <p class="opt-tip">灵动岛是状态栏下方的黑色小胶囊（圆点 + 时间 + 标题 + 倒计时），弹一下就自动收起；点它打开日迹，上滑关掉这条提醒。滑块按住约半秒再拖，避免误触；测试会按当前设置弹一条示例。</p>
-            </div>
-          </div>
         </div>
 
         <!-- 设置：导出日记 / 导入日记 / 检查更新 -->
@@ -1928,7 +1892,7 @@
               <span class="row-ic acc">
                 <svg class="ic" viewBox="0 0 24 24"><path d="M12 4v11m0 0 4.2-4.2M12 15l-4.2-4.2M5 19.5h14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
               </span>
-              <span class="row-main"><b>导出日记（按天）</b><small>每天一个 txt，只导日记，不含待办和日程</small></span>
+              <span class="row-main"><b>导出日记（按天）</b><small>每天一个 txt，只导日记</small></span>
               <span class="row-arrow">
                 <svg class="ic" viewBox="0 0 24 24"><path d="m9.5 6 6 6-6 6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
               </span>
@@ -1982,7 +1946,7 @@
               <div class="about-acc-item open">
                 <button class="about-acc-head" type="button">
                   <span class="about-acc-ic" style="--acc-bg:#FDF0E7;--acc-fg:#C77A4A"><svg viewBox="0 0 24 24"><path d="M5 4.5h11.5a2.5 2.5 0 0 1 2.5 2.5V19a1.5 1.5 0 0 1-1.5 1.5H6.5A2.5 2.5 0 0 1 4 18V5.5A1.5 1.5 0 0 1 5.5 4" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/><path d="M8 8.5h7M8 12h5" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg></span>
-                  <span class="about-acc-t"><b>写日记</b><small>每天一句，配上心情和天气</small></span>
+                  <span class="about-acc-t"><b>日记与长期计划</b><small>每天记一句；长期计划打卡攒星星</small></span>
                   <svg class="about-acc-arrow" viewBox="0 0 24 24"><path d="m9.5 6 6 6-6 6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
                 </button>
                 <div class="about-acc-body"><div class="about-acc-in">
@@ -1990,19 +1954,7 @@
                   <p><span class="dot">·</span>图片、音频、录音都能加进日记</p>
                   <p><span class="dot">·</span>长日记自动分页，可设纯色或照片当背景壁纸</p>
                   <p><span class="dot">·</span>点「图片」先选中再拖动，防误触</p>
-                </div></div>
-              </div>
-              <div class="about-acc-item">
-                <button class="about-acc-head" type="button">
-                  <span class="about-acc-ic" style="--acc-bg:#FBE9E7;--acc-fg:#C0534A"><svg viewBox="0 0 24 24"><circle cx="12" cy="13" r="6.5" fill="none" stroke="currentColor" stroke-width="1.7"/><path d="M12 6.5V4.8M5.5 8l-1.2-1.2M18.5 8l1.2-1.2M12 13v2.2M8 17h8" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg></span>
-                  <span class="about-acc-t"><b>日程与灵动岛</b><small>重要日程到点弹出提醒</small></span>
-                  <svg class="about-acc-arrow" viewBox="0 0 24 24"><path d="m9.5 6 6 6-6 6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
-                </button>
-                <div class="about-acc-body"><div class="about-acc-in">
-<p><span class="dot">·</span>日程可提前几分钟提醒</p>
-<p><span class="dot">·</span>状态栏下方弹出黑色小胶囊：时间 + 标题 + 倒计时</p>
-<p><span class="dot">·</span>提前 1 小时弹一次，显示十几秒就自动收起</p>
-<p><span class="dot">·</span>点胶囊打开日迹，上滑关掉这条提醒</p>
+                  <p><span class="dot">·</span>长期计划：每天 / 每周几次 / 指定星期 / 周计划</p>
                 </div></div>
               </div>
               <div class="about-acc-item">
@@ -2024,7 +1976,7 @@
                   <svg class="about-acc-arrow" viewBox="0 0 24 24"><path d="m9.5 6 6 6-6 6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
                 </button>
                 <div class="about-acc-body"><div class="about-acc-in">
-                  <p><span class="dot">·</span>日记、日程、图片都只存在这台手机里</p>
+                  <p><span class="dot">·</span>日记、长期计划、图片都只存在这台手机里</p>
                   <p><span class="dot">·</span>没有账号，也没有服务器同步</p>
                   <p><span class="dot">·</span>只有「检查更新」和天气「自动获取」会联网</p>
                 </div></div>
@@ -2041,7 +1993,7 @@
                 </div></div>
               </div>
             </div>
-<p class="ver">日迹 · v0.1.57</p>
+<p class="ver">日迹 · v0.1.58</p>
           </div>
         </div>
       </div>
@@ -2126,7 +2078,7 @@
       <div class="plan-sum" id="planSum"></div>
       <div class="plan-list" id="planList"></div>
       <button class="plan-add" id="planAdd" type="button">＋ 新建长期计划</button>
-      <p class="plan-tip">每天 / 每周几次 / 指定星期几都行；每周送 1 张补签卡（最多攒 3 张），漏打的日子可以补上。打卡记录只存本机。</p>
+      <p class="plan-tip">每天 / 每周几次 / 指定星期 / 周计划都行；每周送 1 张补签卡（最多攒 3 张），漏打的日子可以补上。打卡记录只存本机。</p>
     </div>
   </section>
 
@@ -2375,7 +2327,6 @@
   var esc = function (s) { return String(s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); };
   var uid = function () { return Date.now().toString(36) + Math.random().toString(36).slice(2, 7); };
 
-  var LS_NOTES = 'riji.notes.v1';
   var LS_DIARY = 'riji.diary.v1';
   var LS_PROFILE = 'riji.profile.v1';
   var DEFAULT_NICK = '日迹';
@@ -2391,7 +2342,6 @@
   function readStore(k) {
     try { var v = JSON.parse(localStorage.getItem(k)); return (v && typeof v === 'object') ? v : {}; } catch (e) { return {}; }
   }
-  var notes = readStore(LS_NOTES);   // { 'YYYY-MM-DD': [{id,text,time,done,createdAt}] }
   var diary = readStore(LS_DIARY);   // { 'YYYY-MM-DD': {text, updatedAt} }
   // 旧版「一句话说明」已移除：把以前记下的一句话并入日记正文开头，再删掉旧字段
   (function foldLegacyOneline() {
@@ -2411,302 +2361,17 @@
     if (changed) { try { localStorage.setItem(LS_DIARY, JSON.stringify(diary)); } catch (e) {} }
   })();
 
-  function persistNotes() {
-    try {
-      localStorage.setItem(LS_NOTES, JSON.stringify(notes));
-      syncIsland();
-    } catch (e) { toast(storageOK ? '保存失败：本机存储空间不足' : '保存失败：当前窗口不支持本机存储'); }
-  }
   function persistDiary() { try { localStorage.setItem(LS_DIARY, JSON.stringify(diary)); } catch (e) { toast(storageOK ? '保存失败：本机存储空间不足' : '保存失败：当前窗口不支持本机存储'); } }
-
-  /* ---------------- 灵动岛：把近期带时间的事项同步给安卓壳 ---------------- */
-  function buildIslandSnapshot() {
-    var items = [];
-    var base = parseKey(todayKey);
-    // 今天 + 后两天（覆盖跨零点的下一项），只收带时间且未完成的日程/待办
-    for (var i = 0; i < 3; i++) {
-      var k = keyOf(new Date(base.getFullYear(), base.getMonth(), base.getDate() + i));
-      var arr = notes[k] || [];
-      for (var j = 0; j < arr.length; j++) {
-        var n = arr[j];
-        if (!n || !n.text || !String(n.text).trim()) continue;
-        if (n.type === 'event') {
-          var st = n.start || '', en = n.end || '';
-          if (!st && !en) continue;
-          items.push({ key: k, type: 'event', id: n.id || '', text: String(n.text).slice(0, 100), start: st, end: en });
-        } else if (!n.done && n.time) {
-          items.push({ key: k, type: 'todo', id: n.id || '', text: String(n.text).slice(0, 100), time: n.time });
-        }
-      }
-    }
-    return JSON.stringify({ version: 1, updatedAt: Date.now(), items: items });
-  }
-
-  function syncIsland() {
-    try {
-      if (window.AndroidBridge && typeof window.AndroidBridge.setIslandData === 'function') {
-        window.AndroidBridge.setIslandData(buildIslandSnapshot());
-      }
-    } catch (e) {}
-  }
-
-  function islandBridge() {
-    return (window.AndroidBridge && typeof window.AndroidBridge.setIslandOn === 'function'
-      && typeof window.AndroidBridge.getIslandState === 'function') ? window.AndroidBridge : null;
-  }
-
-  function islandSet(key, val) {
-    var bridge = islandBridge();
-    if (!bridge || typeof bridge.setIslandSetting !== 'function') return false;
-    try { bridge.setIslandSetting(key, String(val)); return true; } catch (e) { return false; }
-  }
-
-  function fmtAheadMin(m) {
-    return m === 120 ? '2 小时' : (m === 60 ? '1 小时' : m + ' 分钟');
-  }
-
-  function setIslandToggle(swId, rowId, val) {
-    var sw = document.getElementById(swId), row = document.getElementById(rowId);
-    if (sw) sw.classList.toggle('on', val);
-    if (row) row.setAttribute('aria-checked', val ? 'true' : 'false');
-  }
-
-  function refreshIslandUI() {
-    var card = document.getElementById('islandCard');
-    if (!card) return;
-    var tile = document.getElementById('tileIsland');
-    var bridge = islandBridge();
-    if (!bridge) { card.classList.add('hidden'); if (tile) tile.classList.add('hidden'); return; }
-    card.classList.remove('hidden');
-    if (tile) tile.classList.remove('hidden');
-    var st = {};
-    try { st = JSON.parse(bridge.getIslandState() || '{}') || {}; } catch (e) { st = {}; }
-    var on = !!st.enabled;
-    var showSec = st.showSec == null ? 15 : Math.max(5, Math.min(120, Number(st.showSec) || 15));
-    var aheadMin = st.aheadMin == null ? 60 : (Number(st.aheadMin) || 60);
-    var offsetDp = st.offsetDp == null ? 4 : Math.max(0, Math.min(60, Number(st.offsetDp) || 0));
-    var atStart = st.atStart !== false;
-    var vibrate = st.vibrate !== false;
-    var merge = st.merge !== false;
-
-    var sw = document.getElementById('islandSwitch');
-    var btn = document.getElementById('btnIsland');
-    var sub = document.getElementById('islandSub');
-    if (sw) sw.classList.toggle('on', on);
-    if (btn) btn.setAttribute('aria-checked', on ? 'true' : 'false');
-    if (sub) {
-      if (on) sub.textContent = '已开启 · 提前 ' + fmtAheadMin(aheadMin) + ' 弹出 · 只显示 ' + showSec + ' 秒';
-      else if (st.pending) sub.textContent = '等待授权…';
-      else if (!st.overlay) sub.textContent = '关闭 · 开启需允许“显示在其他应用上层”';
-      else if (!st.notif) sub.textContent = '关闭 · 开启需允许通知权限';
-      else sub.textContent = '关闭 · 开启后在事项开始前 ' + fmtAheadMin(aheadMin) + ' 弹出，显示 ' + showSec + ' 秒';
-    }
-
-    var opts = document.getElementById('islandOpts');
-    if (opts) opts.classList.toggle('hidden', typeof bridge.setIslandSetting !== 'function');
-
-    var elShowSec = document.getElementById('islandShowSec');
-    if (elShowSec && document.activeElement !== elShowSec) elShowSec.value = String(showSec);
-    var labShow = document.getElementById('islandShowSecVal');
-    if (labShow) labShow.textContent = showSec + ' 秒';
-
-    var segBtns = document.querySelectorAll('#islandAheadSeg .seg-btn');
-    for (var i = 0; i < segBtns.length; i++) {
-      segBtns[i].classList.toggle('active', Number(segBtns[i].dataset.min) === aheadMin);
-    }
-
-    var elOffset = document.getElementById('islandOffset');
-    if (elOffset && document.activeElement !== elOffset) elOffset.value = String(offsetDp);
-    var labOffset = document.getElementById('islandOffsetVal');
-    if (labOffset) labOffset.textContent = offsetDp + ' dp';
-
-    setIslandToggle('swAtStart', 'rowAtStart', atStart);
-    setIslandToggle('swVibrate', 'rowVibrate', vibrate);
-    setIslandToggle('swMerge', 'rowMerge', merge);
-
-    var tb = document.getElementById('btnIslandTest');
-    if (tb) tb.textContent = '测试灵动岛（示例，弹 ' + showSec + ' 秒）';
-  }
-
-  window.__onIslandChange = function () { refreshIslandUI(); };
-
-  function bindIslandUI() {
-    var btn = document.getElementById('btnIsland');
-    if (!btn) return;
-    btn.addEventListener('click', function () {
-      var bridge = islandBridge();
-      if (!bridge) return;
-      var st = {};
-      try { st = JSON.parse(bridge.getIslandState() || '{}') || {}; } catch (e) {}
-      var wantOn = !st.enabled;
-      var res = '';
-      try { res = String(bridge.setIslandOn(wantOn ? '1' : '0') || ''); } catch (e) { res = 'error'; }
-      refreshIslandUI();
-      if (res === 'need_overlay') toast('请允许“显示在其他应用上层”，返回后继续开启');
-      else if (res === 'need_notif') toast('请允许通知权限，允许后自动开启');
-      else if (res === 'on') { toast('灵动岛已开启'); syncIsland(); }
-      else if (res === 'off') toast('灵动岛已关闭');
-      else if (res === 'error') toast('开启失败，请稍后再试');
-    });
-
-    function bindRange(id, valId, key, suffix) {
-      var el = document.getElementById(id), lab = document.getElementById(valId);
-      if (!el) return;
-      var wrap = el.closest ? el.closest('.opt-slider') : el.parentNode;
-      var row = el.closest ? el.closest('.opt-row') : null;
-
-      function refreshLabel() {
-        if (lab) lab.textContent = el.value + suffix;
-        if (key === 'showSec') {
-          var tb = document.getElementById('btnIslandTest');
-          if (tb) tb.textContent = '测试灵动岛（示例，弹 ' + el.value + ' 秒）';
-        }
-      }
-
-      el.addEventListener('input', refreshLabel);
-      el.addEventListener('change', function () {
-        islandSet(key, el.value);
-        refreshIslandUI();
-      });
-
-      // 滑块要先按住约 0.4 秒才会激活，激活后左右拖动才改数值；
-      // 直接点一下、或者手指上下滑页面（没按住就移动）都不会误改。
-      var hold = { timer: null, pid: null, armed: false, sx: 0, sy: 0, lx: 0, rect: null };
-
-      function setFromX(x) {
-        if (!hold.rect) return;
-        var min = Number(el.min || 0), max = Number(el.max || 100), step = Number(el.step || 1) || 1;
-        var pad = 8;
-        var usable = Math.max(1, hold.rect.width - pad * 2);
-        var ratio = Math.max(0, Math.min(1, (x - hold.rect.left - pad) / usable));
-        var v = Math.round((min + ratio * (max - min)) / step) * step;
-        v = Math.max(min, Math.min(max, v));
-        if (String(v) !== String(el.value)) {
-          el.value = String(v);
-          el.dispatchEvent(new Event('input', { bubbles: true }));
-        }
-      }
-
-      function endHold() {
-        if (hold.timer) { clearTimeout(hold.timer); hold.timer = null; }
-        if (wrap) wrap.classList.remove('arming', 'armed');
-        if (row) row.classList.remove('armed');
-        hold.pid = null;
-        hold.armed = false;
-        window.removeEventListener('pointermove', onRangeMove, true);
-        window.removeEventListener('pointerup', onRangeUp, true);
-        window.removeEventListener('pointercancel', onRangeCancel, true);
-      }
-
-      function armRange() {
-        hold.timer = null;
-        if (hold.pid === null) return;
-        hold.armed = true;
-        if (wrap) { wrap.classList.remove('arming'); wrap.classList.add('armed'); }
-        if (row) row.classList.add('armed');
-        try { if (navigator.vibrate) navigator.vibrate(10); } catch (e) {}
-        setFromX(hold.lx);
-      }
-
-      function onRangeMove(e) {
-        if (e.pointerId !== hold.pid) return;
-        hold.lx = e.clientX;
-        if (!hold.armed) {
-          // 还没激活就移动：在滑页面或误碰，直接放弃
-          if (Math.abs(e.clientX - hold.sx) > 10 || Math.abs(e.clientY - hold.sy) > 10) endHold();
-          return;
-        }
-        if (e.cancelable) e.preventDefault();
-        setFromX(e.clientX);
-      }
-
-      function onRangeUp(e) {
-        if (e.pointerId !== hold.pid) return;
-        var wasArmed = hold.armed;
-        if (wasArmed) {
-          setFromX(e.clientX);
-          el.dispatchEvent(new Event('change', { bubbles: true }));
-        }
-        endHold();
-      }
-
-      function onRangeCancel(e) {
-        if (e.pointerId !== hold.pid) return;
-        if (hold.armed) el.dispatchEvent(new Event('change', { bubbles: true }));
-        endHold();
-      }
-
-      if (wrap) {
-        wrap.addEventListener('pointerdown', function (e) {
-          if (e.pointerType === 'mouse' && e.button !== 0) return;
-          endHold();
-          hold.pid = e.pointerId;
-          hold.sx = e.clientX; hold.sy = e.clientY; hold.lx = e.clientX;
-          hold.armed = false;
-          hold.rect = el.getBoundingClientRect();
-          wrap.classList.add('arming');
-          window.addEventListener('pointermove', onRangeMove, true);
-          window.addEventListener('pointerup', onRangeUp, true);
-          window.addEventListener('pointercancel', onRangeCancel, true);
-          hold.timer = setTimeout(armRange, 400);
-        });
-      }
-    }
-    bindRange('islandShowSec', 'islandShowSecVal', 'showSec', ' 秒');
-    bindRange('islandOffset', 'islandOffsetVal', 'offsetDp', ' dp');
-
-    var aheadSeg = document.getElementById('islandAheadSeg');
-    if (aheadSeg) {
-      aheadSeg.addEventListener('click', function (e) {
-        var b = e.target.closest('.seg-btn');
-        if (!b) return;
-        islandSet('aheadMin', b.dataset.min);
-        refreshIslandUI();
-      });
-    }
-
-    function bindToggle(rowId, key) {
-      var row = document.getElementById(rowId);
-      if (!row) return;
-      row.addEventListener('click', function () {
-        var cur = row.getAttribute('aria-checked') === 'true';
-        islandSet(key, cur ? '0' : '1');
-        refreshIslandUI();
-      });
-    }
-    bindToggle('rowAtStart', 'atStart');
-    bindToggle('rowVibrate', 'vibrate');
-    bindToggle('rowMerge', 'merge');
-
-    var tb = document.getElementById('btnIslandTest');
-    if (tb) {
-      tb.addEventListener('click', function () {
-        var bridge = islandBridge();
-        if (!bridge || typeof bridge.testIsland !== 'function') { toast('当前版本暂不支持测试'); return; }
-        var res = '';
-        try { res = String(bridge.testIsland() || ''); } catch (e) { res = 'error'; }
-        if (res === 'ok') toast('已发送测试提醒，留意屏幕顶部');
-        else if (res === 'need_on') toast('请先打开灵动岛开关');
-        else if (res === 'need_overlay') toast('请允许“显示在其他应用上层”后再测试');
-        else if (res === 'pending') toast('请先完成权限授权');
-        else toast('测试失败，请稍后再试');
-      });
-    }
-
-    refreshIslandUI();
-  }
 
   /* ---------------- 状态 ---------------- */
   var tab = 'cal';
   var sel = todayKey;
   var view = { y: parseKey(sel).getFullYear(), m: parseKey(sel).getMonth() };
-  var editingId = null;
   var diaryTimer = null;
   var diaryDirty = false;
 
   var el = {
     content: $('#content'), grid: $('#calGrid'), monthTitle: $('#monthTitle'),
-    dayTitle: $('#dayTitle'), dayWeek: $('#dayWeek'), dayToday: $('#dayToday'), dayCount: $('#dayCount'), noteList: $('#noteList'),
     diaryText: $('#diaryText'), diaryTitle: $('#diaryTitle'), diarySub: $('#diarySub'), diaryCount: $('#diaryCount'), diaryStatus: $('#diaryStatus'),
     dlg: $('#dlg'), toast: $('#toast')
   };
@@ -2768,10 +2433,9 @@
       if (d.getMonth() !== view.m) cls += ' out';
       if (k === todayKey) cls += ' today';
       if (k === sel) cls += ' sel';
-      var hasN = notes[k] && notes[k].length > 0;
       var rec = diary[k];
       var hasD = diaryHasContent(rec);
-      var dots = (hasN ? '<i class="dot dot-n"></i>' : '') + (hasD ? '<i class="dot dot-d"></i>' : '') + (planDays[k] ? '<i class="dot dot-p"></i>' : '');
+      var dots = (hasD ? '<i class="dot dot-d"></i>' : '') + (planDays[k] ? '<i class="dot dot-p"></i>' : '');
       var moodHTML = moodDayThumb(rec && getMood(rec.mood));
       html += '<button class="' + cls + '" type="button" data-key="' + k + '">' +
                 '<span class="num">' + d.getDate() + '</span>' +
@@ -2782,174 +2446,13 @@
     if (typeof renderPlanStrip === 'function') renderPlanStrip();
   }
 
-  function isEvent(n) { return !!(n && n.type === 'event'); }
-  function noteStartTime(n) { return isEvent(n) ? (n.start || n.end || '') : (n.time || ''); }
-
-  function cmpNote(a, b) {
-    var ta = noteStartTime(a), tb = noteStartTime(b);
-    if (!!ta !== !!tb) return ta ? -1 : 1;
-    if (ta && tb && ta !== tb) return ta < tb ? -1 : 1;
-    return (a.createdAt || 0) - (b.createdAt || 0);
-  }
-
-  function noteHTML(n) {
-    if (editingId === n.id) return editNoteHTML(n);
-    var ev = isEvent(n);
-    var timeHTML = '';
-    if (ev) {
-      if (n.start && n.end) timeHTML = '<span class="ntime ev">' + esc(n.start) + '–' + esc(n.end) + '</span>';
-      else if (n.start) timeHTML = '<span class="ntime ev">' + esc(n.start) + ' 起</span>';
-      else if (n.end) timeHTML = '<span class="ntime ev">至 ' + esc(n.end) + '</span>';
-    } else if (n.time) timeHTML = '<span class="ntime">' + esc(n.time) + '</span>';
-    return '<li class="note' + (n.done && !ev ? ' done' : '') + (ev ? ' event' : '') + '" data-id="' + n.id + '">' +
-      (ev ? '' : '<button class="check" type="button" aria-label="' + (n.done ? '标为未完成' : '标为完成') + '">' + IC_CHECK + '</button>') +
-      timeHTML +
-      '<span class="ntext">' + esc(n.text) + '</span>' +
-      '<button class="del" type="button" aria-label="删除">' + IC_X + '</button>' +
-    '</li>';
-  }
-
-  function editNoteHTML(n) {
-    var ev = isEvent(n);
-    var checkBtn = ev ? '' : '<button class="check" type="button" aria-label="' + (n.done ? '标为未完成' : '标为完成') + '">' + IC_CHECK + '</button>';
-    var timeRow;
-    if (ev) {
-      timeRow = '<div class="edit-time-row">' +
-        '<input class="time-input" type="time" data-field="start" value="' + (n.start || '') + '" aria-label="开始时间">' +
-        '<span class="time-sep">–</span>' +
-        '<input class="time-input" type="time" data-field="end" value="' + (n.end || '') + '" aria-label="结束时间">' +
-        '</div>';
-    } else {
-      var hasTime = !!n.time;
-      timeRow = '<div class="edit-time-row">' +
-        '<button class="time-toggle' + (hasTime ? ' hidden' : '') + '" type="button" aria-label="给这条待办加时间">' + IC_CLOCK + '</button>' +
-        '<input class="time-input' + (hasTime ? '' : ' hidden') + '" type="time" data-field="time" value="' + (n.time || '') + '" aria-label="时间">' +
-        '</div>';
-    }
-    return '<li class="note editing' + (n.done && !ev ? ' done' : '') + (ev ? ' event' : '') + '" data-id="' + n.id + '">' +
-      checkBtn +
-      '<div class="note-edit">' +
-        timeRow +
-        '<input class="edit-input" type="text" maxlength="200" value="' + esc(n.text) + '" data-field="text" enterkeyhint="done">' +
-      '</div>' +
-      '<button class="del" type="button" aria-label="删除">' + IC_X + '</button>' +
-    '</li>';
-  }
-
-  function renderDayPanel() {
-    var d = parseKey(sel);
-    var list = (notes[sel] || []).slice().sort(cmpNote);
-    el.dayTitle.textContent = (d.getMonth() + 1) + '月' + d.getDate() + '日';
-    el.dayWeek.textContent = '周' + WEEK[d.getDay()];
-    el.dayToday.classList.toggle('hidden', sel !== todayKey);
-    var done = list.filter(function (n) { return !isEvent(n) && n.done; }).length;
-    el.dayCount.textContent = list.length ? (list.length + ' 条' + (done ? ' · 已完成 ' + done : '')) : '';
-
-    if (!list.length) {
-      el.noteList.innerHTML = '<li class="empty">' + IC_EMPTY + '<span>这一天还没有日程</span></li>';
-      return;
-    }
-    el.noteList.innerHTML = list.map(noteHTML).join('');
-    if (editingId) {
-      var li = el.noteList.querySelector('.note.editing');
-      if (li) {
-        var inp = li.querySelector('.edit-input');
-        if (inp) {
-          inp.focus();
-          var len = inp.value.length;
-          try { inp.setSelectionRange(len, len); } catch (e) {}
-        }
-        bindEdit(li);
-      }
-    }
-  }
-
-  function bindEdit(li) {
-    var id = editingId;
-    var finished = false;
-    var arr = notes[sel] || [];
-    var item = null;
-    for (var i = 0; i < arr.length; i++) if (arr[i].id === id) item = arr[i];
-    if (!item) { editingId = null; renderDayPanel(); return; }
-
-    var textInput = li.querySelector('[data-field="text"]');
-
-    function readFields() {
-      // 校验并写回；返回 false 表示校验不通过，保持编辑态
-      if (isEvent(item)) {
-        var st = li.querySelector('[data-field="start"]').value || '';
-        var en = li.querySelector('[data-field="end"]').value || '';
-        if (st && en && en <= st) { toast('结束时间要晚于开始时间'); return false; }
-        item.start = st;
-        item.end = en;
-      } else {
-        var tEl = li.querySelector('[data-field="time"]');
-        item.time = (tEl && !tEl.classList.contains('hidden')) ? (tEl.value || '') : '';
-      }
-      var v = textInput.value.trim();
-      if (v) item.text = v;
-      return true;
-    }
-
-    function commit() {
-      if (finished) return;
-      if (!readFields()) return;
-      finished = true;
-      editingId = null;
-      persistNotes();
-      renderDayPanel();
-      renderCalendar();
-    }
-
-    function cancel() {
-      if (finished) return;
-      finished = true;
-      editingId = null;
-      renderDayPanel();
-    }
-
-    textInput.addEventListener('keydown', function (e) {
-      if (e.key === 'Enter') { e.preventDefault(); commit(); }
-      else if (e.key === 'Escape') { cancel(); }
-    });
-
-    // 焦点离开整条（点到别处）才算写完；在同一条内部切换焦点不提交。
-    // 打开原生时间选择器时输入框仍持有焦点，也不提交。
-    li.addEventListener('focusout', function (e) {
-      var rel = e.relatedTarget;
-      if (rel && li.contains(rel)) return;
-      if (!rel && li.contains(document.activeElement)) return;
-      commit();
-    });
-
-    // 时间输入框：选完时间就整条提交
-    var timeInputs = li.querySelectorAll('.time-input');
-    for (var t = 0; t < timeInputs.length; t++) {
-      timeInputs[t].addEventListener('change', function () { commit(); });
-    }
-
-    // 待办：点时钟按钮显示时间输入框
-    var toggle = li.querySelector('.time-toggle');
-    if (toggle) {
-      toggle.addEventListener('click', function () {
-        toggle.classList.add('hidden');
-        var tEl = li.querySelector('[data-field="time"]');
-        tEl.classList.remove('hidden');
-        try { tEl.showPicker && tEl.showPicker(); } catch (err) {}
-        tEl.focus();
-      });
-    }
-  }
-
   function selectDate(key) {
     if (tab === 'diary' && key !== sel) flushDiary();
     sel = key;
     var d = parseKey(key);
     view.y = d.getFullYear();
     view.m = d.getMonth();
-    editingId = null;
     renderCalendar();
-    renderDayPanel();
     if (tab === 'diary') openDiaryFor(key);
   }
 
@@ -3057,411 +2560,6 @@
     bindMonthBtn('nextMonth', 1);
   })();
   $('#calToday').addEventListener('click', function () { selectDate(todayKey); });
-
-  el.noteList.addEventListener('click', function (e) {
-    var li = e.target.closest('.note');
-    if (!li) return;
-    var id = li.dataset.id;
-    var arr = notes[sel] || [];
-    var target = null;
-    for (var i = 0; i < arr.length; i++) if (arr[i].id === id) target = arr[i];
-    if (!target) return;
-
-    if (e.target.closest('.check')) {
-      target.done = !target.done;
-      persistNotes();
-      renderDayPanel();
-    } else if (e.target.closest('.del')) {
-      notes[sel] = arr.filter(function (x) { return x.id !== id; });
-      if (!notes[sel].length) delete notes[sel];
-      if (editingId === id) editingId = null;
-      persistNotes();
-      renderDayPanel();
-      renderCalendar();
-      toast('已删除');
-    } else if (e.target.closest('.ntext')) {
-      editingId = id;
-      renderDayPanel();
-    }
-  });
-
-  /* ================= 一句话：跳到某天 / 记一条 ================= */
-  var CN_DIGIT = { '零': 0, '〇': 0, '一': 1, '二': 2, '两': 2, '三': 3, '四': 4, '五': 5, '六': 6, '七': 7, '八': 8, '九': 9 };
-  var RE_QN = '(?:\\d{1,2}|[零〇一二两三四五六七八九十]{1,3})';
-
-  function cnToNum(s) {
-    s = String(s == null ? '' : s).trim();
-    if (/^\d+$/.test(s)) return parseInt(s, 10);
-    if (!s) return NaN;
-    if (s === '十') return 10;
-    var i = s.indexOf('十');
-    if (i >= 0) {
-      var tens = i === 0 ? 1 : CN_DIGIT[s.charAt(i - 1)];
-      var ones = i === s.length - 1 ? 0 : CN_DIGIT[s.charAt(i + 1)];
-      if (tens == null || ones == null) return NaN;
-      return tens * 10 + ones;
-    }
-    if (s.length === 1 && CN_DIGIT[s] != null) return CN_DIGIT[s];
-    return NaN;
-  }
-
-  function periodHour(h, period) {
-    if (!period) return h;
-    if (/下午|傍晚|晚上|夜里/.test(period)) { if (h < 12) h += 12; }
-    else if (/中午/.test(period)) { if (h >= 1 && h <= 10) h += 12; }
-    else if (/凌晨|上午|早上|早晨/.test(period)) { if (h === 12) h = 0; }
-    return h;
-  }
-
-  function fmtQuickChip(key) {
-    var d = parseKey(key);
-    return d.getFullYear() + '年' + (d.getMonth() + 1) + '月' + d.getDate() + '日 周' + WEEK[d.getDay()];
-  }
-
-  /**
-   * 解析一句话，例如：
-   *   1月24日提醒我交报告            → 2027-01-24 待办「交报告」
-   *   明天下午2点到4点 组会          → 明天 14:00–16:00 日程「组会」
-   *   下周三早上8点半 体检           → 下周三 08:30 待办「体检」
-   *   2月14日                       → 只跳到这一天
-   * 返回 null 表示没看懂；{error} 表示时间有问题；其余字段描述解析结果。
-   */
-  function parseQuick(raw, baseKey) {
-    var input = String(raw == null ? '' : raw).replace(/\u3000/g, ' ').trim();
-    if (!input) return null;
-    // 把“今晚 / 明早”拆成“今天+晚上 / 明天+早上”，日期和时间各认各的
-    var rest = input
-      .replace(/今晚|今天晚上/g, '今天晚上')
-      .replace(/明晚/g, '明天晚上')
-      .replace(/明早|明天早晨/g, '明天早上')
-      .replace(/今早|今天早晨/g, '今天早上');
-
-    var now = new Date();
-    var y0 = now.getFullYear();
-    var today = keyOf(now);
-
-    function take(re) {
-      var mm = re.exec(rest);
-      if (!mm) return null;
-      rest = rest.slice(0, mm.index) + ' ' + rest.slice(mm.index + mm[0].length);
-      return mm;
-    }
-
-    var hasDate = false, dateKey = '';
-    function setDate(y, mo, da) {
-      var dd = new Date(y, mo - 1, da);
-      if (dd.getFullYear() !== y || dd.getMonth() !== mo - 1 || dd.getDate() !== da) return false;
-      dateKey = keyOf(dd);
-      hasDate = true;
-      return true;
-    }
-
-    var m;
-    // 2027-1-24 / 2027/1/24 / 2027.1.24
-    m = take(/(\d{4})\s*[-/.]\s*(\d{1,2})\s*[-/.]\s*(\d{1,2})/);
-    if (m) setDate(+m[1], +m[2], +m[3]);
-
-    // 2027年1月24日 / 1月24日 / 1月24号（没写年份且今年已过 → 顺延到明年）
-    if (!hasDate) {
-      m = take(new RegExp('(?:(\\d{4})\\s*年\\s*)?(' + RE_QN + ')\\s*月\\s*(' + RE_QN + ')\\s*[日号]?'));
-      if (m) {
-        var mo = cnToNum(m[2]), da = cnToNum(m[3]);
-        var y = m[1] ? +m[1] : y0;
-        if (mo >= 1 && mo <= 12 && da >= 1 && da <= 31 && setDate(y, mo, da) && !m[1] && dateKey < today) {
-          setDate(y + 1, mo, da);
-        }
-      }
-    }
-
-    // 下个月 24 号 / 这个月 24 号
-    if (!hasDate) {
-      m = take(new RegExp('(下个?月|下月|这个月|本月)\\s*(' + RE_QN + ')\\s*[日号]?'));
-      if (m) {
-        var dnum = cnToNum(m[2]);
-        var yy = y0, mi = now.getMonth() + (/^下/.test(m[1]) ? 1 : 0);
-        if (mi > 11) { mi -= 12; yy++; }
-        if (dnum >= 1 && dnum <= 31) setDate(yy, mi + 1, dnum);
-      }
-    }
-
-    // 今天 / 明天 / 后天 / 大后天
-    if (!hasDate) {
-      m = take(/大后天|后天|明天|明日|今天|今日|今儿/);
-      if (m) {
-        var off = { '大后天': 3, '后天': 2, '明天': 1, '明日': 1, '今天': 0, '今日': 0, '今儿': 0 }[m[0]];
-        dateKey = addDays(today, off);
-        hasDate = true;
-      }
-    }
-
-    // 3 天后 / 两周后 / 3 个星期后
-    if (!hasDate) {
-      m = take(new RegExp('(' + RE_QN + ')\\s*个?\\s*(天|日|周|星期|礼拜)\\s*(?:之?后|以后)'));
-      if (m) {
-        var n = cnToNum(m[1]);
-        if (!isNaN(n)) {
-          dateKey = addDays(today, /天|日/.test(m[2]) ? n : n * 7);
-          hasDate = true;
-        }
-      }
-    }
-
-    // 周三 / 这周五 / 下周三 / 下下周一
-    if (!hasDate) {
-      m = take(/(下下|下|这|本)?(?:个)?(?:周|星期|礼拜)\s*([一二三四五六日天1-7])/);
-      if (m) {
-        var map = { '一': 1, '二': 2, '三': 3, '四': 4, '五': 5, '六': 6, '日': 0, '天': 0, '7': 0 };
-        var dow = map[m[2]];
-        var cur = parseKey(today);
-        var curMon = (cur.getDay() + 6) % 7; // 周一=0 … 周日=6
-        var target = (dow + 6) % 7;
-        var diff = target - curMon;
-        var pre = m[1] || '';
-        if (pre === '下下') diff += 14;
-        else if (pre === '下') diff += 7;
-        else if (!pre && diff < 0) diff += 7;
-        dateKey = addDays(today, diff);
-        hasDate = true;
-      }
-    }
-
-    // 只说了日子：24 号 / 24 日（这个月已过就排到下个月）
-    if (!hasDate) {
-      m = take(new RegExp('(' + RE_QN + ')\\s*[日号]'));
-      if (m) {
-        var bd = cnToNum(m[1]);
-        if (bd >= 1 && bd <= 31) {
-          var by = y0, bm = now.getMonth() + 1;
-          if (!setDate(by, bm, bd) || dateKey < today) {
-            hasDate = false;
-            bm++;
-            if (bm > 12) { bm -= 12; by++; }
-            setDate(by, bm, bd);
-          }
-        }
-      }
-    }
-
-    // ---- 时间（单个或“到/至/-”区间）----
-    var T_RE = /(上午|早上|早晨|凌晨|中午|下午|傍晚|晚上|夜里)?\s*(\d{1,2}|[零〇一二两三四五六七八九十]{1,3})\s*(?:[:：]\s*(\d{1,2})|(?:点|时)\s*(?:(半)|(一刻)|(三刻)|(\d{1,2})\s*分?)?)/g;
-    var times = [], tm;
-    while ((tm = T_RE.exec(rest))) {
-      var rawH = tm[2], period = tm[1] || '';
-      var h = cnToNum(rawH);
-      if (isNaN(h) || h > 24) continue;
-      // 光秃秃一个“一点”多半是“早一点 / 快一点”，不当时间
-      if (!period && rawH === '一') continue;
-      var mins = 0;
-      if (tm[4]) mins = 30;
-      else if (tm[5]) mins = 15;
-      else if (tm[6]) mins = 45;
-      else if (tm[3] != null) mins = cnToNum(tm[3]);
-      else if (tm[7] != null) mins = cnToNum(tm[7]);
-      if (isNaN(mins) || mins < 0 || mins > 59) continue;
-      h = periodHour(h, period);
-      if (h > 23) continue;
-      times.push({ start: tm.index, end: tm.index + tm[0].length, h: h, m: mins, period: period });
-    }
-    function hhmm(hh, mm) { return pad(hh) + ':' + pad(mm); }
-    var singleTime = '', rangeStart = '', rangeEnd = '', spans = [];
-    if (times.length) {
-      var t1 = times[0];
-      var t2 = null;
-      if (times.length > 1) {
-        var between = rest.slice(t1.end, times[1].start);
-        if (/^\s*(?:到|至|[-–—~～]|to)\s*$/i.test(between)) t2 = times[1];
-      }
-      if (t2) {
-        spans.push([t1.start, t2.end]); // 连同两个时间中间的“到 / 至 / -”一起去掉
-        var h2 = t2.h, m2 = t2.m;
-        // “下午2点到4点”：结束没带上下午，就顺着开始的时间补上 12 小时
-        if (!t2.period && h2 < 12 && h2 < t1.h) h2 += 12;
-        if (hhmm(h2, m2) <= hhmm(t1.h, t1.m)) return { error: '结束时间要晚于开始时间' };
-        rangeStart = hhmm(t1.h, t1.m);
-        rangeEnd = hhmm(h2, m2);
-      } else {
-        spans.push([t1.start, t1.end]);
-        singleTime = hhmm(t1.h, t1.m);
-      }
-    }
-    spans.sort(function (a, b) { return b[0] - a[0]; });
-    for (var si = 0; si < spans.length; si++) {
-      rest = rest.slice(0, spans[si][0]) + ' ' + rest.slice(spans[si][1]);
-    }
-
-    // ---- 剩下的就是内容 ----
-    var text = rest.replace(/\s+/g, ' ').trim();
-    text = text.replace(/^[\s,，、。；;:：\-—]+/, '').trim();
-    text = text.replace(/^(?:请|麻烦)?\s*(?:提醒我一下|提醒我|提醒一下|提醒|记得要|记得|别忘了我|别忘记我|别忘记|别忘了|不要忘记|不要忘了|要记得|要)\s*[，,、]?\s*/, '').trim();
-    text = text.replace(/[\s,，、]+$/, '').trim();
-    if (text.length > 200) text = text.slice(0, 200);
-
-    var hasTime = !!(singleTime || rangeStart);
-    if (!hasDate && !text && !hasTime) return null;
-
-    return {
-      dateKey: hasDate ? dateKey : (baseKey || today),
-      isDefaultDate: !hasDate,
-      hasDate: hasDate,
-      hasTime: hasTime,
-      text: text,
-      isJump: hasDate && !text,
-      type: rangeStart ? 'event' : 'todo',
-      time: singleTime,
-      start: rangeStart,
-      end: rangeEnd
-    };
-  }
-
-  function renderQuickPreview(res, raw, type) {
-    var box = $('#quickPrev');
-    if (!box) return;
-    var val = String(raw == null ? '' : raw).trim();
-    if (!val) {
-      box.innerHTML = '<div class="qp-hint">写一句，比如「1月24日 下午3点 提醒我交报告」；只写「1月24日」就直接跳到那一天。</div>';
-      return;
-    }
-    if (!res) {
-      box.innerHTML = '<div class="qp-hint">没太看懂这句。试试带上日期或时间：明天 9点 交作业 / 下周三下午2点到4点 组会</div>';
-      return;
-    }
-    if (res.error) {
-      box.innerHTML = '<div class="qp-hint qp-err">' + esc(res.error) + '</div>';
-      return;
-    }
-    var effType = type === 'event' ? 'event' : 'todo';
-    var html = '<div class="qp-row"><span class="qp-chip">' + esc(fmtQuickChip(res.dateKey)) + '</span>';
-    if (res.text || res.hasTime) {
-      if (effType === 'event') {
-        var evS = res.start || res.time || '', evE = res.end || '';
-        html += '<span class="qp-chip tea">日程</span>';
-        if (evS && evE) html += '<span class="qp-chip">' + esc(evS + '–' + evE) + '</span>';
-        else if (evS) html += '<span class="qp-chip">' + esc(evS + ' 起') + '</span>';
-        else if (evE) html += '<span class="qp-chip">至 ' + esc(evE) + '</span>';
-      } else {
-        var single = res.time || res.start || '';
-        if (single) html += '<span class="qp-chip">' + esc(single) + '</span>';
-        html += '<span class="qp-chip tea">待办</span>';
-      }
-    }
-    html += '</div>';
-    if (res.text) {
-      html += '<div class="qp-row"><span class="qp-text">' + esc(res.text) + '</span></div>';
-    } else if (res.hasTime) {
-      html += '<div class="qp-hint">时间认出来了，再写点要做什么就能添加。</div>';
-    } else {
-      html += '<div class="qp-hint">只说了日期，确定后直接跳到这一天。</div>';
-    }
-    if (res.isDefaultDate) html += '<div class="qp-hint">没说日期，默认记到当前选中的这一天。</div>';
-    box.innerHTML = html;
-  }
-
-  /* ---- 「一句话」弹窗：类型切换、预览与确定按钮 ---- */
-  var quickType = 'todo'; // “一句话”里要创建的类型：todo 待办 / event 日程
-
-  function setQuickType(t) {
-    quickType = t === 'event' ? 'event' : 'todo';
-    var seg = $('#quickSeg');
-    if (!seg) return;
-    Array.prototype.forEach.call(seg.querySelectorAll('.seg-btn'), function (b) {
-      b.classList.toggle('active', b.dataset.type === quickType);
-    });
-  }
-
-  /** 刷新“一句话”弹窗的预览和确定按钮（输入、类型切换都走这里）
-   *  autoType !== false 时：解析出完整时间区间（如 14:00–16:00）会自动切到“日程”；手动点类型切换时传 false */
-  function refreshQuickDialog(autoType) {
-    var inp = $('#quickInput'), okBtn = $('#quickOk');
-    if (!inp || !okBtn) return;
-    var res = parseQuick(inp.value, sel);
-    if (autoType !== false && res && !res.error && res.start && res.end) setQuickType('event');
-    // 只认出了时间、还没写内容：预览里把时间显示出来，但先不让添加
-    var needText = !!(res && !res.error && !res.text && !res.isJump);
-    okBtn.disabled = !res || !!res.error || needText;
-    okBtn.textContent = (res && res.isJump) ? '跳到这一天' : '添加';
-    renderQuickPreview(res, inp.value, quickType);
-  }
-
-  function openQuickDialog(opts) {
-    opts = opts || {};
-    quickType = 'todo';
-    el.dlg.classList.add('quick');
-    el.dlg.innerHTML =
-      '<div class="dlg-body">' +
-        '<div class="quick-head">' +
-          '<h3>一句话</h3>' +
-          '<div class="seg" id="quickSeg">' +
-            '<button class="seg-btn active" type="button" data-type="todo">待办</button>' +
-            '<button class="seg-btn" type="button" data-type="event">日程</button>' +
-          '</div>' +
-        '</div>' +
-        '<div class="quick-row">' +
-          '<input id="quickInput" class="quick-input" type="text" maxlength="120" placeholder="1月24日 下午3点 提醒我交报告" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="done">' +
-        '</div>' +
-        '<div class="quick-prev" id="quickPrev"></div>' +
-      '</div>' +
-      '<div class="dlg-actions">' +
-        '<button type="button" class="btn ghost" data-act="cancel">取消</button>' +
-        '<button type="button" class="btn primary" data-act="ok" id="quickOk">添加</button>' +
-      '</div>';
-    var inp = $('#quickInput'), okBtn = $('#quickOk');
-    if (opts.prefill) inp.value = opts.prefill;
-
-    function close() { if (el.dlg.open) el.dlg.close(); }
-
-    function submit() {
-      var res = parseQuick(inp.value, sel);
-      if (!res) { toast('还没写日期或内容'); try { inp.focus(); } catch (e) {} return; }
-      if (res.error) { toast(res.error); return; }
-      if (!res.text) {
-        if (!res.isJump) { toast('时间认出来了，再写点要做什么'); try { inp.focus(); } catch (e) {} return; }
-        close();
-        selectDate(res.dateKey);
-        toast('已跳到 ' + fmtQuickChip(res.dateKey));
-        return;
-      }
-      var item;
-      if (quickType === 'event') {
-        // 日程起止时间选填：区间两个都填；单个时间只填开始；都没提就留空
-        item = { id: uid(), type: 'event', text: res.text, start: res.start || res.time || '', end: res.end || '', createdAt: Date.now() };
-      } else {
-        item = { id: uid(), text: res.text, time: res.time || res.start || '', done: false, createdAt: Date.now() };
-      }
-      if (!notes[res.dateKey]) notes[res.dateKey] = [];
-      notes[res.dateKey].push(item);
-      persistNotes();
-      close();
-      selectDate(res.dateKey);
-      toast('已记到 ' + fmtQuickChip(res.dateKey));
-    }
-
-    inp.addEventListener('input', function () { refreshQuickDialog(true); });
-    inp.addEventListener('keydown', function (e) {
-      if (e.key === 'Enter') { e.preventDefault(); if (!okBtn.disabled) submit(); }
-    });
-    $('#quickSeg').addEventListener('click', function (e) {
-      var b = e.target.closest('.seg-btn');
-      if (!b) return;
-      setQuickType(b.dataset.type);
-      refreshQuickDialog(false);
-    });
-    el.dlg.querySelector('[data-act="cancel"]').addEventListener('click', close);
-    okBtn.addEventListener('click', submit);
-    el.dlg.onclick = function (e) { if (e.target === el.dlg) close(); };
-
-    if (el.dlg.open) el.dlg.close();
-    el.dlg.showModal();
-    refreshQuickDialog(true);
-    try { inp.focus(); } catch (e) {}
-  }
-
-  /* ---- 顶部「一句话」按钮：点一下打开窗口（唯一的添加入口） ---- */
-  (function () {
-    var btn = $('#quickOpen');
-    if (!btn) return;
-    btn.addEventListener('click', function () { openQuickDialog(); });
-    btn.addEventListener('contextmenu', function (e) { e.preventDefault(); });
-  })();
 
   /* ================= 日记 ================= */
   function fmtDiaryHead(key) {
@@ -5524,7 +4622,7 @@
   });
 
   /* ================= 我的：图标网格与子页 ================= */
-  var MINE_PANE_TITLES = { island: '灵动岛', settings: '设置', about: '说明' };
+  var MINE_PANE_TITLES = { settings: '设置', about: '说明' };
   function mineGoHome() {
     var home = document.getElementById('mineHome');
     var detail = document.getElementById('mineDetail');
@@ -5549,7 +4647,6 @@
     if (t) t.textContent = title;
     home.classList.add('hidden');
     detail.classList.remove('hidden');
-    if (name === 'island' && typeof refreshIslandUI === 'function') refreshIslandUI();
     if (el && el.content) el.content.scrollTop = 0;
   }
   // 说明页折叠面板：点标题展开/收起对应小功能说明
@@ -5608,8 +4705,7 @@
 
   /* ================= 备份与导入 ================= */
   function dataCounts() {
-    var n = 0, d = 0, days = {};
-    for (var k in notes) { if (Object.prototype.hasOwnProperty.call(notes, k) && notes[k] && notes[k].length) { n += notes[k].length; days[k] = 1; } }
+    var d = 0, days = {};
     for (var k2 in diary) {
       var r2 = diary[k2];
       if (!r2) continue;
@@ -5617,12 +4713,11 @@
       if (hasText2) d++;
       if (diaryHasContent(r2)) days[k2] = 1;
     }
-    return { notes: n, diary: d, days: Object.keys(days).length };
+    return { diary: d, days: Object.keys(days).length };
   }
 
   function renderData() {
     var c = dataCounts();
-    $('#stNotes').textContent = c.notes;
     $('#stDiary').textContent = c.diary;
     $('#stDays').textContent = c.days;
     var pgs = planGlobalStats();
@@ -6301,25 +5396,9 @@
   }
 
   function normalizeBackup(obj) {
-    // 只接收自己导出的结构，并把每条记录补齐成合法形状
-    if (!obj || obj.app !== 'riji' || !obj.notes || !obj.diary || typeof obj.notes !== 'object' || typeof obj.diary !== 'object') return null;
-    var outNotes = {}, outDiary = {};
-    Object.keys(obj.notes).forEach(function (k) {
-      if (!/^\d{4}-\d{2}-\d{2}$/.test(k) || !Array.isArray(obj.notes[k])) return;
-      var arr = obj.notes[k].filter(function (n) { return n && typeof n.text === 'string' && n.text.trim(); }).map(function (n) {
-        var base = { id: typeof n.id === 'string' && n.id ? n.id : uid(), text: n.text.slice(0, 500), createdAt: +n.createdAt || Date.now() };
-        if (n.type === 'event') {
-          base.type = 'event';
-          base.start = /^\d{2}:\d{2}$/.test(n.start || '') ? n.start : '';
-          base.end = /^\d{2}:\d{2}$/.test(n.end || '') ? n.end : '';
-        } else {
-          base.time = /^\d{2}:\d{2}$/.test(n.time || '') ? n.time : '';
-          base.done = !!n.done;
-        }
-        return base;
-      });
-      if (arr.length) outNotes[k] = arr;
-    });
+    // 只接收 json 备份里的日记部分（旧备份里的待办/日程已不再支持）
+    if (!obj || obj.app !== 'riji' || !obj.diary || typeof obj.diary !== 'object') return null;
+    var outDiary = {};
     Object.keys(obj.diary).forEach(function (k) {
       if (!/^\d{4}-\d{2}-\d{2}$/.test(k)) return;
       var r = obj.diary[k];
@@ -6335,7 +5414,7 @@
       if (wd) rec.weather = wd.id;
       outDiary[k] = rec;
     });
-    return { notes: outNotes, diary: outDiary };
+    return { diary: outDiary };
   }
 
   var RE_DATE_HEAD = /^━+\s*(\d{4})年(\d{1,2})月(\d{1,2})日\s*周[日一二三四五六]\s*━+$/;
@@ -6428,49 +5507,22 @@
     return blocks;
   }
 
-  function todosFromBlocks(blocks, stamp) {
-    // 只有旧版合并导出里才会出现未完成日程，按旧格式还原（不带类型，视作待办）
-    var out = {};
-    blocks.forEach(function (b, bi) {
-      if (!b.hasTodoHead) return;
-      var arr = [];
-      b.todoLines.forEach(function (line) {
-        var tm = line.match(/^-\s*\[(\d{2}:\d{2})\]\s*(.*)$/);
-        var pm = line.match(/^-\s+(.*)$/);
-        var time = '', txt = '';
-        if (tm) { time = tm[1]; txt = tm[2].trim(); }
-        else if (pm) { txt = pm[1].trim(); }
-        else return;
-        if (!txt) return;
-        arr.push({ id: uid(), text: txt.slice(0, 500), time: time, done: false, createdAt: stamp + bi * 1000 + arr.length });
-      });
-      if (arr.length) out[b.key] = arr;
-    });
-    return out;
-  }
-
-  function countData(data) {
-    var notesCount = 0;
-    for (var k in data.notes) notesCount += data.notes[k].length;
-    return { notes: notesCount, diary: Object.keys(data.diary).length };
+  function countDiaryEntries(data) {
+    return data && data.diary ? Object.keys(data.diary).length : 0;
   }
 
   function confirmReplaceAll(data, intro) {
     openDialog({
-      title: '导入完整备份',
-      body: intro + '<br><br>导入后会<b>覆盖</b>本机现有的全部待办、日程和日记，确定吗？',
+      title: '导入日记备份',
+      body: intro + '<br><br>导入后会<b>覆盖</b>本机现有的全部日记，确定吗？',
       okText: '覆盖导入',
       danger: true,
       onOk: function () {
-        notes = data.notes;
         diary = data.diary;
-        persistNotes();
         persistDiary();
-        editingId = null;
         diaryDirty = false;
         if (diaryTimer) { clearTimeout(diaryTimer); diaryTimer = null; }
         renderCalendar();
-        renderDayPanel();
         openDiaryFor(sel);
         renderData();
         toast('导入完成');
@@ -6489,7 +5541,7 @@
     }).join('、') + (keys.length > 3 ? ' 等' : '');
     openDialog({
       title: '导入日记',
-      body: '文件里有 <b>' + keys.length + '</b> 篇日记：' + names + '。<br>只更新这几天，其他日记和日程不动。',
+      body: '文件里有 <b>' + keys.length + '</b> 篇日记：' + names + '。<br>只更新这几天，其他日记不动。',
       okText: '导入日记',
       onOk: function () {
         if (diaryTimer) { clearTimeout(diaryTimer); diaryTimer = null; }
@@ -6525,49 +5577,28 @@
     var rawText = String(text || '').replace(/^\uFEFF/, '').trim();
     if (!rawText) { toast('内容是空的，导入已取消'); return; }
 
-    // 1) 旧版 json 完整备份：整机覆盖
+    // 1) 旧版 json 完整备份：只取日记部分整机覆盖；里面的待办/日程不再支持
     if (rawText.charAt(0) === '{') {
       var raw = null;
       try { raw = JSON.parse(rawText); } catch (e) { raw = null; }
       var legacy = raw ? normalizeBackup(raw) : null;
       if (legacy) {
-        var lc = countData(legacy);
-        confirmReplaceAll(legacy, '这是一份旧版完整备份，里面有 <b>' + lc.diary + '</b> 篇日记、<b>' + lc.notes + '</b> 条记录。');
+        var lc = countDiaryEntries(legacy);
+        confirmReplaceAll(legacy, '这是一份旧版完整备份，会导入其中的 <b>' + lc + '</b> 篇日记（旧版的待办/日程已不再支持）。');
         return;
       }
     }
 
     var blocks = parseTxtBlocks(rawText);
     if (blocks) {
-      var hasTodo = blocks.some(function (b) { return b.hasTodoHead; });
-      if (hasTodo) {
-        // 2) 旧版合并导出（里面带待办）：仍按完整备份覆盖
-        var stamp = Date.now();
-        var full = { notes: todosFromBlocks(blocks, stamp), diary: {} };
-        blocks.forEach(function (b, bi) {
-          if ((b.diary && b.diary.trim()) || b.mood || b.weather) {
-            var rec = { text: b.diary || '', updatedAt: stamp + bi };
-            if (b.mood) rec.mood = b.mood;
-            if (b.weather) rec.weather = b.weather;
-            full.diary[b.key] = rec;
-          }
-        });
-        var fc = countData(full);
-        if (fc.notes || fc.diary) {
-          confirmReplaceAll(full, '这份内容里有 <b>' + fc.diary + '</b> 篇日记、<b>' + fc.notes + '</b> 条旧记录（旧版格式）。');
-          return;
-        }
-      } else {
-        // 3) 新的按天日记：合并导入（含心情行）
-        var entries = {};
-        blocks.forEach(function (b) {
-          if ((b.diary && b.diary.trim()) || b.mood || b.weather) entries[b.key] = { text: b.diary || '', mood: b.mood || '', weather: b.weather || '' };
-        });
-        if (Object.keys(entries).length) { confirmMergeDiaries(entries); return; }
-      }
+      var entries = {};
+      blocks.forEach(function (b) {
+        if ((b.diary && b.diary.trim()) || b.mood || b.weather) entries[b.key] = { text: b.diary || '', mood: b.mood || '', weather: b.weather || '' };
+      });
+      if (Object.keys(entries).length) { confirmMergeDiaries(entries); return; }
     }
 
-    // 4) 没有日期标题时，文件名带日期也认（这是导出的文件被删了标题行的情况）
+    // 2) 没有日期标题时，文件名带日期也认（这是导出的文件被删了标题行的情况）
     if (fileName) {
       var fm = String(fileName).match(RE_FILE_DATE);
       if (fm) {
@@ -6606,7 +5637,7 @@
         var txt = String(r.result || '').replace(/^\uFEFF/, '').trim();
         var blocks = parseTxtBlocks(txt);
         var added = false;
-        if (blocks && !blocks.some(function (b) { return b.hasTodoHead; })) {
+        if (blocks) {
           blocks.forEach(function (b) {
             if ((b.diary && b.diary.trim()) || b.mood || b.weather) { entries[b.key] = { text: b.diary || '', mood: b.mood || '', weather: b.weather || '' }; added = true; }
           });
@@ -6653,10 +5684,10 @@
     var wallN = Object.keys(wallData).length;
     var profN = ((getNickname() !== DEFAULT_NICK) || !!avatarData) ? 1 : 0;
     var planN = (typeof plans !== 'undefined' && plans) ? plans.length : 0;
-    if (!c.notes && !c.diary && !picN && !mediaN && !wallN && !profN && !planN) { toast('现在本来就是空的'); return; }
+    if (!c.diary && !picN && !mediaN && !wallN && !profN && !planN) { toast('现在本来就是空的'); return; }
     openDialog({
       title: '清空所有数据',
-      body: '会删掉本机上的 <b>' + c.notes + '</b> 条待办与日程、<b>' + c.diary + '</b> 篇日记' +
+      body: '会删掉本机上的 <b>' + c.diary + '</b> 篇日记' +
         (mediaN ? '、<b>' + mediaN + '</b> 个图片/音频' : '') +
         (wallN ? '、<b>' + wallN + '</b> 张自定义壁纸' : '') +
         (picN ? '、<b>' + picN + '</b> 张自定义心情图' : '') +
@@ -6664,9 +5695,7 @@
       okText: '确认清空',
       danger: true,
       onOk: function () {
-        notes = {};
         diary = {};
-        persistNotes();
         persistDiary();
         moodCustom = {};
         MoodImg.clear();
@@ -6680,21 +5709,20 @@
         AvatarStore.clear();
         plans = [];
         planLog = {};
+        weekLog = {};
         planMakeup = { left: 1, lastWeek: planWeekKey(todayKey) };
-        try { localStorage.removeItem(LS_PLANS); localStorage.removeItem(LS_PLANLOG); localStorage.removeItem(LS_PLANMAKEUP); } catch (e) {}
+        try { localStorage.removeItem(LS_PLANS); localStorage.removeItem(LS_PLANLOG); localStorage.removeItem(LS_WEEKLOG); localStorage.removeItem(LS_PLANMAKEUP); } catch (e) {}
         closePlanLayer(); closePlanEditor(); closePlanMakeup();
         wallState = { on: true, interval: 10, active: [] };
         saveWallSettings();
         wallShownId = null;
         stopAudio();
         cleanupRec();
-        editingId = null;
         diaryDirty = false;
         if (diaryTimer) { clearTimeout(diaryTimer); diaryTimer = null; }
         closeWeatherSheet();
         closeWallSheet();
         renderCalendar();
-        renderDayPanel();
         openDiaryFor(sel);
         renderProfile();
         renderData();
@@ -6802,7 +5830,7 @@
       var body = '当前 v' + esc(cur) + '，线上已更新到 <b>v' + esc(String(data.version)) + '</b>。' +
                  (notes.trim() ? '<br><br>' + formatUpdateNotes(notes) : '') +
                  (inApk
-                   ? '<br><br>点“去下载”会在浏览器里打开新版安装包，下载后点开安装即可覆盖升级，日记和日程都不会丢。'
+                   ? '<br><br>点“去下载”会在浏览器里打开新版安装包，下载后点开安装即可覆盖升级，日记都不会丢。'
                    : '<br><br>点“立即更新”会重新载入新版页面。');
       openDialog({
         title: '发现新版本 v' + esc(String(data.version)),
@@ -8188,9 +7216,10 @@
     });
   })();
 
-  /* ================= 长期计划（习惯打卡） ================= */
+  /* ================= 长期计划（习惯打卡 + 周计划） ================= */
   var LS_PLANS = 'riji.plans.v1';
   var LS_PLANLOG = 'riji.planlog.v1';
+  var LS_WEEKLOG = 'riji.weeklog.v1';
   var LS_PLANMAKEUP = 'riji.planmakeup.v1';
   var PLAN_WEEK_MAX = 3;          // 补签卡最多攒几张（每周送 1 张）
   var PLAN_MILESTONES = [1, 7, 21, 30, 60, 100, 200, 365];
@@ -8219,8 +7248,24 @@
       return Array.isArray(a) ? a.filter(function (p) { return p && typeof p.id === 'string' && p.id && typeof p.name === 'string'; }) : [];
     } catch (e) { return []; }
   }
+  function loadWeekLog() {
+    var raw = readStore(LS_WEEKLOG), out = {};
+    for (var id in raw) {
+      if (!Object.prototype.hasOwnProperty.call(raw, id) || !raw[id] || typeof raw[id] !== 'object') continue;
+      out[id] = {};
+      var byItem = raw[id];
+      for (var iid in byItem) {
+        if (!Object.prototype.hasOwnProperty.call(byItem, iid) || !byItem[iid] || typeof byItem[iid] !== 'object') continue;
+        var byW = byItem[iid];
+        out[id][iid] = {};
+        for (var wk in byW) if (Object.prototype.hasOwnProperty.call(byW, wk) && byW[wk]) out[id][iid][wk] = byW[wk];
+      }
+    }
+    return out;
+  }
   var plans = loadPlanArr();
-  var planLog = readStore(LS_PLANLOG);      // { planId: { 'YYYY-MM-DD': 'done' | 'makeup' } }
+  var planLog = readStore(LS_PLANLOG);      // { planId: { 'YYYY-MM-DD': 'done' | 'makeup' } }（日历点 / 已打卡天数也用）
+  var weekLog = loadWeekLog();              // { planId: { itemId: { weekKey: 'done' | 'makeup' } } }（周计划的每一项）
   var planMakeup = (function () {
     var o = readStore(LS_PLANMAKEUP);
     return {
@@ -8235,6 +7280,7 @@
 
   function savePlans() { try { localStorage.setItem(LS_PLANS, JSON.stringify(plans)); } catch (e) { toast('保存失败：本机存储空间不足'); } }
   function savePlanLog() { try { localStorage.setItem(LS_PLANLOG, JSON.stringify(planLog)); } catch (e) { toast('保存失败：本机存储空间不足'); } }
+  function saveWeekLog() { try { localStorage.setItem(LS_WEEKLOG, JSON.stringify(weekLog)); } catch (e) { toast('保存失败：本机存储空间不足'); } }
   function saveMakeup() { try { localStorage.setItem(LS_PLANMAKEUP, JSON.stringify(planMakeup)); } catch (e) {} }
 
   function planIconById(id) { for (var i = 0; i < PLAN_ICONS.length; i++) if (PLAN_ICONS[i].id === id) return PLAN_ICONS[i]; return null; }
@@ -8244,7 +7290,7 @@
   // 读进来的旧/坏数据兜一下
   for (var pi = 0; pi < plans.length; pi++) {
     var pp = plans[pi];
-    if (pp.freq !== 'weekly' && pp.freq !== 'weekdays') pp.freq = 'daily';
+    if (pp.freq !== 'weekly' && pp.freq !== 'weekdays' && pp.freq !== 'weekplan') pp.freq = 'daily';
     if (typeof pp.weeklyTarget !== 'number' || pp.weeklyTarget < 1 || pp.weeklyTarget > 7) pp.weeklyTarget = 3;
     if (!Array.isArray(pp.weekdays)) pp.weekdays = [1, 2, 3, 4, 5];
     pp.weekdays = pp.weekdays.filter(function (n) { return typeof n === 'number' && n >= 1 && n <= 7; });
@@ -8252,18 +7298,66 @@
     if (typeof pp.goal !== 'number' || pp.goal < 1) pp.goal = 30;
     if (typeof pp.color !== 'string' || !/^#[0-9A-Fa-f]{6}$/.test(pp.color)) pp.color = PLAN_COLORS[0];
     if (!planIconById(pp.icon)) pp.icon = PLAN_ICONS[0].id;
+    if (pp.freq === 'weekplan') {
+      if (!Array.isArray(pp.items)) pp.items = [];
+      pp.items = pp.items.filter(function (it) { return it && typeof it.id === 'string' && it.id && typeof it.name === 'string'; }).map(function (it) {
+        return {
+          id: it.id,
+          name: it.name.slice(0, 16),
+          days: Array.isArray(it.days) ? it.days.filter(function (n) { return typeof n === 'number' && n >= 1 && n <= 7; }) : []
+        };
+      });
+    }
   }
 
   function planWeekdayIdx(key) { var g = parseKey(key).getDay(); return g === 0 ? 7 : g; }
   function planWeekKey(key) { var d = parseKey(key); var shift = (d.getDay() + 6) % 7; d.setDate(d.getDate() - shift); return keyOf(d); }
   function planDayLabel(key) { var d = parseKey(key); return (d.getMonth() + 1) + '月' + d.getDate() + '日 周' + WEEK[d.getDay()]; }
+  function planDaysLabel(days) {
+    var sorted = days.slice().sort(function (a, b) { return a - b; });
+    return sorted.map(function (n) { return PLAN_WD[n - 1]; }).join('、');
+  }
   function planFreqLabel(p) {
+    if (p.freq === 'weekplan') return '周计划';
     if (p.freq === 'weekly') return '每周 ' + (p.weeklyTarget || 3) + ' 次';
-    if (p.freq === 'weekdays') {
-      var wd = p.weekdays.slice().sort(function (a, b) { return a - b; });
-      return '每周' + wd.map(function (n) { return PLAN_WD[n - 1]; }).join('');
-    }
+    if (p.freq === 'weekdays') return '每周' + planDaysLabel(p.weekdays);
     return '每天';
+  }
+
+  /* ---- 周计划（每周循环，可给每一项指定星期几，也可以不指定） ---- */
+  function wpItems(p) { return Array.isArray(p.items) ? p.items : []; }
+  function wpItemById(p, itemId) {
+    var arr = wpItems(p);
+    for (var i = 0; i < arr.length; i++) if (arr[i].id === itemId) return arr[i];
+    return null;
+  }
+  function wpKind(p, itemId, wk) {
+    var w = weekLog[p.id];
+    return (w && w[itemId] && w[itemId][wk]) ? w[itemId][wk] : '';
+  }
+  function wpWeekDoneCount(p, wk) {
+    var arr = wpItems(p), n = 0;
+    for (var i = 0; i < arr.length; i++) if (wpKind(p, arr[i].id, wk)) n++;
+    return n;
+  }
+  function wpTotalCompletions(p) {
+    var w = weekLog[p.id]; if (!w) return 0;
+    var n = 0;
+    for (var iid in w) {
+      if (!Object.prototype.hasOwnProperty.call(w, iid) || !w[iid]) continue;
+      for (var wk in w[iid]) if (w[iid][wk]) n++;
+    }
+    return n;
+  }
+  // 这一项今天该不该做：没指定星期几 = 一周里哪天都行；指定了就只在选了的那几天算“今天要做”
+  function planItemDueOn(item, key) {
+    if (!item.days || !item.days.length) return true;
+    return item.days.indexOf(planWeekdayIdx(key)) >= 0;
+  }
+  function planWeekTarget(p) {
+    if (p.freq === 'weekplan') return Math.max(1, wpItems(p).length);
+    if (p.freq === 'weekly') return p.weeklyTarget || 3;
+    return 7;
   }
 
   /* ---- 补签卡：每周一送 1 张，最多攒 3 张 ---- */
@@ -8282,6 +7376,7 @@
   function planKindOn(p, key) { var l = planLog[p.id]; return l ? (l[key] || '') : ''; }
   function planDone(p, key) { return !!planKindOn(p, key); }
   function planTotal(p) {
+    if (p.freq === 'weekplan') return wpTotalCompletions(p);
     var l = planLog[p.id]; if (!l) return 0;
     var n = 0;
     for (var k in l) if (Object.prototype.hasOwnProperty.call(l, k) && l[k]) n++;
@@ -8289,17 +7384,24 @@
   }
   function planScheduledOn(p, key) {
     if (p.freq === 'weekdays') return p.weekdays.indexOf(planWeekdayIdx(key)) >= 0;
+    if (p.freq === 'weekplan') {
+      var arr = wpItems(p);
+      for (var i = 0; i < arr.length; i++) if (planItemDueOn(arr[i], key)) return true;
+      return false;
+    }
     return true;
   }
+  // 某一周完成了多少：周计划=本周完成的项数；每周 N 次=本周打卡天数
   function planWeekCount(p, key) {
+    if (p.freq === 'weekplan') return wpWeekDoneCount(p, planWeekKey(key));
     var l = planLog[p.id]; if (!l) return 0;
     var start = planWeekKey(key), n = 0;
     for (var i = 0; i < 7; i++) if (l[addDays(start, i)]) n++;
     return n;
   }
   function planCurrentStreak(p) {
-    if (p.freq === 'weekly') {
-      var target = p.weeklyTarget || 3;
+    if (p.freq === 'weekly' || p.freq === 'weekplan') {
+      var target = planWeekTarget(p);
       var wk = planWeekKey(todayKey);
       if (planWeekCount(p, todayKey) < target) wk = addDays(wk, -7);
       var n = 0, guard = 0;
@@ -8318,20 +7420,30 @@
     return c;
   }
   function planLongestStreak(p) {
-    var l = planLog[p.id]; if (!l) return 0;
-    var dates = Object.keys(l).filter(function (k) { return !!l[k]; }).sort();
-    if (!dates.length) return 0;
-    if (p.freq === 'weekly') {
-      var target = p.weeklyTarget || 3, weeks = {};
-      dates.forEach(function (k) { var w = planWeekKey(k); weeks[w] = (weeks[w] || 0) + 1; });
+    if (p.freq === 'weekly' || p.freq === 'weekplan') {
+      var target = planWeekTarget(p), weeks = {};
+      if (p.freq === 'weekplan') {
+        var w = weekLog[p.id] || {};
+        for (var iid in w) {
+          if (!Object.prototype.hasOwnProperty.call(w, iid) || !w[iid]) continue;
+          for (var wk in w[iid]) if (w[iid][wk]) weeks[wk] = (weeks[wk] || 0) + 1;
+        }
+      } else {
+        var lw = planLog[p.id] || {};
+        var dl = Object.keys(lw).filter(function (k) { return !!lw[k]; }).sort();
+        dl.forEach(function (k) { var w2 = planWeekKey(k); weeks[w2] = (weeks[w2] || 0) + 1; });
+      }
       var wks = Object.keys(weeks).sort(), best = 0, run = 0, prev = '';
-      wks.forEach(function (w) {
-        if (weeks[w] < target) return;
-        run = (prev && addDays(prev, 7) === w) ? run + 1 : 1;
-        prev = w; if (run > best) best = run;
+      wks.forEach(function (w3) {
+        if (weeks[w3] < target) return;
+        run = (prev && addDays(prev, 7) === w3) ? run + 1 : 1;
+        prev = w3; if (run > best) best = run;
       });
       return best;
     }
+    var l = planLog[p.id]; if (!l) return 0;
+    var dates = Object.keys(l).filter(function (k) { return !!l[k]; }).sort();
+    if (!dates.length) return 0;
     var bestD = 0, runD = 0, cur = dates[0], guard = 0;
     while (cur <= todayKey && guard++ < 4000) {
       if (planScheduledOn(p, cur)) {
@@ -8367,21 +7479,63 @@
   }
 
   /* ---- 渲染 ---- */
+  function planStarText(p) {
+    var stars = planStars(p), starTxt = '';
+    for (var i = 0; i < Math.min(stars, 6); i++) starTxt += '★';
+    if (stars < 6) starTxt += '☆';
+    return starTxt;
+  }
+  function weekPlanCardHTML(p) {
+    var items = wpItems(p), totalItems = items.length;
+    var wk = planWeekKey(todayKey), doneCount = wpWeekDoneCount(p, wk);
+    var pct = totalItems ? Math.round(doneCount / totalItems * 100) : 0;
+    var streak = planCurrentStreak(p), longest = planLongestStreak(p);
+    var circ = 113.1, off = circ * (1 - pct / 100);
+    var sub = '周计划 · 每周 ' + totalItems + ' 项 · 本周 ' + doneCount + '/' + totalItems;
+    var itemsHtml = items.map(function (it) {
+      var kind = wpKind(p, it.id, wk), done = !!kind;
+      var dueToday = planItemDueOn(it, todayKey);
+      var daysTxt = (it.days && it.days.length) ? '周' + planDaysLabel(it.days) : '一周里任意一天';
+      return '<button class="wp-item' + (done ? ' done' : '') + (!dueToday && !done ? ' off' : '') + '" type="button" data-wp-check="' + esc(it.id) + '" aria-pressed="' + (done ? 'true' : 'false') + '">' +
+        '<span class="wp-tick">' + (done ? '✓' : '') + '</span>' +
+        '<span class="wp-name">' + esc(it.name) + '</span>' +
+        '<span class="wp-days">' + (kind === 'makeup' ? '已补签 · ' : '') + esc(daysTxt) + '</span>' +
+      '</button>';
+    }).join('');
+    var meta = '<div class="plan-meta">' +
+      '<span>连续达标 ' + streak + ' 周</span>' +
+      '<span>最长 ' + longest + ' 周</span>' +
+      '<span class="plan-stars" title="里程碑：1 / 7 / 21 / 30 / 60 / 100 次">' + planStarText(p) + '</span>' +
+    '</div>';
+    return '<div class="plan-card" data-plan-id="' + esc(p.id) + '">' +
+      '<div class="plan-top">' +
+        '<span class="plan-ic" style="background:' + esc(p.color) + '">' + planIconSvg(p.icon) + '</span>' +
+        '<div class="plan-title"><b>' + esc(p.name) + '</b><small>' + esc(sub) + '</small></div>' +
+        '<div class="plan-ring" title="本周 ' + doneCount + ' / ' + totalItems + ' 项">' +
+          '<svg viewBox="0 0 44 44"><circle class="ring-bg" cx="22" cy="22" r="18"/><circle class="ring-fg" cx="22" cy="22" r="18" stroke="' + esc(p.color) + '" stroke-dasharray="' + circ + '" stroke-dashoffset="' + off.toFixed(1) + '"/></svg>' +
+          '<b>' + pct + '%</b>' +
+        '</div>' +
+      '</div>' + meta +
+      '<div class="wp-list">' + itemsHtml + '</div>' +
+      '<div class="plan-actions">' +
+        '<button class="plan-mini plan-mini-wide" type="button" data-plan-makeup="' + esc(p.id) + '">补签</button>' +
+        '<button class="plan-mini plan-mini-wide" type="button" data-plan-edit="' + esc(p.id) + '">编辑</button>' +
+      '</div>' +
+    '</div>';
+  }
   function planCardHTML(p) {
+    if (p.freq === 'weekplan') return weekPlanCardHTML(p);
     var total = planTotal(p), goal = p.goal || 30, pct = Math.round(Math.min(1, total / goal) * 100);
     var streak = planCurrentStreak(p), longest = planLongestStreak(p);
     var doneToday = !!planKindOn(p, todayKey);
     var weekly = p.freq === 'weekly';
     var wkCount = weekly ? planWeekCount(p, todayKey) : 0, wkTarget = p.weeklyTarget || 3;
-    var stars = planStars(p), starTxt = '';
-    for (var i = 0; i < Math.min(stars, 6); i++) starTxt += '★';
-    if (stars < 6) starTxt += '☆';
     var circ = 113.1, off = circ * (1 - pct / 100);
     var sub = planFreqLabel(p) + ' · 累计 ' + total + '/' + goal + ' 次' + (weekly ? ' · 本周 ' + wkCount + '/' + wkTarget : '');
     var meta = '<div class="plan-meta">' +
       '<span>' + (weekly ? '连续达标 ' + streak + ' 周' : '连续 ' + streak + ' 天') + '</span>' +
       '<span>' + (weekly ? '最长 ' + longest + ' 周' : '最长 ' + longest + ' 天') + '</span>' +
-      '<span class="plan-stars" title="里程碑：1 / 7 / 21 / 30 / 60 / 100 次">' + starTxt + '</span>' +
+      '<span class="plan-stars" title="里程碑：1 / 7 / 21 / 30 / 60 / 100 次">' + planStarText(p) + '</span>' +
       (total >= goal ? '<span class="plan-goal-done">已达成目标</span>' : '') +
     '</div>';
     return '<div class="plan-card" data-plan-id="' + esc(p.id) + '">' +
@@ -8415,31 +7569,41 @@
     if (!listEl) return;
     if (!plans.length) {
       listEl.innerHTML = '<div class="plan-empty"><div class="plan-empty-dog">' + moodFaceSVG(getMood('happy')) + '</div>' +
-        '<b>还没有长期计划</b><span>定一个想坚持的小目标，比如每天喝八杯水、每周跑三次</span></div>';
+        '<b>还没有长期计划</b><span>定一个想坚持的小目标：每天喝八杯水、每周跑三次，或者排一张每周循环的周计划</span></div>';
       return;
     }
     listEl.innerHTML = plans.map(planCardHTML).join('');
   }
 
+  function planStripChip(p, label, prog, done, attr) {
+    return '<button class="plan-strip-chip' + (done ? ' done' : '') + '" type="button" ' + attr + ' aria-label="' + esc(label) + (done ? '：已完成，点一下取消' : '：点一下完成') + '">' +
+      '<i class="plan-strip-dot" style="background:' + esc(p.color) + '"></i>' +
+      '<span class="plan-strip-name">' + esc(label + prog) + '</span>' +
+      '<span class="plan-strip-go">' + (done ? '✓' : '＋') + '</span>' +
+    '</button>';
+  }
   function renderPlanStrip() {
     var box = document.getElementById('planStrip');
     if (!box) return;
     if (!plans.length) { box.classList.add('hidden'); box.innerHTML = ''; return; }
-    var list = plans.filter(function (p) { return planScheduledOn(p, todayKey); });
-    if (!list.length) { box.classList.add('hidden'); box.innerHTML = ''; return; }
-    box.classList.remove('hidden');
-    var html = '<span class="plan-strip-label">今日计划</span>';
-    list.forEach(function (p) {
-      var done = !!planKindOn(p, todayKey);
-      var prog = '';
-      if (p.freq === 'weekly') prog = ' ' + Math.min(planWeekCount(p, todayKey), p.weeklyTarget || 3) + '/' + (p.weeklyTarget || 3);
-      html += '<button class="plan-strip-chip' + (done ? ' done' : '') + '" type="button" data-strip-check="' + esc(p.id) + '" aria-label="' + esc(p.name) + (done ? '：已打卡，点一下取消' : '：点一下打卡') + '">' +
-        '<i class="plan-strip-dot" style="background:' + esc(p.color) + '"></i>' +
-        '<span class="plan-strip-name">' + esc(p.name + prog) + '</span>' +
-        '<span class="plan-strip-go">' + (done ? '✓' : '＋') + '</span>' +
-      '</button>';
+    var html = '';
+    plans.forEach(function (p) {
+      if (p.freq === 'weekplan') {
+        var wk = planWeekKey(todayKey);
+        wpItems(p).forEach(function (it) {
+          if (!planItemDueOn(it, todayKey)) return;
+          var kind = wpKind(p, it.id, wk), done = !!kind;
+          html += planStripChip(p, it.name, '', done, 'data-strip-wp="' + esc(p.id + '|' + it.id) + '"');
+        });
+      } else if (planScheduledOn(p, todayKey)) {
+        var done2 = !!planKindOn(p, todayKey);
+        var prog = p.freq === 'weekly' ? (' ' + Math.min(planWeekCount(p, todayKey), p.weeklyTarget || 3) + '/' + (p.weeklyTarget || 3)) : '';
+        html += planStripChip(p, p.name, prog, done2, 'data-strip-check="' + esc(p.id) + '"');
+      }
     });
-    box.innerHTML = html;
+    if (!html) { box.classList.add('hidden'); box.innerHTML = ''; return; }
+    box.classList.remove('hidden');
+    box.innerHTML = '<span class="plan-strip-label">今日计划</span>' + html;
   }
 
   /* ---- 打卡反馈：复用心情那只白色垂耳小狗 ---- */
@@ -8471,7 +7635,7 @@
   function togglePlanCheck(id, key) {
     key = key || todayKey;
     var p = planById(id);
-    if (!p || key > todayKey) return false;
+    if (!p || p.freq === 'weekplan' || key > todayKey) return false;
     if (!planLog[id]) planLog[id] = {};
     var had = planLog[id][key];
     if (had) {
@@ -8501,6 +7665,50 @@
     return true;
   }
 
+  // 周计划：勾 / 取消某一项（本周）
+  function toggleWeekItem(id, itemId) {
+    var p = planById(id);
+    if (!p || p.freq !== 'weekplan') return false;
+    var it = wpItemById(p, itemId);
+    if (!it) return false;
+    var wk = planWeekKey(todayKey);
+    if (!weekLog[id]) weekLog[id] = {};
+    if (!weekLog[id][itemId]) weekLog[id][itemId] = {};
+    var had = weekLog[id][itemId][wk];
+    if (had) {
+      delete weekLog[id][itemId][wk];
+      if (!Object.keys(weekLog[id][itemId]).length) delete weekLog[id][itemId];
+      if (!Object.keys(weekLog[id]).length) delete weekLog[id];
+      if (had === 'makeup') {
+        planMakeup.left = Math.min(PLAN_WEEK_MAX, (planMakeup.left || 0) + 1);
+        saveMakeup();
+      }
+      saveWeekLog();
+      refreshPlansUI();
+      toast(had === 'makeup' ? '已撤销补签，补签卡退回' : '已取消这一项：' + it.name);
+      return false;
+    }
+    if (!planItemDueOn(it, todayKey)) {
+      toast('「' + it.name + '」安排在周' + planDaysLabel(it.days) + '，今天不用做');
+      return false;
+    }
+    weekLog[id][itemId][wk] = 'done';
+    if (!planLog[id]) planLog[id] = {};
+    if (!planLog[id][todayKey]) planLog[id][todayKey] = 'done'; // 当天算有打卡（日历金点 / 已打卡天数）
+    saveWeekLog(); savePlanLog();
+    var doneAfter = wpWeekDoneCount(p, wk), totalItems = wpItems(p).length;
+    var totalAll = planTotal(p);
+    var ms = PLAN_MILESTONES.indexOf(totalAll) >= 0;
+    var mood = 'happy', text;
+    if (doneAfter >= totalItems) { mood = 'excited'; text = '本周计划全部完成！'; }
+    else if (ms) { mood = 'excited'; text = '点亮一颗星！累计 ' + totalAll + ' 次'; }
+    else text = '完成「' + it.name + '」· 本周 ' + doneAfter + '/' + totalItems;
+    planCheer(mood, text);
+    planVibrate();
+    refreshPlansUI();
+    return true;
+  }
+
   /* ---- 打开 / 关闭 ---- */
   function openPlanLayer() {
     planRefreshMakeup();
@@ -8520,13 +7728,17 @@
   }
 
   /* ---- 新建 / 编辑计划 ---- */
+  function newDraftItem() { return { id: uid(), name: '', days: [] }; }
   function openPlanEditor(id) {
     planEditId = id || '';
     var p = planEditId ? planById(planEditId) : null;
     planDraft = p ? {
       name: p.name, icon: p.icon, color: p.color, freq: p.freq,
-      weeklyTarget: p.weeklyTarget || 3, weekdays: (p.weekdays || [1, 2, 3, 4, 5]).slice(), goal: p.goal || 30
-    } : { name: '', icon: PLAN_ICONS[0].id, color: PLAN_COLORS[0], freq: 'daily', weeklyTarget: 3, weekdays: [1, 2, 3, 4, 5], goal: 30 };
+      weeklyTarget: p.weeklyTarget || 3, weekdays: (p.weekdays || [1, 2, 3, 4, 5]).slice(),
+      goal: p.goal || 30,
+      items: (p.freq === 'weekplan' ? wpItems(p) : []).map(function (it) { return { id: it.id, name: it.name, days: (it.days || []).slice() }; })
+    } : { name: '', icon: PLAN_ICONS[0].id, color: PLAN_COLORS[0], freq: 'daily', weeklyTarget: 3, weekdays: [1, 2, 3, 4, 5], goal: 30, items: [newDraftItem()] };
+    if (!planDraft.items || !planDraft.items.length) planDraft.items = [newDraftItem()];
     var title = document.getElementById('planEditTitle');
     if (title) title.textContent = p ? '编辑计划' : '新建计划';
     renderPlanEditor();
@@ -8558,7 +7770,7 @@
     var colorBtns = PLAN_COLORS.map(function (c) {
       return '<button class="plan-color-opt' + (d.color === c ? ' on' : '') + '" type="button" data-pcolor="' + c + '" style="background:' + c + '" aria-label="颜色 ' + c + '"></button>';
     }).join('');
-    var freqBtns = [['daily', '每天'], ['weekly', '每周几次'], ['weekdays', '指定星期']].map(function (f) {
+    var freqBtns = [['daily', '每天'], ['weekly', '每周几次'], ['weekdays', '指定星期'], ['weekplan', '周计划']].map(function (f) {
       return '<button class="seg-btn' + (d.freq === f[0] ? ' active' : '') + '" type="button" data-pfreq="' + f[0] + '">' + f[1] + '</button>';
     }).join('');
     var wtBtns = '';
@@ -8570,6 +7782,24 @@
     var goalBtns = PLAN_GOALS.map(function (g) {
       return '<button class="seg-btn' + (d.goal === g ? ' active' : '') + '" type="button" data-pgoal="' + g + '">' + g + ' 次</button>';
     }).join('');
+    var itemsHtml = '';
+    if (d.freq === 'weekplan') {
+      var rows = d.items.map(function (it, idx) {
+        var dayBtns = PLAN_WD.map(function (w, i) {
+          var on = it.days.indexOf(i + 1) >= 0;
+          return '<button class="plan-wd wp-day' + (on ? ' on' : '') + '" type="button" data-pi-day="' + (i + 1) + '" aria-pressed="' + (on ? 'true' : 'false') + '">' + w + '</button>';
+        }).join('');
+        return '<div class="plan-item-edit" data-pi-id="' + esc(it.id) + '">' +
+          '<div class="plan-item-row"><span class="plan-item-no">' + (idx + 1) + '</span>' +
+          '<input class="plan-item-name" type="text" maxlength="16" placeholder="这一项做什么，比如：跑步" autocomplete="off" value="' + esc(it.name) + '">' +
+          '<button class="plan-item-del" type="button" data-pi-del aria-label="删掉这一项">×</button></div>' +
+          '<div class="plan-item-days"><span class="plan-item-days-l">安排在</span>' + dayBtns + '<span class="plan-item-any">不选 = 一周里哪天都行</span></div>' +
+        '</div>';
+      }).join('');
+      itemsHtml = '<div class="plan-field"><span class="plan-label">每周要做的事（可给每项选星期几，也可以不选）</span>' +
+        '<div class="plan-items" id="planItems">' + rows + '</div>' +
+        '<button class="plan-item-add" id="planItemAdd" type="button">＋ 再加一项</button></div>';
+    }
     box.innerHTML =
       '<div class="plan-field"><label class="plan-label" for="planNameInput">计划名称</label>' +
         '<input class="plan-name-input" id="planNameInput" type="text" maxlength="16" placeholder="比如：每天喝八杯水" autocomplete="off" value="' + esc(d.name) + '"></div>' +
@@ -8578,7 +7808,8 @@
       '<div class="plan-field"><span class="plan-label">频率</span><div class="seg plan-seg" id="planFreqSeg">' + freqBtns + '</div></div>' +
       (d.freq === 'weekly' ? '<div class="plan-field"><span class="plan-label">每周目标次数</span><div class="seg plan-seg" id="planWeeklySeg">' + wtBtns + '</div></div>' : '') +
       (d.freq === 'weekdays' ? '<div class="plan-field"><span class="plan-label">哪些天要打卡</span><div class="plan-wd-row" id="planWdRow">' + wdBtns + '</div></div>' : '') +
-      '<div class="plan-field"><span class="plan-label">总目标（累计打卡次数）</span><div class="seg plan-seg" id="planGoalSeg">' + goalBtns + '</div></div>' +
+      itemsHtml +
+      (d.freq !== 'weekplan' ? '<div class="plan-field"><span class="plan-label">总目标（累计打卡次数）</span><div class="seg plan-seg" id="planGoalSeg">' + goalBtns + '</div></div>' : '') +
       '<div class="plan-edit-actions">' +
         '<button class="btn ghost" id="planEditCancel" type="button">取消</button>' +
         '<button class="btn primary" id="planEditSave" type="button">保存</button>' +
@@ -8587,9 +7818,20 @@
 
     var nameInp = document.getElementById('planNameInput');
     if (nameInp) {
-      nameInp.addEventListener('input', function () { if (planDraft) planDraft.name = nameInp.value; });
       nameInp.addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); savePlanEditor(); } });
     }
+    box.oninput = function (e) {
+      if (!planDraft) return;
+      var t = e.target;
+      if (!t) return;
+      if (t.id === 'planNameInput') { planDraft.name = t.value; return; }
+      if (t.classList && t.classList.contains('plan-item-name')) {
+        var wrap = t.closest ? t.closest('[data-pi-id]') : null;
+        if (!wrap) return;
+        var id = wrap.getAttribute('data-pi-id');
+        for (var i = 0; i < planDraft.items.length; i++) if (planDraft.items[i].id === id) { planDraft.items[i].name = t.value; break; }
+      }
+    };
     box.onclick = function (e) {
       var t = e.target.closest ? e.target.closest('button') : null;
       if (!t || !planDraft) return;
@@ -8598,7 +7840,11 @@
       if (t.id === 'planEditDel') { planDeleteConfirm(); return; }
       if (t.hasAttribute('data-picon')) { planDraft.icon = t.getAttribute('data-picon'); renderPlanEditor(); return; }
       if (t.hasAttribute('data-pcolor')) { planDraft.color = t.getAttribute('data-pcolor'); renderPlanEditor(); return; }
-      if (t.hasAttribute('data-pfreq')) { planDraft.freq = t.getAttribute('data-pfreq'); renderPlanEditor(); return; }
+      if (t.hasAttribute('data-pfreq')) {
+        planDraft.freq = t.getAttribute('data-pfreq');
+        if (planDraft.freq === 'weekplan' && (!planDraft.items || !planDraft.items.length)) planDraft.items = [newDraftItem()];
+        renderPlanEditor(); return;
+      }
       if (t.hasAttribute('data-pwt')) { planDraft.weeklyTarget = Number(t.getAttribute('data-pwt')); renderPlanEditor(); return; }
       if (t.hasAttribute('data-pgoal')) { planDraft.goal = Number(t.getAttribute('data-pgoal')); renderPlanEditor(); return; }
       if (t.hasAttribute('data-pwd')) {
@@ -8608,6 +7854,41 @@
           if (planDraft.weekdays.length > 1) planDraft.weekdays.splice(i, 1);
           else toast('至少留一天');
         } else planDraft.weekdays.push(n);
+        renderPlanEditor();
+        return;
+      }
+      if (t.id === 'planItemAdd') {
+        if (planDraft.items.length >= 12) { toast('最多 12 项'); return; }
+        planDraft.items.push(newDraftItem());
+        renderPlanEditor();
+        try {
+          var inputs = box.querySelectorAll('.plan-item-name');
+          if (inputs.length) inputs[inputs.length - 1].focus();
+        } catch (err) {}
+        return;
+      }
+      if (t.hasAttribute('data-pi-del')) {
+        if (!planDraft.items || planDraft.items.length <= 1) { toast('至少留一项'); return; }
+        var wrapDel = t.closest ? t.closest('[data-pi-id]') : null;
+        if (!wrapDel) return;
+        var delId = wrapDel.getAttribute('data-pi-id');
+        planDraft.items = planDraft.items.filter(function (x) { return x.id !== delId; });
+        renderPlanEditor();
+        return;
+      }
+      if (t.hasAttribute('data-pi-day')) {
+        var wrapDay = t.closest ? t.closest('[data-pi-id]') : null;
+        if (!wrapDay) return;
+        var itemId = wrapDay.getAttribute('data-pi-id');
+        var day = Number(t.getAttribute('data-pi-day'));
+        for (var k = 0; k < planDraft.items.length; k++) {
+          if (planDraft.items[k].id !== itemId) continue;
+          var days = planDraft.items[k].days;
+          var di = days.indexOf(day);
+          if (di >= 0) days.splice(di, 1); else days.push(day);
+          days.sort(function (a, b) { return a - b; });
+          break;
+        }
         renderPlanEditor();
       }
     };
@@ -8619,15 +7900,46 @@
     if (!name) { toast('先给计划起个名字'); try { if (nameEl) nameEl.focus(); } catch (e) {} return; }
     if (name.length > 16) name = name.slice(0, 16);
     if (planDraft.freq === 'weekdays' && !planDraft.weekdays.length) { toast('至少选一天'); return; }
+    var items = null;
+    if (planDraft.freq === 'weekplan') {
+      items = [];
+      for (var i = 0; i < planDraft.items.length; i++) {
+        var it = planDraft.items[i];
+        var nm = String(it.name || '').replace(/\s+/g, ' ').trim();
+        if (!nm) continue;
+        var days = (it.days || []).filter(function (n) { return n >= 1 && n <= 7; }).sort(function (a, b) { return a - b; });
+        var uniq = [];
+        days.forEach(function (d) { if (uniq.indexOf(d) < 0) uniq.push(d); });
+        items.push({ id: it.id || uid(), name: nm.slice(0, 16), days: uniq });
+      }
+      if (!items.length) { toast('先写一项每周要做的事'); return; }
+    }
     var data = {
       name: name, icon: planDraft.icon, color: planDraft.color, freq: planDraft.freq,
       weeklyTarget: Math.max(1, Math.min(7, planDraft.weeklyTarget || 3)),
       weekdays: planDraft.weekdays.slice().sort(function (a, b) { return a - b; }),
       goal: planDraft.goal || 30
     };
+    if (items) data.items = items;
     if (planEditId) {
       var p = planById(planEditId);
-      if (p) { for (var k in data) p[k] = data[k]; toast('已保存'); }
+      if (p) {
+        for (var k in data) p[k] = data[k];
+        if (p.freq !== 'weekplan') delete p.items;
+        // 清理不再存在的项 / 非周计划留下的周记录
+        if (weekLog[p.id]) {
+          if (p.freq !== 'weekplan') { delete weekLog[p.id]; saveWeekLog(); }
+          else {
+            var keep = {};
+            items.forEach(function (x) { keep[x.id] = 1; });
+            var changed = false;
+            for (var iid in weekLog[p.id]) if (!keep[iid]) { delete weekLog[p.id][iid]; changed = true; }
+            if (!Object.keys(weekLog[p.id]).length) { delete weekLog[p.id]; changed = true; }
+            if (changed) saveWeekLog();
+          }
+        }
+        toast('已保存');
+      }
     } else {
       data.id = uid();
       data.createdAt = Date.now();
@@ -8649,7 +7961,8 @@
         var id = p.id;
         plans = plans.filter(function (x) { return x.id !== id; });
         delete planLog[id];
-        savePlans(); savePlanLog();
+        delete weekLog[id];
+        savePlans(); savePlanLog(); saveWeekLog();
         closePlanEditor(); closePlanMakeup();
         refreshPlansUI();
         toast('已删除计划');
@@ -8678,11 +7991,44 @@
     layer.setAttribute('aria-hidden', 'true');
     planMakeupId = '';
   }
+  function wpMakeupRows(p) {
+    var thisWk = planWeekKey(todayKey), prevWk = addDays(thisWk, -7);
+    var todayWd = planWeekdayIdx(todayKey);
+    var items = wpItems(p), rows = '', can = (planMakeup.left || 0) > 0;
+    // 上周各项
+    items.forEach(function (it) {
+      var kind = wpKind(p, it.id, prevWk);
+      if (kind === 'done') rows += '<div class="plan-mk-row"><span>上周 · ' + esc(it.name) + '<em>已完成</em></span><span class="plan-mk-btn ghost" style="opacity:.6">已完成</span></div>';
+      else if (kind === 'makeup') rows += '<div class="plan-mk-row"><span>上周 · ' + esc(it.name) + '<em>已补签</em></span><button class="plan-mk-btn ghost" type="button" data-mk-wku="' + esc(it.id + '|' + prevWk) + '">撤销补签</button></div>';
+      else rows += '<div class="plan-mk-row"><span>上周 · ' + esc(it.name) + '<em>没完成</em></span>' +
+        '<button class="plan-mk-btn" type="button" data-mk-wk="' + esc(it.id + '|' + prevWk) + '"' + (can ? '' : ' disabled') + '>' + (can ? '用 1 张补签' : '补签卡不够') + '</button></div>';
+    });
+    // 本周：指定了星期几、但已经过了那天的项
+    items.forEach(function (it) {
+      var days = it.days || [];
+      if (!days.length) return;
+      var pastDay = days.some(function (d) { return d < todayWd; });
+      if (!pastDay) return;
+      var kind = wpKind(p, it.id, thisWk);
+      if (kind === 'done') return;
+      if (kind === 'makeup') rows += '<div class="plan-mk-row"><span>本周 · ' + esc(it.name) + '（周' + planDaysLabel(days) + '）<em>已补签</em></span><button class="plan-mk-btn ghost" type="button" data-mk-wku="' + esc(it.id + '|' + thisWk) + '">撤销补签</button></div>';
+      else rows += '<div class="plan-mk-row"><span>本周 · ' + esc(it.name) + '（周' + planDaysLabel(days) + '）<em>错过了</em></span>' +
+        '<button class="plan-mk-btn" type="button" data-mk-wk="' + esc(it.id + '|' + thisWk) + '"' + (can ? '' : ' disabled') + '>' + (can ? '用 1 张补签' : '补签卡不够') + '</button></div>';
+    });
+    return rows;
+  }
   function renderPlanMakeup() {
     var p = planById(planMakeupId);
     var body = document.getElementById('planMakeupBody');
     if (!body) return;
     if (!p) { body.innerHTML = '<div class="plan-mk-empty">计划已经不在了</div>'; return; }
+    if (p.freq === 'weekplan') {
+      var wpRows = wpMakeupRows(p);
+      body.innerHTML = '<div class="plan-mk-cards">补签卡 <b>×' + (planMakeup.left || 0) + '</b><small>每周送 1 张，最多攒 ' + PLAN_WEEK_MAX + ' 张；补上的这一项算本周完成，也接得上连续达标周数</small></div>' +
+        (wpRows || '<div class="plan-mk-empty">没有要补签的周计划项</div>') +
+        '<p class="plan-tip">这里补的是上周没完成的项、以及本周已经错过的星期项；补完可以随时撤销、退回补签卡。</p>';
+      return;
+    }
     var rows = '';
     for (var i = 1; i <= 7; i++) {
       var k = addDays(todayKey, -i);
@@ -8722,6 +8068,33 @@
     renderPlanMakeup(); refreshPlansUI();
     toast('已撤销补签，补签卡退回');
   }
+  function planMakeupDoWP(spec) {
+    var p = planById(planMakeupId); if (!p || p.freq !== 'weekplan') return;
+    var parts = String(spec || '').split('|'), itemId = parts[0], wk = parts[1];
+    var it = wpItemById(p, itemId); if (!it || !wk) return;
+    planRefreshMakeup();
+    if ((planMakeup.left || 0) <= 0) { toast('补签卡用完了，下周会再送一张'); renderPlanMakeup(); return; }
+    if (wk > planWeekKey(todayKey)) return;
+    if (!weekLog[p.id]) weekLog[p.id] = {};
+    if (!weekLog[p.id][itemId]) weekLog[p.id][itemId] = {};
+    if (weekLog[p.id][itemId][wk]) return;
+    weekLog[p.id][itemId][wk] = 'makeup';
+    planMakeup.left = Math.max(0, (planMakeup.left || 0) - 1);
+    saveWeekLog(); saveMakeup();
+    renderPlanMakeup(); refreshPlansUI();
+    toast('已补签「' + it.name + '」，补签卡 ×' + planMakeup.left);
+  }
+  function planMakeupUndoWP(spec) {
+    var parts = String(spec || '').split('|'), itemId = parts[0], wk = parts[1];
+    if (!weekLog[planMakeupId] || !weekLog[planMakeupId][itemId] || weekLog[planMakeupId][itemId][wk] !== 'makeup') return;
+    delete weekLog[planMakeupId][itemId][wk];
+    if (!Object.keys(weekLog[planMakeupId][itemId]).length) delete weekLog[planMakeupId][itemId];
+    if (!Object.keys(weekLog[planMakeupId]).length) delete weekLog[planMakeupId];
+    planMakeup.left = Math.min(PLAN_WEEK_MAX, (planMakeup.left || 0) + 1);
+    saveWeekLog(); saveMakeup();
+    renderPlanMakeup(); refreshPlansUI();
+    toast('已撤销补签，补签卡退回');
+  }
 
   (function bindPlanUI() {
     var openBtn = document.getElementById('planOpen');
@@ -8736,12 +8109,23 @@
     if (list) list.addEventListener('click', function (e) {
       var t = e.target.closest ? e.target.closest('button') : null;
       if (!t) return;
+      if (t.hasAttribute('data-wp-check')) {
+        var card = t.closest ? t.closest('.plan-card') : null;
+        if (card) toggleWeekItem(card.getAttribute('data-plan-id'), t.getAttribute('data-wp-check'));
+        return;
+      }
       if (t.hasAttribute('data-plan-check')) { togglePlanCheck(t.getAttribute('data-plan-check')); return; }
       if (t.hasAttribute('data-plan-makeup')) { openPlanMakeup(t.getAttribute('data-plan-makeup')); return; }
       if (t.hasAttribute('data-plan-edit')) { openPlanEditor(t.getAttribute('data-plan-edit')); }
     });
     var strip = document.getElementById('planStrip');
     if (strip) strip.addEventListener('click', function (e) {
+      var tw = e.target.closest ? e.target.closest('[data-strip-wp]') : null;
+      if (tw) {
+        var parts = String(tw.getAttribute('data-strip-wp') || '').split('|');
+        if (parts[0] && parts[1]) toggleWeekItem(parts[0], parts[1]);
+        return;
+      }
       var t = e.target.closest ? e.target.closest('[data-strip-check]') : null;
       if (t) togglePlanCheck(t.getAttribute('data-strip-check'));
     });
@@ -8759,10 +8143,13 @@
       if (!t) return;
       if (t.hasAttribute('data-mk-do')) planMakeupDo(t.getAttribute('data-mk-do'));
       else if (t.hasAttribute('data-mk-undo')) planMakeupUndo(t.getAttribute('data-mk-undo'));
+      else if (t.hasAttribute('data-mk-wk')) planMakeupDoWP(t.getAttribute('data-mk-wk'));
+      else if (t.hasAttribute('data-mk-wku')) planMakeupUndoWP(t.getAttribute('data-mk-wku'));
     });
   })();
   planRefreshMakeup();
   renderPlanStrip();
+
 
   /* ================= 启动 ================= */
   MoodImg.all().then(function (map) {
@@ -8855,10 +8242,7 @@
   });
   bindProfileUI();
   renderProfile();
-  bindIslandUI();
-  syncIsland();
   renderCalendar();
-  renderDayPanel();
 
   // 跨过零点再回到应用时，刷新“今天”的标记
   document.addEventListener('visibilitychange', function () {
@@ -8868,12 +8252,9 @@
         var wasToday = (sel === todayKey);
         todayKey = nowKey;
         if (wasToday) sel = todayKey;
-        syncIsland();
         if (typeof planRefreshMakeup === 'function') planRefreshMakeup();
         renderCalendar();
-        renderDayPanel();
       }
-      refreshIslandUI();
       if (tab === 'diary') {
         // 「每次打开」：从后台回到应用也算打开一次，换一张；按间隔则只重排计时
         if (wallState.on && wallState.onOpen && wallClock() - wallBootAt > 1500) { wallBootSkip = false; rotateWallOnOpen(); }

@@ -22,3 +22,6 @@ site/
 app/android/build/
 app/android/assets/
 app/android/res.zip
+
+# v0.1.57 旧功能备份（含日程待办、灵动岛），只存本地，不提交
+备份-v0.1.57-含日程待办与灵动岛/

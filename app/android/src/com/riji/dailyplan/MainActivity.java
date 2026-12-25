@@ -56,15 +56,12 @@ public class MainActivity extends Activity {
     private static final String TAG = "RijiMain";
     private static final int REQ_FILE = 1001;
     private static final int REQ_VOICE = 1002;
-    private static final int REQ_NOTIF = 1003;
-    private static final int REQ_OVERLAY = 1004;
     private static final int REQ_AUDIO = 1005;
     private static final int REQ_MIC = 1006;
 
     private WebView web;
     private ValueCallback<Uri[]> filePathCallback;
     private boolean pendingImageMode = false;
-    private volatile boolean pendingIsland = false;
     private SpeechRecognizer speechRecognizer;
     private SpeechRecognizer clickRecognizer;
     private boolean pendingVoiceClick = false;
@@ -193,10 +190,6 @@ public class MainActivity extends Activity {
 
     @Override
     protected void onActivityResult(int requestCode, int resultCode, Intent data) {
-        if (requestCode == REQ_OVERLAY) {
-            continueIslandEnable();
-            return;
-        }
         if (requestCode == REQ_VOICE) {
             String said = "";
             if (resultCode == RESULT_OK && data != null) {
@@ -320,23 +313,7 @@ public class MainActivity extends Activity {
     }
 
     @Override
-    protected void onResume() {
-        super.onResume();
-        callJs("window.__onIslandChange && window.__onIslandChange()");
-    }
-
-    @Override
     public void onRequestPermissionsResult(int requestCode, String[] permissions, int[] grantResults) {
-        if (requestCode == REQ_NOTIF) {
-            if (notificationPermissionGranted()) {
-                continueIslandEnable();
-            } else {
-                pendingIsland = false;
-                Toast.makeText(this, "没有通知权限，灵动岛无法开启", Toast.LENGTH_LONG).show();
-                callJs("window.__onIslandChange && window.__onIslandChange()");
-            }
-            return;
-        }
         if (requestCode == REQ_AUDIO) {
             boolean granted = grantResults.length > 0 && grantResults[0] == PackageManager.PERMISSION_GRANTED;
             boolean wasClick = pendingVoiceClick;
@@ -853,153 +830,6 @@ public class MainActivity extends Activity {
             });
         }
 
-        /** 页面同步近期带时间的日程/待办快照，供灵动岛显示；快照从无到有会重新拉起已停止的服务 */
-        @JavascriptInterface
-        public void setIslandData(String json) {
-            try {
-                String data = json == null ? "" : json;
-                SharedPreferences sp = getSharedPreferences("riji_island", MODE_PRIVATE);
-                sp.edit().putString("island_data", data).apply();
-                if (!sp.getBoolean("island_on", false)) return;
-                if (IslandService.running) {
-                    Intent svc = new Intent(MainActivity.this, IslandService.class);
-                    svc.setAction(IslandService.ACTION_REFRESH);
-                    startService(svc);
-                } else if (hasIslandItems(data)) {
-                    startForegroundService(new Intent(MainActivity.this, IslandService.class));
-                } else {
-                    // 没有带时间的事项了：取消已安排的唤醒闹钟
-                    IslandService.cancelWake(MainActivity.this);
-                }
-            } catch (Exception e) {
-            }
-        }
-
-        private boolean hasIslandItems(String json) {
-            try {
-                JSONArray arr = new JSONObject(json).optJSONArray("items");
-                return arr != null && arr.length() > 0;
-            } catch (Exception e) {
-                return false;
-            }
-        }
-
-        @JavascriptInterface
-        public String getIslandState() {
-            return islandStateJson();
-        }
-
-        /** 开/关灵动岛；返回 on / off / need_overlay / need_notif / error */
-        @JavascriptInterface
-        public String setIslandOn(final String on) {
-            final boolean want = "1".equals(on) || "true".equals(on);
-            SharedPreferences sp = getSharedPreferences("riji_island", MODE_PRIVATE);
-            if (!want) {
-                pendingIsland = false;
-                sp.edit().putBoolean("island_on", false).remove("island_fired").apply();
-                IslandService.cancelWake(MainActivity.this);
-                try {
-                    stopService(new Intent(MainActivity.this, IslandService.class));
-                } catch (Exception e) {
-                }
-                return "off";
-            }
-            if (!Settings.canDrawOverlays(MainActivity.this)) {
-                pendingIsland = true;
-                runOnUiThread(new Runnable() {
-                    @Override
-                    public void run() {
-                        try {
-                            Intent i = new Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION,
-                                    Uri.parse("package:" + getPackageName()));
-                            startActivityForResult(i, REQ_OVERLAY);
-                        } catch (Exception e) {
-                            pendingIsland = false;
-                            Toast.makeText(MainActivity.this, "请在系统设置中允许“显示在其他应用上层”", Toast.LENGTH_LONG).show();
-                            callJs("window.__onIslandChange && window.__onIslandChange()");
-                        }
-                    }
-                });
-                return "need_overlay";
-            }
-            if (!notificationPermissionGranted()) {
-                pendingIsland = true;
-                runOnUiThread(new Runnable() {
-                    @Override
-                    public void run() {
-                        requestNotifPermission();
-                    }
-                });
-                return "need_notif";
-            }
-            sp.edit().putBoolean("island_on", true).remove("island_fired").apply();
-            try {
-                startForegroundService(new Intent(MainActivity.this, IslandService.class));
-            } catch (Exception e) {
-                sp.edit().putBoolean("island_on", false).apply();
-                return "error";
-            }
-            return "on";
-        }
-
-        @JavascriptInterface
-        public String setIslandSetting(String key, String value) {
-            try {
-                SharedPreferences sp = getSharedPreferences("riji_island", MODE_PRIVATE);
-                SharedPreferences.Editor ed = sp.edit();
-                String k = key == null ? "" : key;
-                String raw = value == null ? "" : value.trim();
-                if ("showSec".equals(k)) {
-                    int v = Math.max(5, Math.min(120, Integer.parseInt(raw)));
-                    ed.putInt("show_sec", v);
-                    value = String.valueOf(v);
-                } else if ("aheadMin".equals(k)) {
-                    int v = Integer.parseInt(raw);
-                    if (v != 15 && v != 30 && v != 60 && v != 120) return "";
-                    ed.putInt("ahead_min", v);
-                    value = String.valueOf(v);
-                } else if ("offsetDp".equals(k)) {
-                    int v = Math.max(0, Math.min(60, Integer.parseInt(raw)));
-                    ed.putInt("offset_dp", v);
-                    value = String.valueOf(v);
-                } else if ("atStart".equals(k) || "vibrate".equals(k) || "merge".equals(k)) {
-                    boolean b = "1".equals(raw) || "true".equalsIgnoreCase(raw);
-                    if ("atStart".equals(k)) ed.putBoolean("at_start", b);
-                    else if ("vibrate".equals(k)) ed.putBoolean("vibrate", b);
-                    else ed.putBoolean("merge", b);
-                    value = b ? "1" : "0";
-                } else {
-                    return "";
-                }
-                ed.apply();
-                if (IslandService.running) {
-                    Intent svc = new Intent(MainActivity.this, IslandService.class);
-                    svc.setAction(IslandService.ACTION_REFRESH);
-                    startService(svc);
-                }
-                return value;
-            } catch (Exception e) {
-                return "";
-            }
-        }
-
-        /** 测试灵动岛：用示例内容按当前显示时长弹一次；返回 ok / need_on / need_overlay / pending / error */
-        @JavascriptInterface
-        public String testIsland() {
-            SharedPreferences sp = getSharedPreferences("riji_island", MODE_PRIVATE);
-            if (!sp.getBoolean("island_on", false)) return "need_on";
-            if (pendingIsland) return "pending";
-            if (!Settings.canDrawOverlays(MainActivity.this)) return "need_overlay";
-            try {
-                Intent svc = new Intent(MainActivity.this, IslandService.class);
-                svc.setAction(IslandService.ACTION_TEST);
-                startForegroundService(svc);
-                return "ok";
-            } catch (Exception e) {
-                return "error";
-            }
-        }
-
         /** 在系统浏览器里打开链接（用于下载新版 APK） */
         @JavascriptInterface
         public void openExternal(final String url) {
@@ -1336,69 +1166,6 @@ public class MainActivity extends Activity {
     }
 
     /* ---------------- 灵动岛：权限与状态 ---------------- */
-
-    private boolean notificationPermissionGranted() {
-        if (Build.VERSION.SDK_INT >= 33) {
-            return checkSelfPermission("android.permission.POST_NOTIFICATIONS") == PackageManager.PERMISSION_GRANTED;
-        }
-        return true;
-    }
-
-    private void requestNotifPermission() {
-        if (Build.VERSION.SDK_INT >= 33) {
-            requestPermissions(new String[] { "android.permission.POST_NOTIFICATIONS" }, REQ_NOTIF);
-        }
-    }
-
-    /** 悬浮窗/通知权限都齐了才真正开启；缺权限时先引导，返回后再继续 */
-    private void continueIslandEnable() {
-        if (!pendingIsland) return;
-        if (!Settings.canDrawOverlays(this)) {
-            pendingIsland = false;
-            Toast.makeText(this, "需要允许“显示在其他应用上层”才能显示灵动岛", Toast.LENGTH_LONG).show();
-            callJs("window.__onIslandChange && window.__onIslandChange()");
-            return;
-        }
-        if (!notificationPermissionGranted()) {
-            requestNotifPermission();
-            return;
-        }
-        pendingIsland = false;
-        SharedPreferences sp = getSharedPreferences("riji_island", MODE_PRIVATE);
-        sp.edit().putBoolean("island_on", true).remove("island_fired").apply();
-        try {
-            Intent svc = new Intent(this, IslandService.class);
-            startForegroundService(svc);
-        } catch (Exception e) {
-            sp.edit().putBoolean("island_on", false).apply();
-            Toast.makeText(this, "灵动岛启动失败", Toast.LENGTH_SHORT).show();
-        }
-        callJs("window.__onIslandChange && window.__onIslandChange()");
-    }
-
-    private int islandInt(SharedPreferences sp, String key, int def, int min, int max) {
-        int v = sp.getInt(key, def);
-        return Math.max(min, Math.min(max, v));
-    }
-
-    private String islandStateJson() {
-        SharedPreferences sp = getSharedPreferences("riji_island", MODE_PRIVATE);
-        boolean enabled = sp.getBoolean("island_on", false);
-        boolean overlay = Settings.canDrawOverlays(this);
-        boolean notif = notificationPermissionGranted();
-        boolean running = IslandService.running;
-        int showSec = islandInt(sp, "show_sec", 15, 5, 120);
-        int aheadMin = islandInt(sp, "ahead_min", 60, 5, 240);
-        int offsetDp = islandInt(sp, "offset_dp", 4, 0, 60);
-        boolean atStart = sp.getBoolean("at_start", true);
-        boolean vibrate = sp.getBoolean("vibrate", true);
-        boolean merge = sp.getBoolean("merge", true);
-        return "{\"enabled\":" + enabled + ",\"overlay\":" + overlay + ",\"notif\":" + notif
-                + ",\"running\":" + running + ",\"pending\":" + pendingIsland
-                + ",\"showSec\":" + showSec + ",\"aheadMin\":" + aheadMin
-                + ",\"offsetDp\":" + offsetDp
-                + ",\"atStart\":" + atStart + ",\"vibrate\":" + vibrate + ",\"merge\":" + merge + "}";
-    }
 
     @Override
     protected void onDestroy() {
