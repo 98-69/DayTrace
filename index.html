@@ -1759,16 +1759,6 @@
                 </div>
               </div>
               <div class="opt-row">
-                <span class="opt-label">稍后提醒</span>
-                <div class="seg opt-seg" id="islandSnoozeSeg">
-                  <button class="seg-btn" type="button" data-min="5">5 分</button>
-                  <button class="seg-btn active" type="button" data-min="10">10 分</button>
-                  <button class="seg-btn" type="button" data-min="15">15 分</button>
-                  <button class="seg-btn" type="button" data-min="30">30 分</button>
-                </div>
-              </div>
-              <button class="island-free" id="btnIslandResize" type="button">在屏幕上拖动缩放</button>
-              <div class="opt-row">
                 <span class="opt-label">距状态栏</span>
                 <span class="opt-slider"><input type="range" class="opt-range" id="islandOffset" min="0" max="60" step="2" value="4" aria-label="灵动岛与状态栏的间距（dp）"></span>
                 <b class="opt-val" id="islandOffsetVal">4 dp</b>
@@ -1786,7 +1776,7 @@
                 <span class="switch sm on" id="swMerge" aria-hidden="true"></span>
               </button>
               <button class="island-test" id="btnIslandTest" type="button">测试灵动岛（示例，弹 15 秒）</button>
-              <p class="opt-tip">滑块按住约半秒再拖，避免误触；宽高在「在屏幕上拖动缩放」里拖圆点调整。测试会按当前设置弹一条示例。</p>
+              <p class="opt-tip">灵动岛是状态栏下方的黑色小胶囊（圆点 + 时间 + 标题 + 倒计时），弹一下就自动收起；点它打开日迹，上滑关掉这条提醒。滑块按住约半秒再拖，避免误触；测试会按当前设置弹一条示例。</p>
             </div>
           </div>
         </div>
@@ -1897,10 +1887,10 @@
                   <svg class="about-acc-arrow" viewBox="0 0 24 24"><path d="m9.5 6 6 6-6 6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
                 </button>
                 <div class="about-acc-body"><div class="about-acc-in">
-                  <p><span class="dot">·</span>日程可提前几分钟提醒</p>
-                  <p><span class="dot">·</span>重要的可上「灵动岛」，到点悬浮窗弹出</p>
-                  <p><span class="dot">·</span>收起后缩成小胶囊常驻，点开、上滑关闭</p>
-                  <p><span class="dot">·</span>灵动岛大小可在设置里拖动缩放</p>
+<p><span class="dot">·</span>日程可提前几分钟提醒</p>
+<p><span class="dot">·</span>状态栏下方弹出黑色小胶囊：时间 + 标题 + 倒计时</p>
+<p><span class="dot">·</span>提前 1 小时弹一次，显示十几秒就自动收起</p>
+<p><span class="dot">·</span>点胶囊打开日迹，上滑关掉这条提醒</p>
                 </div></div>
               </div>
               <div class="about-acc-item">
@@ -1939,7 +1929,7 @@
                 </div></div>
               </div>
             </div>
-<p class="ver">日迹 · v0.1.55</p>
+<p class="ver">日迹 · v0.1.56</p>
           </div>
         </div>
       </div>
@@ -2334,9 +2324,6 @@
     var on = !!st.enabled;
     var showSec = st.showSec == null ? 15 : Math.max(5, Math.min(120, Number(st.showSec) || 15));
     var aheadMin = st.aheadMin == null ? 60 : (Number(st.aheadMin) || 60);
-    var snoozeMin = st.snoozeMin == null ? 10 : (Number(st.snoozeMin) || 10);
-    if (snoozeMin !== 5 && snoozeMin !== 10 && snoozeMin !== 15 && snoozeMin !== 30) snoozeMin = 10;
-    var adjusting = !!st.adjusting;
     var offsetDp = st.offsetDp == null ? 4 : Math.max(0, Math.min(60, Number(st.offsetDp) || 0));
     var atStart = st.atStart !== false;
     var vibrate = st.vibrate !== false;
@@ -2367,13 +2354,6 @@
     for (var i = 0; i < segBtns.length; i++) {
       segBtns[i].classList.toggle('active', Number(segBtns[i].dataset.min) === aheadMin);
     }
-    var snzBtns = document.querySelectorAll('#islandSnoozeSeg .seg-btn');
-    for (var si = 0; si < snzBtns.length; si++) {
-      snzBtns[si].classList.toggle('active', Number(snzBtns[si].dataset.min) === snoozeMin);
-    }
-
-    var rbtn = document.getElementById('btnIslandResize');
-    if (rbtn) rbtn.textContent = adjusting ? '调整中… 在屏幕上点「完成」' : '在屏幕上拖动缩放';
 
     var elOffset = document.getElementById('islandOffset');
     if (elOffset && document.activeElement !== elOffset) elOffset.value = String(offsetDp);
@@ -2524,15 +2504,6 @@
         refreshIslandUI();
       });
     }
-    var snoozeSeg = document.getElementById('islandSnoozeSeg');
-    if (snoozeSeg) {
-      snoozeSeg.addEventListener('click', function (e) {
-        var b = e.target.closest('.seg-btn');
-        if (!b) return;
-        islandSet('snoozeMin', b.dataset.min);
-        refreshIslandUI();
-      });
-    }
 
     function bindToggle(rowId, key) {
       var row = document.getElementById(rowId);
@@ -2546,41 +2517,6 @@
     bindToggle('rowAtStart', 'atStart');
     bindToggle('rowVibrate', 'vibrate');
     bindToggle('rowMerge', 'merge');
-
-    var adjustTimer = null, adjustSeen = false, adjustStart = 0;
-    function stopAdjustPoll() { if (adjustTimer) { clearInterval(adjustTimer); adjustTimer = null; } }
-    function pollAdjust() {
-      var bridge = islandBridge();
-      if (!bridge) { stopAdjustPoll(); return; }
-      if (Date.now() - adjustStart > 240000) { stopAdjustPoll(); refreshIslandUI(); return; }
-      var st = {};
-      try { st = JSON.parse(bridge.getIslandState() || '{}') || {}; } catch (e) { st = {}; }
-      refreshIslandUI();
-      if (st.adjusting) { adjustSeen = true; return; }
-      if (!adjustSeen) return;
-      stopAdjustPoll();
-      var w = st.widthDp == null ? 330 : st.widthDp;
-      var h = st.heightDp == null ? 100 : st.heightDp;
-      toast('已保存灵动岛大小：' + w + ' × ' + h + ' dp');
-    }
-    var rb = document.getElementById('btnIslandResize');
-    if (rb) {
-      rb.addEventListener('click', function () {
-        var bridge = islandBridge();
-        if (!bridge || typeof bridge.startIslandResize !== 'function') { toast('当前版本暂不支持自由缩放'); return; }
-        var res = '';
-        try { res = String(bridge.startIslandResize() || ''); } catch (e) { res = 'error'; }
-        if (res === 'ok') {
-          toast('拖动屏幕顶部的圆点自由缩放，点「完成」保存');
-          adjustSeen = false; adjustStart = Date.now();
-          stopAdjustPoll();
-          adjustTimer = setInterval(pollAdjust, 400);
-        } else if (res === 'need_on') toast('请先打开灵动岛开关');
-        else if (res === 'need_overlay') toast('请允许“显示在其他应用上层”后再调整');
-        else if (res === 'pending') toast('请先完成权限授权');
-        else toast('无法进入缩放模式，请稍后再试');
-      });
-    }
 
     var tb = document.getElementById('btnIslandTest');
     if (tb) {
