@@ -128,8 +128,8 @@ async function main() {
       sel: document.querySelector('#calGrid .day.sel .num')?.textContent,
       today: document.querySelector('#calGrid .day.today .num')?.textContent,
       emptyText: document.querySelector('#noteList .empty')?.textContent || '',
-      hasOldTip: all.includes('只存在这台手机里'),
-      hasOldHint: all.includes('回车就存'),
+      hasOldTip: all.includes('每一天一篇，只存在这台手机里'),
+      hasOldHint: all.includes('在下面写一条，回车就存下了'),
       overflowX: document.documentElement.scrollWidth - window.innerWidth
     };
   })()`);
@@ -234,7 +234,7 @@ async function main() {
   await sleep(200);
   const diaryPage = await evalJS(`(function(){
     var all = document.querySelector('#view-diary').textContent;
-    return { hasOldTip: all.includes('只存在这台手机里'), tipEl: !!document.querySelector('.diary-tip'), cardBottomText: document.querySelector('.diary-foot').textContent.replace(/\\s+/g,' ').trim(), status: document.querySelector('#diaryStatus').textContent };
+    return { hasOldTip: all.includes('每一天一篇，只存在这台手机里'), tipEl: !!document.querySelector('.diary-tip'), cardBottomText: document.querySelector('.diary-foot').textContent.replace(/\\s+/g,' ').trim(), status: document.querySelector('#diaryStatus').textContent };
   })()`);
   check('日记页底部只有字数，空日记右下角无任何提示文案', !diaryPage.hasOldTip && !diaryPage.tipEl && diaryPage.status === '' && diaryPage.cardBottomText === '0 字', diaryPage);
   await evalJS(`(function(){
@@ -945,7 +945,7 @@ async function main() {
     snapTexts.indexOf('无时间待办') < 0 && snapTexts.indexOf('已完成待办') < 0 && snapTexts.indexOf('无时间日程') < 0 &&
     snap.ev && snap.ev.key === '2026-12-21' && snap.ev.start === '15:00' && snap.ev.end === '16:00' &&
     snap.td && snap.td.key === '2026-12-21' && snap.td.time === '17:40', snap);
-  // 14h. 灵动岛设置项：显示时长/提前提醒/大小/位置/三个开关/测试
+  // 14h. 灵动岛设置项（黑色胶囊版）：显示时长/提前提醒/间距/三个开关/测试
   await evalJS(`(function(){
     window.__setCalls = [];
     window.__testCalls = 0;
@@ -955,9 +955,6 @@ async function main() {
       var st = window.__island.state;
       if (k === 'showSec') st.showSec = Number(v);
       else if (k === 'aheadMin') st.aheadMin = Number(v);
-      else if (k === 'snoozeMin') st.snoozeMin = Number(v);
-      else if (k === 'widthDp') st.widthDp = Number(v);
-      else if (k === 'heightDp') st.heightDp = Number(v);
       else if (k === 'offsetDp') st.offsetDp = Number(v);
       else if (k === 'atStart') st.atStart = (v === '1' || v === true);
       else if (k === 'vibrate') st.vibrate = (v === '1' || v === true);
@@ -965,35 +962,31 @@ async function main() {
       return String(v);
     };
     window.AndroidBridge.testIsland = function(){ window.__testCalls++; return window.__testRes; };
-    window.AndroidBridge.startIslandResize = function(){ window.__resizeCalls++; return window.__resizeRes; };
-    window.__resizeCalls = 0; window.__resizeRes = 'ok';
-    window.__island.state = { enabled: true, overlay: true, notif: true, running: true, pending: false, showSec: 15, aheadMin: 60, snoozeMin: 10, widthDp: 330, heightDp: 100, offsetDp: 4, atStart: true, vibrate: true, merge: true, adjusting: false };
+    window.__island.state = { enabled: true, overlay: true, notif: true, running: true, pending: false, showSec: 15, aheadMin: 60, offsetDp: 4, atStart: true, vibrate: true, merge: true };
     if (window.__onIslandChange) window.__onIslandChange();
     return true;
   })()`);
   await sleep(100);
   const isCfg0 = await evalJS(`(function(){
     var segs = [...document.querySelectorAll('#islandAheadSeg .seg-btn')].map(function(b){ return b.dataset.min + ':' + b.classList.contains('active'); }).join(',');
-    var snzSegs = [...document.querySelectorAll('#islandSnoozeSeg .seg-btn')].map(function(b){ return b.dataset.min + ':' + b.classList.contains('active'); }).join(',');
     return { show: document.querySelector('#islandShowSec').value, showVal: document.querySelector('#islandShowSecVal').textContent,
-             ahead: segs, snooze: snzSegs,
+             ahead: segs,
              hasSizeSliders: !!document.querySelector('#islandWidth') || !!document.querySelector('#islandHeight'),
+             noSnooze: !document.querySelector('#islandSnoozeSeg') && !document.querySelector('#btnIslandResize'),
              labels: [...document.querySelectorAll('#islandOpts .opt-label')].map(function(e){ return e.textContent; }).join(','),
-             resizeBtn: document.querySelector('#btnIslandResize').textContent,
-             hasOldSize: !!document.querySelector('#islandSize'),
              off: document.querySelector('#islandOffset').value, offVal: document.querySelector('#islandOffsetVal').textContent,
              atStart: document.querySelector('#rowAtStart').getAttribute('aria-checked'), vib: document.querySelector('#rowVibrate').getAttribute('aria-checked'),
              merge: document.querySelector('#rowMerge').getAttribute('aria-checked'), hideOpts: document.querySelector('#islandOpts').classList.contains('hidden'),
-             testBtn: document.querySelector('#btnIslandTest').textContent, sub: document.querySelector('#islandSub').textContent };
+             testBtn: document.querySelector('#btnIslandTest').textContent, sub: document.querySelector('#islandSub').textContent,
+             tip: document.querySelector('#islandOpts .opt-tip').textContent };
   })()`);
-  check('灵动岛设置项回显：时长 15 秒 / 提前 1 小时 / 稍后提醒 10 分 / 宽高滑块已移除 / 间距 4dp / 拖动缩放按钮 / 三开关开 / 测试按钮',
+  check('灵动岛设置项回显（胶囊版）：时长 15 秒 / 提前 1 小时 / 间距 4dp / 三开关开 / 测试按钮；没有稍后提醒、没有拖动缩放、没有宽高滑块',
     isCfg0.show === '15' && isCfg0.showVal === '15 秒' && isCfg0.ahead === '15:false,30:false,60:true,120:false' &&
-    isCfg0.snooze === '5:false,10:true,15:false,30:false' &&
-    !isCfg0.hasSizeSliders && isCfg0.labels.indexOf('胶囊宽度') < 0 && isCfg0.labels.indexOf('胶囊高度') < 0 && isCfg0.labels.indexOf('距状态栏') >= 0 &&
-    isCfg0.resizeBtn === '在屏幕上拖动缩放' && !isCfg0.hasOldSize &&
+    !isCfg0.hasSizeSliders && isCfg0.noSnooze && isCfg0.labels.indexOf('胶囊宽度') < 0 && isCfg0.labels.indexOf('胶囊高度') < 0 &&
+    isCfg0.labels.indexOf('距状态栏') >= 0 && isCfg0.labels.indexOf('稍后提醒') < 0 &&
     isCfg0.off === '4' && isCfg0.offVal === '4 dp' &&
     isCfg0.atStart === 'true' && isCfg0.vib === 'true' && isCfg0.merge === 'true' && !isCfg0.hideOpts &&
-    isCfg0.testBtn.indexOf('15 秒') >= 0 && isCfg0.sub.indexOf('1 小时') >= 0, isCfg0);
+    isCfg0.testBtn.indexOf('15 秒') >= 0 && isCfg0.sub.indexOf('1 小时') >= 0 && isCfg0.tip.indexOf('黑色小胶囊') >= 0, isCfg0);
 
   await evalJS(`(function(){
     var el = document.querySelector('#islandShowSec');
@@ -1017,15 +1010,6 @@ async function main() {
   })()`);
   check('提前提醒点“2 小时”：高亮、写入原生并更新副标题', isCfg2.active === '120' && isCfg2.call === 'aheadMin=120' && isCfg2.st === 120 && isCfg2.sub.indexOf('2 小时') >= 0, isCfg2);
 
-  await evalJS(`(function(){ document.querySelector('#islandSnoozeSeg .seg-btn[data-min="30"]').click(); return true; })()`);
-  await sleep(80);
-  const isCfg2b = await evalJS(`(function(){
-    var c = window.__setCalls;
-    var active = [...document.querySelectorAll('#islandSnoozeSeg .seg-btn.active')].map(function(b){ return b.dataset.min; });
-    return { active: active.join(','), call: c[c.length - 1], st: window.__island.state.snoozeMin };
-  })()`);
-  check('稍后提醒点“30 分”：高亮并写入原生 snoozeMin=30', isCfg2b.active === '30' && isCfg2b.call === 'snoozeMin=30' && isCfg2b.st === 30, isCfg2b);
-
   await evalJS(`(function(){
     var of = document.querySelector('#islandOffset'); of.value = '20'; of.dispatchEvent(new Event('input', { bubbles: true })); of.dispatchEvent(new Event('change', { bubbles: true }));
     return true;
@@ -1035,7 +1019,7 @@ async function main() {
     var c = window.__setCalls;
     return { offVal: document.querySelector('#islandOffsetVal').textContent, call: c[c.length - 1], st: window.__island.state };
   })()`);
-  check('距状态栏 20dp：标签更新并写入原生（宽高只走屏幕拖动缩放）',
+  check('距状态栏 20dp：标签更新并写入原生',
     isCfg3.offVal === '20 dp' && isCfg3.call === 'offsetDp=20' && isCfg3.st.offsetDp === 20, isCfg3);
 
   await evalJS(`(function(){
@@ -1146,38 +1130,22 @@ async function main() {
     sliderScroll.mid.val === sliderScroll.before && !sliderScroll.mid.armed && !sliderScroll.mid.arming &&
     sliderScroll.after === sliderScroll.before && sliderScroll.calls === 0, sliderScroll);
 
-  // 14i. 自由缩放：在屏幕上拖动（JS 侧启动、轮询状态、显示调整中、完成后提示保存）
-  await evalJS(`(function(){ window.__resizeRes = 'need_on'; document.querySelector('#btnIslandResize').click(); return true; })()`);
-  await sleep(60);
-  const rz0 = await evalJS(`(function(){ return { calls: window.__resizeCalls, toast: document.querySelector('#toast').textContent }; })()`);
-  check('点“在屏幕上拖动缩放”若开关没开：提示先打开开关', rz0.calls === 1 && rz0.toast.indexOf('先打开') >= 0, rz0);
+  // 14i. 回到黑色胶囊版：不再有「在屏幕上拖动缩放」和稍后提醒按钮，测试按钮直接调原生
+  const noResizeUi = await evalJS(`(function(){
+    return { noResize: !document.querySelector('#btnIslandResize'), noSnoozeSeg: !document.querySelector('#islandSnoozeSeg'),
+             testBtn: document.querySelector('#btnIslandTest').textContent };
+  })()`);
+  check('设置里没有「在屏幕上拖动缩放」也没有「稍后提醒」，测试按钮写着显示秒数', noResizeUi.noResize && noResizeUi.noSnoozeSeg && noResizeUi.testBtn.indexOf('测试灵动岛') === 0, noResizeUi);
 
   await evalJS(`(function(){
-    window.__resizeRes = 'ok';
-    document.querySelector('#btnIslandResize').click();
+    window.__testRes = 'need_on';
+    document.querySelector('#btnIslandTest').click();
     return true;
   })()`);
-  await sleep(80);
-  const rz1 = await evalJS(`(function(){ return { calls: window.__resizeCalls, toast: document.querySelector('#toast').textContent }; })()`);
-  check('点“在屏幕上拖动缩放”：调原生 startIslandResize 并提示拖圆点/点完成', rz1.calls === 2 && rz1.toast.indexOf('拖动屏幕顶部') >= 0, rz1);
-
-  // 原生进入调整模式（adjusting=true），页面轮询后按钮变“调整中…”
-  await evalJS(`(function(){ window.__island.state.adjusting = true; return true; })()`);
-  await sleep(520);
-  const rz2 = await evalJS(`(function(){
-    return { text: document.querySelector('#btnIslandResize').textContent, hasSizeSliders: !!document.querySelector('#islandWidth') || !!document.querySelector('#islandHeight') };
-  })()`);
-  check('拖动调整中：按钮显示“调整中…”，页面没有宽高滑块', rz2.text.indexOf('调整中') >= 0 && !rz2.hasSizeSliders, rz2);
-
-  // 原生拖动结束并保存（width/height 变了、adjusting=false），页面轮询后提示已保存并恢复按钮
-  await evalJS(`(function(){ window.__island.state.adjusting = false; window.__island.state.widthDp = 420; window.__island.state.heightDp = 132; return true; })()`);
-  await sleep(600);
-  const rz3 = await evalJS(`(function(){
-    return { text: document.querySelector('#btnIslandResize').textContent, toast: document.querySelector('#toast').textContent,
-             hasSizeSliders: !!document.querySelector('#islandWidth') || !!document.querySelector('#islandHeight') };
-  })()`);
-  check('拖完点“完成”：轮询到结束，提示已保存 420×132dp、按钮复原（宽高只在屏幕上拖）',
-    rz3.text === '在屏幕上拖动缩放' && rz3.toast === '已保存灵动岛大小：420 × 132 dp' && !rz3.hasSizeSliders, rz3);
+  await sleep(60);
+  const noResizeRes = await evalJS(`document.querySelector('#toast').textContent`);
+  check('测试时开关没开：提示先打开开关', noResizeRes.indexOf('先打开') >= 0, noResizeRes);
+  await evalJS(`(function(){ window.__testRes = 'ok'; return true; })()`);
 
 
   await evalJS(`(function(){

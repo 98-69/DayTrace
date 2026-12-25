@@ -81,8 +81,6 @@ public class MainActivity extends Activity {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
-        // 卡片式灵动岛是新布局：旧版窄条宽高不再适用，升级时重置一次默认尺寸
-        IslandService.ensureLayoutVersion(getSharedPreferences("riji_island", MODE_PRIVATE));
 
         web = new WebView(this);
         web.setBackgroundColor(0xFFFBF8F2);
@@ -870,9 +868,8 @@ public class MainActivity extends Activity {
                 } else if (hasIslandItems(data)) {
                     startForegroundService(new Intent(MainActivity.this, IslandService.class));
                 } else {
-                    // 没有带时间的事项了：取消已安排的唤醒闹钟和稍后提醒
+                    // 没有带时间的事项了：取消已安排的唤醒闹钟
                     IslandService.cancelWake(MainActivity.this);
-                    sp.edit().remove("island_snooze").apply();
                 }
             } catch (Exception e) {
             }
@@ -899,7 +896,7 @@ public class MainActivity extends Activity {
             SharedPreferences sp = getSharedPreferences("riji_island", MODE_PRIVATE);
             if (!want) {
                 pendingIsland = false;
-                sp.edit().putBoolean("island_on", false).remove("island_fired").remove("island_snooze").apply();
+                sp.edit().putBoolean("island_on", false).remove("island_fired").apply();
                 IslandService.cancelWake(MainActivity.this);
                 try {
                     stopService(new Intent(MainActivity.this, IslandService.class));
@@ -961,19 +958,6 @@ public class MainActivity extends Activity {
                     if (v != 15 && v != 30 && v != 60 && v != 120) return "";
                     ed.putInt("ahead_min", v);
                     value = String.valueOf(v);
-                } else if ("widthDp".equals(k)) {
-                    int v = IslandService.clampWidthDp(Integer.parseInt(raw));
-                    ed.putInt("pill_w", v);
-                    value = String.valueOf(v);
-                } else if ("heightDp".equals(k)) {
-                    int v = IslandService.clampHeightDp(Integer.parseInt(raw));
-                    ed.putInt("pill_h", v);
-                    value = String.valueOf(v);
-                } else if ("snoozeMin".equals(k)) {
-                    int v = Integer.parseInt(raw);
-                    if (v != 5 && v != 10 && v != 15 && v != 30) return "";
-                    ed.putInt("snooze_min", v);
-                    value = String.valueOf(v);
                 } else if ("offsetDp".equals(k)) {
                     int v = Math.max(0, Math.min(60, Integer.parseInt(raw)));
                     ed.putInt("offset_dp", v);
@@ -996,23 +980,6 @@ public class MainActivity extends Activity {
                 return value;
             } catch (Exception e) {
                 return "";
-            }
-        }
-
-        /** 进入屏幕上自由拖动缩放模式：展示预览胶囊 + 右下角圆点 + 「完成」按钮；返回 ok / need_on / need_overlay / pending / error */
-        @JavascriptInterface
-        public String startIslandResize() {
-            SharedPreferences sp = getSharedPreferences("riji_island", MODE_PRIVATE);
-            if (!sp.getBoolean("island_on", false)) return "need_on";
-            if (pendingIsland) return "pending";
-            if (!Settings.canDrawOverlays(MainActivity.this)) return "need_overlay";
-            try {
-                Intent svc = new Intent(MainActivity.this, IslandService.class);
-                svc.setAction(IslandService.ACTION_RESIZE);
-                startForegroundService(svc);
-                return "ok";
-            } catch (Exception e) {
-                return "error";
             }
         }
 
@@ -1422,21 +1389,15 @@ public class MainActivity extends Activity {
         boolean running = IslandService.running;
         int showSec = islandInt(sp, "show_sec", 15, 5, 120);
         int aheadMin = islandInt(sp, "ahead_min", 60, 5, 240);
-        int widthDp = IslandService.pillWidthDp(sp);
-        int heightDp = IslandService.pillHeightDp(sp);
         int offsetDp = islandInt(sp, "offset_dp", 4, 0, 60);
-        int snoozeMin = sp.getInt("snooze_min", 10);
-        if (snoozeMin != 5 && snoozeMin != 10 && snoozeMin != 15 && snoozeMin != 30) snoozeMin = 10;
         boolean atStart = sp.getBoolean("at_start", true);
         boolean vibrate = sp.getBoolean("vibrate", true);
         boolean merge = sp.getBoolean("merge", true);
         return "{\"enabled\":" + enabled + ",\"overlay\":" + overlay + ",\"notif\":" + notif
                 + ",\"running\":" + running + ",\"pending\":" + pendingIsland
                 + ",\"showSec\":" + showSec + ",\"aheadMin\":" + aheadMin
-                + ",\"snoozeMin\":" + snoozeMin
-                + ",\"widthDp\":" + widthDp + ",\"heightDp\":" + heightDp + ",\"offsetDp\":" + offsetDp
-                + ",\"atStart\":" + atStart + ",\"vibrate\":" + vibrate + ",\"merge\":" + merge
-                + ",\"adjusting\":" + IslandService.adjusting + "}";
+                + ",\"offsetDp\":" + offsetDp
+                + ",\"atStart\":" + atStart + ",\"vibrate\":" + vibrate + ",\"merge\":" + merge + "}";
     }
 
     @Override
