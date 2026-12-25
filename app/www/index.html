@@ -1049,17 +1049,18 @@
     position: absolute; inset: -20% -15%; overflow: hidden;
   }
   /* 雨丝用 transform 平移（合成器线程就能跑），不再逐帧改 background-position 触发整层重绘 */
-  .wx-rain i { position: absolute; left: 0; right: 0; top: 0; bottom: auto; height: calc(100% + 180px); display: block; will-change: transform; }
+  .wx-rain i { position: absolute; left: 0; right: 0; top: 0; bottom: auto; height: calc(100% + 180px); display: block; will-change: opacity; }
   .wx-r1 {
     background-image: repeating-linear-gradient(101deg, transparent 0 26px, rgba(255, 255, 255, 0.62) 26px 27px, transparent 27px 46px);
-    background-size: 46px 120px; animation: wxRainA 0.9s linear infinite;
+    background-size: 46px 120px; animation: wxRainFade 2.8s ease-in-out infinite;
   }
   .wx-r2 {
     background-image: repeating-linear-gradient(101deg, transparent 0 36px, rgba(57, 84, 112, 0.42) 36px 37.4px, transparent 37.4px 74px);
-    background-size: 74px 180px; animation: wxRainB 0.68s linear infinite;
+    background-size: 74px 180px; animation: wxRainFade 3.6s ease-in-out -0.9s infinite;
   }
-  @keyframes wxRainA { from { transform: translateY(-120px); } to { transform: translateY(0); } }
-  @keyframes wxRainB { from { transform: translateY(-180px); } to { transform: translateY(0); } }
+  /* 雨丝不再用 translateY 连续下落：那是「雨天滤镜 + 滚动」卡顿的根因（连续位移动画和滚动手势争抢 GPU 合成）。
+     改成透明度呼吸——静态雨丝做轻微明暗脉动，氛围不变、滚动不卡 */
+  @keyframes wxRainFade { 0%, 100% { opacity: 0.45; } 50% { opacity: 0.95; } }
   .wx-mist { position: absolute; left: 0; right: 0; bottom: 0; height: 38%; background: linear-gradient(to top, rgba(244, 248, 251, 0.5) 0%, rgba(244, 248, 251, 0.18) 55%, rgba(244, 248, 251, 0) 100%); filter: blur(4px); }
   .diary-card[data-wx="rain"] .wx-wash {
     background:
@@ -1938,7 +1939,7 @@
                 </div></div>
               </div>
             </div>
-<p class="ver">日迹 · v0.1.52</p>
+<p class="ver">日迹 · v0.1.53</p>
           </div>
         </div>
       </div>
@@ -4464,9 +4465,7 @@
     var hasWall = card.classList.contains('has-wall') && !!wallShownId && wallShownId !== 'paper';
     // 纸面模式下天气动效同样按整页复制一份（syncWxScenes），末页也要补满整页，否则最后一段动效带会被文字高度截断
     var wxPageFill = card.classList.contains('wx-on');
-    // 照片壁纸只铺第 1 页（.wall-layer），后续页用照片同色系纯色延续（card.backgroundColor）。
-    // 之前每页都补一张大图背景（wall-page），长日记滚到底时 N 张大图同时合成，是严重掉帧和闪白的根因。
-    var need = 0;
+    var need = hasWall ? total - 1 : 0;
     while (box.children.length > need) box.removeChild(box.lastChild);
     while (box.children.length < need) {
       var d = document.createElement('div');
