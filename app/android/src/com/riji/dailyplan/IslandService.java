@@ -1061,10 +1061,16 @@ public class IslandService extends Service {
     /** 用户把紧凑态胶囊上滑甩掉：真正关闭这条提醒，不再重复弹出 */
     private void dismissActiveByUser() {
         if (adjusting) return;
+        // 关键：标记为「已提醒」，否则下一秒 refreshNow 会把仍在提醒窗口期的同一条事项重新选中、又弹出来
+        if (activeKey != null && activeKey.length() > 0 && !"__test__".equals(activeKey)) {
+            fired.add(activeKey);
+            saveFired();
+        }
         activeItem = null;
         activeKey = "";
         activeUntil = 0;
         miniDeadline = 0;
+        activeBaseMs = 0;
         hideMiniPillAnimated();
         cancelIslandNotification();
     }

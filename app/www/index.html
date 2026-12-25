@@ -1939,7 +1939,7 @@
                 </div></div>
               </div>
             </div>
-<p class="ver">日迹 · v0.1.54</p>
+<p class="ver">日迹 · v0.1.55</p>
           </div>
         </div>
       </div>
@@ -2160,11 +2160,11 @@
           <svg viewBox="0 0 24 24"><path d="M6.5 6.5l11 11M17.5 6.5l-11 11" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
         </button>
       </div>
-      <p class="wx-fx-lead">选了天气之后，日记会染上当天的一层色调和天气动效。照片壁纸保持原样，天气只叠在照片上面。下面先用雨天做个示例，拖一下滑杆看看。</p>
+      <p class="wx-fx-lead">选了天气之后，日记会染上当天的一层色调和天气动效。照片壁纸保持原样，天气只叠在照片上面。下面先用多云做个示例，拖一下滑杆看看。</p>
       <div class="wx-sample diary-card" id="wxSample" aria-hidden="true">
         <div class="diary-wx" id="wxSampleLayer"></div>
-        <p class="wx-sample-text">今天下了一场小雨，窗边很安静。</p>
-        <span class="wx-sample-tag" id="wxSampleTag">示例 · 雨天</span>
+        <p class="wx-sample-text">今天的云有点多，风很轻。</p>
+        <span class="wx-sample-tag" id="wxSampleTag">示例 · 多云</span>
       </div>
       <div class="wx-fx-row">
         <div class="wx-fx-row-l"><b>天气滤镜</b><small>关掉后只留原来的日记纸面</small></div>
@@ -3751,7 +3751,6 @@
     if (changed) { try { persistDiary(); } catch (e) {} }
     if (typeof updateWallFit === 'function') updateWallFit();
   }
-  var diaryWrapRaf = 0;
   function onDiaryImgPointerDown(e) {
     if (e.pointerType === 'mouse' && e.button !== 0) return;
     var t = e.target;
@@ -3783,18 +3782,13 @@
     imgEdit = ed;
     card.classList.add('dragging');
     function applyLive() {
-      // 移动只改 transform（合成器线程，不触发布局）；调整尺寸才改 width/height（频率低）
+      // 移动只改 transform（合成器线程，不触发布局）；调整尺寸才改 width/height（频率低）。
+      // 文字绕排（layoutDiaryImageWrap 里的 shape-outside 重算是性能杀手）不在这里每帧重算，
+      // 等松手 onUp 时一次性重算，移动过程才不卡。
       ed.card.style.transform = 'translate(' + Math.round(ed.g.padL + ed.meta.x) + 'px,' + Math.round(ed.g.padT + ed.meta.y) + 'px)';
       if (ed.mode === 'resize') {
         ed.card.style.width = Math.round(ed.meta.w) + 'px';
         ed.card.style.height = Math.round(ed.meta.h) + 'px';
-      }
-      if (!diaryWrapRaf) {
-        diaryWrapRaf = requestAnimationFrame(function () {
-          diaryWrapRaf = 0;
-          layoutDiaryImageWrap();
-          if (typeof updateWallFit === 'function') updateWallFit();
-        });
       }
     }
     function onMove(ev) {
@@ -7191,12 +7185,10 @@
   /* ================= 天气（10 种手选 + 可选联网自动获取） ================= */
   var WEATHERS = [
     { id: 'sunny', name: '晴天' }, { id: 'cloudy', name: '多云' }, { id: 'overcast', name: '阴天' },
-    { id: 'fog', name: '雾' }, { id: 'drizzle', name: '毛毛雨' }, { id: 'rain', name: '雨天' },
-    { id: 'thunder', name: '打雷' }, { id: 'typhoon', name: '台风' }, { id: 'snow', name: '雪天' },
-    { id: 'frost', name: '结霜' }
+    { id: 'fog', name: '雾' }, { id: 'snow', name: '雪天' }, { id: 'frost', name: '结霜' }
   ];
   /* 旧版本存过的天气 id 归到新分类里，老日记不会突然丢天气 */
-  var WEATHER_LEGACY = { wind: 'cloudy', haze: 'fog', rainbow: 'rain', meteor: 'sunny' };
+  var WEATHER_LEGACY = { wind: 'cloudy', haze: 'fog', rainbow: 'cloudy', meteor: 'sunny', drizzle: 'cloudy', rain: 'cloudy', thunder: 'overcast', typhoon: 'overcast' };
   function getWeather(id) {
     if (!id) return null;
     if (WEATHER_LEGACY[id]) id = WEATHER_LEGACY[id];
@@ -7622,9 +7614,9 @@
     syncWxControls();
     updateWxSummary();
   }
-  /* 设置面板里的天气示例：固定用雨天演示（和面板文案「先用雨天做示例」一致），不跟当天实际天气走 */
+  /* 设置面板里的天气示例：固定用多云演示（和面板文案一致），不跟当天实际天气走 */
   function getWxPreviewWeatherId() {
-    return 'rain';
+    return 'cloudy';
   }
   function syncWxSample() {
     var sample = document.getElementById('wxSample');
