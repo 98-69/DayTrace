@@ -539,7 +539,7 @@
 
   /* ---------- data / backup ---------- */
   .data-title { margin: 0; font-family: var(--serif); font-size: 22px; font-weight: 600; }
-  .stats { display: grid; grid-template-columns: repeat(3, 1fr); margin-top: 12px; background: var(--card); border: 1px solid var(--line2); border-radius: 18px; overflow: hidden; }
+  .stats { display: grid; grid-template-columns: repeat(4, 1fr); margin-top: 12px; background: var(--card); border: 1px solid var(--line2); border-radius: 18px; overflow: hidden; }
   .stat { padding: 16px 6px 14px; text-align: center; }
   .stat + .stat { border-left: 1px solid var(--line2); }
   .stat.clickable { cursor: pointer; -webkit-tap-highlight-color: transparent; }
@@ -1548,6 +1548,112 @@
   #diaryCard.swipe-next { animation: diaryNext 0.24s cubic-bezier(0.2, 0.8, 0.3, 1); }
   #diaryCard.swipe-prev { animation: diaryPrev 0.24s cubic-bezier(0.2, 0.8, 0.3, 1); }
   @media (prefers-reduced-motion: reduce) { #diaryCard.swipe-next, #diaryCard.swipe-prev { animation: none; } }
+  /* ---------- 长期计划（习惯打卡） ---------- */
+  .pill-btn.plan-open { color: var(--accent-deep); border-color: #EBD3C8; background: #FFFBF7; }
+  @media (max-width: 380px) {
+    .brand-actions { gap: 5px; }
+    .brand-actions .pill-btn { padding: 5px 9px; font-size: 12px; gap: 3px; }
+    .brand-actions .pill-btn .ic { font-size: 13px; }
+  }
+  .plan-layer { z-index: 76; }
+  .plan-panel { max-height: 92%; padding-bottom: calc(env(safe-area-inset-bottom, 0px) + 16px); }
+  .plan-cards { font-size: 12px; white-space: nowrap; padding-left: 0; }
+  .plan-sum { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 12px; }
+  .plan-sum-box { text-align: center; padding: 10px 4px 8px; border-radius: 14px; background: #FFFDF9; border: 1px solid var(--line2); }
+  .plan-sum-box b { display: block; font-family: var(--serif); font-size: 22px; font-weight: 600; color: var(--accent-deep); line-height: 1.15; font-variant-numeric: tabular-nums; }
+  .plan-sum-box span { display: block; margin-top: 2px; font-size: 11.5px; color: var(--ink3); }
+  .plan-list { display: flex; flex-direction: column; gap: 10px; margin-top: 12px; }
+  .plan-empty { text-align: center; padding: 14px 10px 6px; }
+  .plan-empty-dog { width: 84px; height: 84px; margin: 0 auto 4px; }
+  .plan-empty-dog svg { width: 100%; height: 100%; display: block; }
+  .plan-empty b { display: block; font-size: 14.5px; font-weight: 600; color: var(--ink); }
+  .plan-empty span { display: block; margin-top: 4px; font-size: 12.5px; line-height: 1.6; color: var(--ink3); }
+  .plan-card { background: #FFFDF9; border: 1px solid var(--line2); border-radius: 18px; padding: 12px 13px 11px; }
+  .plan-top { display: flex; align-items: center; gap: 10px; }
+  .plan-ic { flex: none; width: 40px; height: 40px; border-radius: 13px; display: flex; align-items: center; justify-content: center; color: #FFFDF8; }
+  .plan-ic svg { width: 22px; height: 22px; display: block; }
+  .plan-title { flex: 1; min-width: 0; }
+  .plan-title b { display: block; font-size: 15px; font-weight: 600; color: var(--ink); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .plan-title small { display: block; margin-top: 2px; font-size: 11.5px; color: var(--ink3); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .plan-ring { position: relative; flex: none; width: 46px; height: 46px; }
+  .plan-ring svg { width: 46px; height: 46px; display: block; transform: rotate(-90deg); }
+  .plan-ring circle { fill: none; stroke-width: 4; }
+  .plan-ring .ring-bg { stroke: var(--line2); }
+  .plan-ring .ring-fg { stroke-linecap: round; transition: stroke-dashoffset 0.5s cubic-bezier(0.2, 0.8, 0.3, 1); }
+  .plan-ring b { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-size: 10.5px; font-weight: 700; color: var(--ink2); font-variant-numeric: tabular-nums; }
+  .plan-meta { display: flex; align-items: center; flex-wrap: wrap; gap: 5px 10px; margin-top: 8px; font-size: 12px; color: var(--ink2); }
+  .plan-meta .plan-stars { color: #D99A2B; letter-spacing: 1px; font-size: 12.5px; line-height: 1; }
+  .plan-meta .plan-goal-done { color: var(--teal); font-weight: 600; }
+  .plan-actions { display: flex; gap: 7px; margin-top: 9px; }
+  .plan-check { flex: 1; min-width: 0; height: 42px; border-radius: 13px; background: var(--accent); color: #FFF9F4; font-size: 14px; font-weight: 600; transition: transform 0.12s, background 0.16s, color 0.16s; }
+  .plan-check:active { transform: scale(0.97); background: var(--accent-deep); }
+  .plan-check.done { background: var(--teal-soft); color: #2E625C; box-shadow: inset 0 0 0 1px #C5DED8; }
+  .plan-check.done:active { background: #CDE2DD; }
+  .plan-mini { flex: none; height: 42px; padding: 0 11px; border-radius: 13px; background: #FBF4EA; border: 1px solid var(--line2); color: var(--ink2); font-size: 12.5px; font-weight: 500; }
+  .plan-mini:active { background: var(--line2); }
+  .plan-add { display: block; width: 100%; margin-top: 12px; padding: 12px 0; border-radius: 14px; border: 1px dashed #D8C7B5; background: #FFFDF9; color: var(--accent-deep); font-size: 14px; font-weight: 600; }
+  .plan-add:active { background: var(--accent-soft); }
+  .plan-tip { margin: 10px 2px 0; font-size: 11.5px; line-height: 1.6; color: var(--ink3); text-align: center; }
+  /* 新建 / 编辑计划 */
+  .plan-field { margin-top: 13px; }
+  .plan-label { display: block; margin: 0 2px 6px; font-size: 12.5px; color: var(--ink2); }
+  .plan-name-input { width: 100%; height: 44px; padding: 0 13px; border-radius: 14px; border: 1px solid var(--line); background: #FFFDF9; outline: none; font-size: 16px; color: var(--ink); }
+  .plan-name-input:focus { border-color: var(--accent); }
+  .plan-name-input::placeholder { color: var(--ink3); font-size: 14px; }
+  .plan-icon-grid { display: grid; grid-template-columns: repeat(6, 1fr); gap: 7px; }
+  .plan-icon-opt { height: 42px; border-radius: 13px; background: #FFFDF9; border: 1px solid var(--line2); color: var(--ink2); display: flex; align-items: center; justify-content: center; }
+  .plan-icon-opt svg { width: 21px; height: 21px; display: block; }
+  .plan-icon-opt.on { color: #FFFDF8; border-color: transparent; }
+  .plan-color-row { display: flex; gap: 9px; flex-wrap: wrap; padding: 2px; }
+  .plan-color-opt { width: 30px; height: 30px; border-radius: 50%; border: 2px solid transparent; box-shadow: inset 0 0 0 2px #FFFDF9; }
+  .plan-color-opt.on { box-shadow: 0 0 0 2px var(--ink); border-color: #FFFDF9; }
+  .plan-seg { display: flex; flex-wrap: wrap; gap: 5px; background: transparent; padding: 0; }
+  .plan-seg .seg-btn { background: #FFFDF9; border: 1px solid var(--line2); padding: 6px 12px; font-size: 13px; }
+  .plan-seg .seg-btn.active { background: var(--accent-soft); color: var(--accent-deep); border-color: #E8CDBF; box-shadow: none; font-weight: 600; }
+  .plan-wd-row { display: flex; gap: 7px; justify-content: space-between; }
+  .plan-wd { flex: 1; height: 38px; border-radius: 12px; background: #FFFDF9; border: 1px solid var(--line2); color: var(--ink2); font-size: 13px; }
+  .plan-wd.on { background: var(--accent); color: #FFF9F4; border-color: var(--accent); font-weight: 600; }
+  .plan-edit-actions { display: flex; gap: 9px; margin-top: 16px; }
+  .plan-edit-actions .btn { height: 44px; padding: 0; }
+  /* 补签 */
+  .plan-mk-cards { margin: 12px 0 8px; padding: 10px 12px; border-radius: 14px; background: #FFF7E8; border: 1px solid #F0DFC0; font-size: 13px; color: #7A5A22; }
+  .plan-mk-cards b { font-size: 16px; color: #A06A12; margin-left: 2px; }
+  .plan-mk-cards small { display: block; margin-top: 2px; font-size: 11.5px; color: #A08B68; }
+  .plan-mk-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 10px 4px; border-bottom: 1px solid var(--line2); font-size: 13.5px; color: var(--ink); }
+  .plan-mk-row:last-child { border-bottom: 0; }
+  .plan-mk-row em { font-style: normal; font-size: 12px; color: var(--ink3); margin-left: 6px; }
+  .plan-mk-btn { flex: none; padding: 6px 12px; border-radius: 10px; background: var(--accent); color: #FFF9F4; font-size: 12.5px; font-weight: 600; }
+  .plan-mk-btn:disabled { opacity: 0.4; }
+  .plan-mk-btn.ghost { background: #FBF4EA; border: 1px solid var(--line2); color: var(--ink2); font-weight: 500; }
+  .plan-mk-empty { padding: 18px 0 8px; text-align: center; font-size: 12.5px; color: var(--ink3); }
+  /* 日历页：今日计划速览 */
+  .plan-strip { display: flex; align-items: center; gap: 7px; padding: 8px 2px 2px; overflow-x: auto; -webkit-overflow-scrolling: touch; scrollbar-width: none; }
+  .plan-strip::-webkit-scrollbar { display: none; }
+  .plan-strip-label { flex: none; font-size: 11.5px; color: var(--ink3); padding-right: 1px; }
+  .plan-strip-chip { flex: none; display: inline-flex; align-items: center; gap: 6px; padding: 3px 4px 3px 10px; border-radius: 999px; background: #FFFDF9; border: 1px solid var(--line); color: var(--ink); font-size: 12.5px; }
+  .plan-strip-chip:active { background: var(--line2); }
+  .plan-strip-dot { flex: none; width: 8px; height: 8px; border-radius: 50%; display: block; }
+  .plan-strip-name { max-width: 118px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .plan-strip-go { flex: none; width: 26px; height: 26px; border-radius: 50%; display: flex; align-items: center; justify-content: center; background: var(--accent); color: #FFF9F4; font-size: 14px; font-weight: 600; line-height: 1; }
+  .plan-strip-chip.done { background: #F7F3EC; color: var(--ink3); }
+  .plan-strip-chip.done .plan-strip-go { background: var(--teal); color: #FFF9F4; font-size: 12px; }
+  /* 打卡成功：小狗 + 短句（小狗复用心情那套 SVG） */
+  .plan-cheer {
+    position: absolute; left: 50%; top: 64px; z-index: 95; display: flex; align-items: center; gap: 8px;
+    padding: 5px 15px 5px 7px; border-radius: 999px; background: #FFFDF9; border: 1px solid #EBD9C8;
+    box-shadow: 0 10px 28px rgba(70, 45, 20, 0.18); white-space: nowrap; pointer-events: none;
+    opacity: 0; transform: translate(-50%, -10px) scale(0.94); transition: opacity 0.22s ease, transform 0.28s cubic-bezier(0.2, 0.9, 0.3, 1.2);
+  }
+  .plan-cheer.show { opacity: 1; transform: translate(-50%, 0) scale(1); }
+  .plan-cheer-dog { flex: none; width: 38px; height: 38px; }
+  .plan-cheer-dog svg { width: 100%; height: 100%; display: block; }
+  .plan-cheer-text { font-size: 13px; font-weight: 600; color: var(--ink); }
+  .dot-p { background: #D99A2B; }
+  @media (min-width: 1000px) and (min-height: 620px) {
+    #view-cal > .plan-strip { grid-column: 2; grid-row: 2; align-self: start; padding: 2px 2px 8px; }
+    #view-cal > .day-head { grid-row: 3; }
+    #view-cal > .notes { grid-row: 4 / span 2; }
+  }
 </style>
 </head>
 <body>
@@ -1561,6 +1667,10 @@
       <div class="brand-row">
         <div class="brand"><span class="brand-dot"></span>日迹</div>
         <div class="brand-actions">
+          <button class="pill-btn plan-open" id="planOpen" type="button" aria-label="长期计划与打卡">
+            <svg class="ic" viewBox="0 0 24 24"><path d="M12 3.8l2.5 5 5.5.8-4 3.9.9 5.5L12 16.4 7.1 19l.9-5.5-4-3.9 5.5-.8z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/></svg>
+            <span>长期计划</span>
+          </button>
           <button class="pill-btn quick-open" id="quickOpen" type="button" aria-label="一句话：快捷添加待办或日程">
             <svg class="ic" viewBox="0 0 24 24"><path d="M12 5.5v13M5.5 12h13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
             <span id="quickOpenLabel">一句话</span>
@@ -1579,7 +1689,8 @@
       </div>
       <div class="weekdays"><span>一</span><span>二</span><span>三</span><span>四</span><span>五</span><span>六</span><span>日</span></div>
       <div class="grid" id="calGrid"></div>
-      <div class="legend"><span><i class="dot dot-n"></i>有日程</span><span><i class="dot dot-d"></i>有日记/心情</span></div>
+      <div class="legend"><span><i class="dot dot-n"></i>有日程</span><span><i class="dot dot-d"></i>有日记/心情</span><span><i class="dot dot-p"></i>有打卡</span></div>
+      <div class="plan-strip hidden" id="planStrip" aria-label="今日长期计划"></div>
 
       <div class="day-head">
         <div class="day-head-l">
@@ -1696,6 +1807,7 @@
           <div class="stat"><b id="stNotes">0</b><span>条日程</span></div>
           <div class="stat clickable" id="statDiaryBox" title="看看哪些天写过日记"><b id="stDiary">0</b><span>篇日记</span></div>
           <div class="stat"><b id="stDays">0</b><span>天有记录</span></div>
+          <div class="stat" title="长期计划累计打卡的天数"><b id="stCheckin">0</b><span>天已打卡</span></div>
         </div>
         <div class="mine-grid-card">
           <div class="mine-grid">
@@ -1929,7 +2041,7 @@
                 </div></div>
               </div>
             </div>
-<p class="ver">日迹 · v0.1.56</p>
+<p class="ver">日迹 · v0.1.57</p>
           </div>
         </div>
       </div>
@@ -2000,6 +2112,54 @@
       <button class="sheet-cancel" id="weatherCancel" type="button">取消</button>
     </div>
   </section>
+
+  <!-- 长期计划 -->
+  <section class="sheet-layer plan-layer" id="planLayer" aria-hidden="true">
+    <div class="sheet-panel plan-panel" role="dialog" aria-modal="true" aria-labelledby="planTitle">
+      <div class="sheet-head">
+        <span class="sheet-side left plan-cards" id="planMakeupBadge">补签卡 ×1</span>
+        <h2 class="sheet-title" id="planTitle">长期计划</h2>
+        <button class="sheet-close" id="planClose" type="button" aria-label="关闭长期计划">
+          <svg viewBox="0 0 24 24"><path d="M6.5 6.5l11 11M17.5 6.5l-11 11" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+        </button>
+      </div>
+      <div class="plan-sum" id="planSum"></div>
+      <div class="plan-list" id="planList"></div>
+      <button class="plan-add" id="planAdd" type="button">＋ 新建长期计划</button>
+      <p class="plan-tip">每天 / 每周几次 / 指定星期几都行；每周送 1 张补签卡（最多攒 3 张），漏打的日子可以补上。打卡记录只存本机。</p>
+    </div>
+  </section>
+
+  <!-- 新建 / 编辑长期计划 -->
+  <section class="sheet-layer plan-layer" id="planEditLayer" aria-hidden="true">
+    <div class="sheet-panel plan-panel" role="dialog" aria-modal="true" aria-labelledby="planEditTitle">
+      <div class="sheet-head">
+        <span class="sheet-side left"></span>
+        <h2 class="sheet-title" id="planEditTitle">新建计划</h2>
+        <button class="sheet-close" id="planEditClose" type="button" aria-label="关闭">
+          <svg viewBox="0 0 24 24"><path d="M6.5 6.5l11 11M17.5 6.5l-11 11" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+        </button>
+      </div>
+      <div class="plan-form" id="planForm"></div>
+    </div>
+  </section>
+
+  <!-- 补签 -->
+  <section class="sheet-layer plan-layer" id="planMakeupLayer" aria-hidden="true">
+    <div class="sheet-panel" role="dialog" aria-modal="true" aria-labelledby="planMakeupTitle">
+      <div class="sheet-head">
+        <span class="sheet-side left"></span>
+        <h2 class="sheet-title" id="planMakeupTitle">补签</h2>
+        <button class="sheet-close" id="planMakeupClose" type="button" aria-label="关闭">
+          <svg viewBox="0 0 24 24"><path d="M6.5 6.5l11 11M17.5 6.5l-11 11" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+        </button>
+      </div>
+      <div id="planMakeupBody"></div>
+    </div>
+  </section>
+
+  <!-- 打卡反馈：复用心情小狗 -->
+  <div class="plan-cheer" id="planCheer" role="status" aria-live="polite"><span class="plan-cheer-dog" id="planCheerDog"></span><span class="plan-cheer-text" id="planCheerText"></span></div>
 
   <!-- 查找日记 -->
   <section class="sheet-layer" id="searchLayer" aria-hidden="true">
@@ -2594,6 +2754,13 @@
     var offset = (first.getDay() + 6) % 7; // 周一为一周的开始
     var start = new Date(view.y, view.m, 1 - offset);
     var html = '';
+    var planDays = {};
+    if (typeof planLog === 'object' && planLog) {
+      for (var pId in planLog) {
+        if (!Object.prototype.hasOwnProperty.call(planLog, pId) || !planLog[pId]) continue;
+        for (var pDay in planLog[pId]) if (planLog[pId][pDay]) planDays[pDay] = 1;
+      }
+    }
     for (var i = 0; i < 42; i++) {
       var d = new Date(start.getFullYear(), start.getMonth(), start.getDate() + i);
       var k = keyOf(d);
@@ -2604,7 +2771,7 @@
       var hasN = notes[k] && notes[k].length > 0;
       var rec = diary[k];
       var hasD = diaryHasContent(rec);
-      var dots = (hasN ? '<i class="dot dot-n"></i>' : '') + (hasD ? '<i class="dot dot-d"></i>' : '');
+      var dots = (hasN ? '<i class="dot dot-n"></i>' : '') + (hasD ? '<i class="dot dot-d"></i>' : '') + (planDays[k] ? '<i class="dot dot-p"></i>' : '');
       var moodHTML = moodDayThumb(rec && getMood(rec.mood));
       html += '<button class="' + cls + '" type="button" data-key="' + k + '">' +
                 '<span class="num">' + d.getDate() + '</span>' +
@@ -2612,6 +2779,7 @@
               '</button>';
     }
     el.grid.innerHTML = html;
+    if (typeof renderPlanStrip === 'function') renderPlanStrip();
   }
 
   function isEvent(n) { return !!(n && n.type === 'event'); }
@@ -5416,6 +5584,12 @@
       if (statsL && statsL.classList.contains('open')) { closeDiaryStats(); return true; }
       var fontL = document.getElementById('fontLayer');
       if (fontL && fontL.classList.contains('open')) { closeFontSheet(); return true; }
+      var peL = document.getElementById('planEditLayer');
+      if (peL && peL.classList.contains('open')) { closePlanEditor(); return true; }
+      var pmL = document.getElementById('planMakeupLayer');
+      if (pmL && pmL.classList.contains('open')) { closePlanMakeup(); return true; }
+      var plL = document.getElementById('planLayer');
+      if (plL && plL.classList.contains('open')) { closePlanLayer(); return true; }
       if (isRecording()) { cancelRec(); return true; }
       if (tab === 'data' && isMineDetailOpen()) { mineGoHome(); return true; }
     } catch (e) {}
@@ -5451,6 +5625,9 @@
     $('#stNotes').textContent = c.notes;
     $('#stDiary').textContent = c.diary;
     $('#stDays').textContent = c.days;
+    var pgs = planGlobalStats();
+    var stc = $('#stCheckin');
+    if (stc) stc.textContent = pgs.days;
     renderProfile();
   }
 
@@ -6475,14 +6652,15 @@
     }
     var wallN = Object.keys(wallData).length;
     var profN = ((getNickname() !== DEFAULT_NICK) || !!avatarData) ? 1 : 0;
-    if (!c.notes && !c.diary && !picN && !mediaN && !wallN && !profN) { toast('现在本来就是空的'); return; }
+    var planN = (typeof plans !== 'undefined' && plans) ? plans.length : 0;
+    if (!c.notes && !c.diary && !picN && !mediaN && !wallN && !profN && !planN) { toast('现在本来就是空的'); return; }
     openDialog({
       title: '清空所有数据',
       body: '会删掉本机上的 <b>' + c.notes + '</b> 条待办与日程、<b>' + c.diary + '</b> 篇日记' +
         (mediaN ? '、<b>' + mediaN + '</b> 个图片/音频' : '') +
         (wallN ? '、<b>' + wallN + '</b> 张自定义壁纸' : '') +
         (picN ? '、<b>' + picN + '</b> 张自定义心情图' : '') +
-        (profN ? '、<b>头像和昵称</b>' : '') + '，删了就找不回来。建议先导出 txt。',
+        (profN ? '、<b>头像和昵称</b>' : '') + (planN ? '、<b>' + planN + '</b> 个长期计划（含打卡记录）' : '') + '，删了就找不回来。建议先导出 txt。',
       okText: '确认清空',
       danger: true,
       onOk: function () {
@@ -6500,6 +6678,11 @@
         mineProfile = {};
         try { localStorage.removeItem(LS_PROFILE); } catch (e) {}
         AvatarStore.clear();
+        plans = [];
+        planLog = {};
+        planMakeup = { left: 1, lastWeek: planWeekKey(todayKey) };
+        try { localStorage.removeItem(LS_PLANS); localStorage.removeItem(LS_PLANLOG); localStorage.removeItem(LS_PLANMAKEUP); } catch (e) {}
+        closePlanLayer(); closePlanEditor(); closePlanMakeup();
         wallState = { on: true, interval: 10, active: [] };
         saveWallSettings();
         wallShownId = null;
@@ -8005,6 +8188,582 @@
     });
   })();
 
+  /* ================= 长期计划（习惯打卡） ================= */
+  var LS_PLANS = 'riji.plans.v1';
+  var LS_PLANLOG = 'riji.planlog.v1';
+  var LS_PLANMAKEUP = 'riji.planmakeup.v1';
+  var PLAN_WEEK_MAX = 3;          // 补签卡最多攒几张（每周送 1 张）
+  var PLAN_MILESTONES = [1, 7, 21, 30, 60, 100, 200, 365];
+  var PLAN_PRAISE = ['又搞定一天', '今天也没落下', '慢慢来，比较快', '又近了一点', '稳稳的', '算你厉害'];
+  var PLAN_COLORS = ['#C0533A', '#D99A2B', '#3C7A72', '#5B85B8', '#8A6BB0', '#C96A85', '#6A9A5B', '#9A7B5B'];
+  var PLAN_GOALS = [7, 21, 30, 60, 100];
+  var PLAN_WD = ['一', '二', '三', '四', '五', '六', '日'];
+  var PLAN_ICONS = [
+    { id: 'drop', svg: '<svg viewBox="0 0 24 24"><path d="M12 3.6C12 3.6 6.2 9.8 6.2 14a5.8 5.8 0 0 0 11.6 0C17.8 9.8 12 3.6 12 3.6Z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M9.4 14.4a2.8 2.8 0 0 0 2.2 2.8" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>' },
+    { id: 'bolt', svg: '<svg viewBox="0 0 24 24"><path d="M13.2 3.4 6.4 13.3h4.6L9.4 20.6l7.9-10.4h-4.8z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg>' },
+    { id: 'book', svg: '<svg viewBox="0 0 24 24"><path d="M5 5.6c2.4-.9 4.9-.9 7 0 2.1-.9 4.6-.9 7 0v12c-2.4-.9-4.9-.9-7 0-2.1-.9-4.6-.9-7 0z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M12 5.6v12" fill="none" stroke="currentColor" stroke-width="1.6"/></svg>' },
+    { id: 'moon', svg: '<svg viewBox="0 0 24 24"><path d="M18.6 14.4A7.6 7.6 0 0 1 9.6 5.4a7.6 7.6 0 1 0 9 9Z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg>' },
+    { id: 'heart', svg: '<svg viewBox="0 0 24 24"><path d="M12 19.6S5.2 15.4 5.2 10.5A3.8 3.8 0 0 1 12 7.9a3.8 3.8 0 0 1 6.8 2.6c0 4.9-6.8 9.1-6.8 9.1Z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg>' },
+    { id: 'sun', svg: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M12 3.2v2.2M12 18.6v2.2M3.2 12h2.2M18.6 12h2.2M5.8 5.8l1.6 1.6M16.6 16.6l1.6 1.6M18.2 5.8l-1.6 1.6M7.4 16.6l-1.6 1.6" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>' },
+    { id: 'leaf', svg: '<svg viewBox="0 0 24 24"><path d="M5.2 18.8C5.2 10.5 10 5.4 19 5.4c0 8.8-5.2 13.8-13.2 13.8" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M5.4 18.6c2.6-4.4 5.6-7.4 9.6-9.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>' },
+    { id: 'pen', svg: '<svg viewBox="0 0 24 24"><path d="M4.4 19.6l4.4-1.1L19 8.3l-3.3-3.3L5.5 15.2z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="m14 6.7 3.3 3.3" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>' },
+    { id: 'music', svg: '<svg viewBox="0 0 24 24"><path d="M9.2 17.4V6.6l9-2v10.6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/><circle cx="6.8" cy="17.4" r="2.4" fill="none" stroke="currentColor" stroke-width="1.8"/><circle cx="15.8" cy="15.2" r="2.4" fill="none" stroke="currentColor" stroke-width="1.8"/></svg>' },
+    { id: 'cup', svg: '<svg viewBox="0 0 24 24"><path d="M6.2 5.6h11.6l-1.5 13.8H7.7z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M7.4 10.2c1.6.9 3 .9 4.6 0s3-.9 4.6 0" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>' },
+    { id: 'star', svg: '<svg viewBox="0 0 24 24"><path d="M12 3.8l2.5 5 5.5.8-4 3.9.9 5.5L12 16.4 7.1 19l.9-5.5-4-3.9 5.5-.8z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg>' },
+    { id: 'clock', svg: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.2" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M12 7.6V12l3 1.8" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>' }
+  ];
+
+  function loadPlanArr() {
+    try {
+      var a = JSON.parse(localStorage.getItem(LS_PLANS));
+      return Array.isArray(a) ? a.filter(function (p) { return p && typeof p.id === 'string' && p.id && typeof p.name === 'string'; }) : [];
+    } catch (e) { return []; }
+  }
+  var plans = loadPlanArr();
+  var planLog = readStore(LS_PLANLOG);      // { planId: { 'YYYY-MM-DD': 'done' | 'makeup' } }
+  var planMakeup = (function () {
+    var o = readStore(LS_PLANMAKEUP);
+    return {
+      left: (typeof o.left === 'number' && o.left >= 0) ? Math.min(PLAN_WEEK_MAX, Math.floor(o.left)) : 1,
+      lastWeek: typeof o.lastWeek === 'string' ? o.lastWeek : ''
+    };
+  })();
+  var planEditId = '';
+  var planDraft = null;
+  var planMakeupId = '';
+  var planCheerTimer = null;
+
+  function savePlans() { try { localStorage.setItem(LS_PLANS, JSON.stringify(plans)); } catch (e) { toast('保存失败：本机存储空间不足'); } }
+  function savePlanLog() { try { localStorage.setItem(LS_PLANLOG, JSON.stringify(planLog)); } catch (e) { toast('保存失败：本机存储空间不足'); } }
+  function saveMakeup() { try { localStorage.setItem(LS_PLANMAKEUP, JSON.stringify(planMakeup)); } catch (e) {} }
+
+  function planIconById(id) { for (var i = 0; i < PLAN_ICONS.length; i++) if (PLAN_ICONS[i].id === id) return PLAN_ICONS[i]; return null; }
+  function planIconSvg(id) { var ic = planIconById(id) || PLAN_ICONS[0]; return ic.svg; }
+  function planById(id) { for (var i = 0; i < plans.length; i++) if (plans[i].id === id) return plans[i]; return null; }
+
+  // 读进来的旧/坏数据兜一下
+  for (var pi = 0; pi < plans.length; pi++) {
+    var pp = plans[pi];
+    if (pp.freq !== 'weekly' && pp.freq !== 'weekdays') pp.freq = 'daily';
+    if (typeof pp.weeklyTarget !== 'number' || pp.weeklyTarget < 1 || pp.weeklyTarget > 7) pp.weeklyTarget = 3;
+    if (!Array.isArray(pp.weekdays)) pp.weekdays = [1, 2, 3, 4, 5];
+    pp.weekdays = pp.weekdays.filter(function (n) { return typeof n === 'number' && n >= 1 && n <= 7; });
+    if (!pp.weekdays.length) pp.weekdays = [1, 2, 3, 4, 5];
+    if (typeof pp.goal !== 'number' || pp.goal < 1) pp.goal = 30;
+    if (typeof pp.color !== 'string' || !/^#[0-9A-Fa-f]{6}$/.test(pp.color)) pp.color = PLAN_COLORS[0];
+    if (!planIconById(pp.icon)) pp.icon = PLAN_ICONS[0].id;
+  }
+
+  function planWeekdayIdx(key) { var g = parseKey(key).getDay(); return g === 0 ? 7 : g; }
+  function planWeekKey(key) { var d = parseKey(key); var shift = (d.getDay() + 6) % 7; d.setDate(d.getDate() - shift); return keyOf(d); }
+  function planDayLabel(key) { var d = parseKey(key); return (d.getMonth() + 1) + '月' + d.getDate() + '日 周' + WEEK[d.getDay()]; }
+  function planFreqLabel(p) {
+    if (p.freq === 'weekly') return '每周 ' + (p.weeklyTarget || 3) + ' 次';
+    if (p.freq === 'weekdays') {
+      var wd = p.weekdays.slice().sort(function (a, b) { return a - b; });
+      return '每周' + wd.map(function (n) { return PLAN_WD[n - 1]; }).join('');
+    }
+    return '每天';
+  }
+
+  /* ---- 补签卡：每周一送 1 张，最多攒 3 张 ---- */
+  function planRefreshMakeup() {
+    var wk = planWeekKey(todayKey);
+    if (!planMakeup.lastWeek) { planMakeup = { left: 1, lastWeek: wk }; saveMakeup(); return; }
+    if (planMakeup.lastWeek !== wk) {
+      var diff = Math.round((parseKey(wk).getTime() - parseKey(planMakeup.lastWeek).getTime()) / (7 * 86400000));
+      if (!(diff > 0)) diff = 1;
+      planMakeup.left = Math.min(PLAN_WEEK_MAX, (planMakeup.left || 0) + diff);
+      planMakeup.lastWeek = wk;
+      saveMakeup();
+    }
+  }
+
+  function planKindOn(p, key) { var l = planLog[p.id]; return l ? (l[key] || '') : ''; }
+  function planDone(p, key) { return !!planKindOn(p, key); }
+  function planTotal(p) {
+    var l = planLog[p.id]; if (!l) return 0;
+    var n = 0;
+    for (var k in l) if (Object.prototype.hasOwnProperty.call(l, k) && l[k]) n++;
+    return n;
+  }
+  function planScheduledOn(p, key) {
+    if (p.freq === 'weekdays') return p.weekdays.indexOf(planWeekdayIdx(key)) >= 0;
+    return true;
+  }
+  function planWeekCount(p, key) {
+    var l = planLog[p.id]; if (!l) return 0;
+    var start = planWeekKey(key), n = 0;
+    for (var i = 0; i < 7; i++) if (l[addDays(start, i)]) n++;
+    return n;
+  }
+  function planCurrentStreak(p) {
+    if (p.freq === 'weekly') {
+      var target = p.weeklyTarget || 3;
+      var wk = planWeekKey(todayKey);
+      if (planWeekCount(p, todayKey) < target) wk = addDays(wk, -7);
+      var n = 0, guard = 0;
+      while (guard++ < 520 && planWeekCount(p, wk) >= target) { n++; wk = addDays(wk, -7); }
+      return n;
+    }
+    var d = todayKey;
+    // 今天还没过完：今天没打不算断，从昨天接着数
+    if (!planScheduledOn(p, d) || !planDone(p, d)) d = addDays(d, -1);
+    var c = 0, g = 0;
+    while (g++ < 3000) {
+      if (!planScheduledOn(p, d)) { d = addDays(d, -1); continue; }
+      if (!planDone(p, d)) break;
+      c++; d = addDays(d, -1);
+    }
+    return c;
+  }
+  function planLongestStreak(p) {
+    var l = planLog[p.id]; if (!l) return 0;
+    var dates = Object.keys(l).filter(function (k) { return !!l[k]; }).sort();
+    if (!dates.length) return 0;
+    if (p.freq === 'weekly') {
+      var target = p.weeklyTarget || 3, weeks = {};
+      dates.forEach(function (k) { var w = planWeekKey(k); weeks[w] = (weeks[w] || 0) + 1; });
+      var wks = Object.keys(weeks).sort(), best = 0, run = 0, prev = '';
+      wks.forEach(function (w) {
+        if (weeks[w] < target) return;
+        run = (prev && addDays(prev, 7) === w) ? run + 1 : 1;
+        prev = w; if (run > best) best = run;
+      });
+      return best;
+    }
+    var bestD = 0, runD = 0, cur = dates[0], guard = 0;
+    while (cur <= todayKey && guard++ < 4000) {
+      if (planScheduledOn(p, cur)) {
+        if (l[cur]) { runD++; if (runD > bestD) bestD = runD; } else runD = 0;
+      }
+      cur = addDays(cur, 1);
+    }
+    return bestD;
+  }
+  function planStars(p) {
+    var t = planTotal(p), n = 0;
+    for (var i = 0; i < PLAN_MILESTONES.length; i++) if (t >= PLAN_MILESTONES[i]) n++;
+    return n;
+  }
+  function planGlobalStats() {
+    var days = {};
+    for (var id in planLog) {
+      if (!Object.prototype.hasOwnProperty.call(planLog, id) || !planLog[id]) continue;
+      for (var k in planLog[id]) if (Object.prototype.hasOwnProperty.call(planLog[id], k) && planLog[id][k]) days[k] = 1;
+    }
+    var keys = Object.keys(days).sort();
+    var cur = 0, start = todayKey;
+    if (!days[start]) start = addDays(start, -1);
+    var g = 0;
+    while (days[start] && g++ < 4000) { cur++; start = addDays(start, -1); }
+    var best = 0, run = 0, prev = '';
+    keys.forEach(function (k) {
+      run = (prev && addDays(prev, 1) === k) ? run + 1 : 1;
+      if (run > best) best = run;
+      prev = k;
+    });
+    return { days: keys.length, cur: cur, best: best };
+  }
+
+  /* ---- 渲染 ---- */
+  function planCardHTML(p) {
+    var total = planTotal(p), goal = p.goal || 30, pct = Math.round(Math.min(1, total / goal) * 100);
+    var streak = planCurrentStreak(p), longest = planLongestStreak(p);
+    var doneToday = !!planKindOn(p, todayKey);
+    var weekly = p.freq === 'weekly';
+    var wkCount = weekly ? planWeekCount(p, todayKey) : 0, wkTarget = p.weeklyTarget || 3;
+    var stars = planStars(p), starTxt = '';
+    for (var i = 0; i < Math.min(stars, 6); i++) starTxt += '★';
+    if (stars < 6) starTxt += '☆';
+    var circ = 113.1, off = circ * (1 - pct / 100);
+    var sub = planFreqLabel(p) + ' · 累计 ' + total + '/' + goal + ' 次' + (weekly ? ' · 本周 ' + wkCount + '/' + wkTarget : '');
+    var meta = '<div class="plan-meta">' +
+      '<span>' + (weekly ? '连续达标 ' + streak + ' 周' : '连续 ' + streak + ' 天') + '</span>' +
+      '<span>' + (weekly ? '最长 ' + longest + ' 周' : '最长 ' + longest + ' 天') + '</span>' +
+      '<span class="plan-stars" title="里程碑：1 / 7 / 21 / 30 / 60 / 100 次">' + starTxt + '</span>' +
+      (total >= goal ? '<span class="plan-goal-done">已达成目标</span>' : '') +
+    '</div>';
+    return '<div class="plan-card" data-plan-id="' + esc(p.id) + '">' +
+      '<div class="plan-top">' +
+        '<span class="plan-ic" style="background:' + esc(p.color) + '">' + planIconSvg(p.icon) + '</span>' +
+        '<div class="plan-title"><b>' + esc(p.name) + '</b><small>' + esc(sub) + '</small></div>' +
+        '<div class="plan-ring" title="累计 ' + total + ' / ' + goal + ' 次">' +
+          '<svg viewBox="0 0 44 44"><circle class="ring-bg" cx="22" cy="22" r="18"/><circle class="ring-fg" cx="22" cy="22" r="18" stroke="' + esc(p.color) + '" stroke-dasharray="' + circ + '" stroke-dashoffset="' + off.toFixed(1) + '"/></svg>' +
+          '<b>' + pct + '%</b>' +
+        '</div>' +
+      '</div>' + meta +
+      '<div class="plan-actions">' +
+        '<button class="plan-check' + (doneToday ? ' done' : '') + '" type="button" data-plan-check="' + esc(p.id) + '" aria-pressed="' + (doneToday ? 'true' : 'false') + '">' + (doneToday ? '✓ 今日已打卡' : '今日打卡') + '</button>' +
+        '<button class="plan-mini" type="button" data-plan-makeup="' + esc(p.id) + '">补签</button>' +
+        '<button class="plan-mini" type="button" data-plan-edit="' + esc(p.id) + '">编辑</button>' +
+      '</div>' +
+    '</div>';
+  }
+
+  function renderPlanSheet() {
+    var listEl = document.getElementById('planList');
+    var sumEl = document.getElementById('planSum');
+    var badge = document.getElementById('planMakeupBadge');
+    if (badge) badge.textContent = '补签卡 ×' + (planMakeup.left || 0);
+    if (sumEl) {
+      var gs = planGlobalStats();
+      sumEl.innerHTML = '<div class="plan-sum-box"><b>' + gs.days + '</b><span>累计打卡天数</span></div>' +
+        '<div class="plan-sum-box"><b>' + gs.cur + '</b><span>当前连续天数</span></div>' +
+        '<div class="plan-sum-box"><b>' + gs.best + '</b><span>最长连续天数</span></div>';
+    }
+    if (!listEl) return;
+    if (!plans.length) {
+      listEl.innerHTML = '<div class="plan-empty"><div class="plan-empty-dog">' + moodFaceSVG(getMood('happy')) + '</div>' +
+        '<b>还没有长期计划</b><span>定一个想坚持的小目标，比如每天喝八杯水、每周跑三次</span></div>';
+      return;
+    }
+    listEl.innerHTML = plans.map(planCardHTML).join('');
+  }
+
+  function renderPlanStrip() {
+    var box = document.getElementById('planStrip');
+    if (!box) return;
+    if (!plans.length) { box.classList.add('hidden'); box.innerHTML = ''; return; }
+    var list = plans.filter(function (p) { return planScheduledOn(p, todayKey); });
+    if (!list.length) { box.classList.add('hidden'); box.innerHTML = ''; return; }
+    box.classList.remove('hidden');
+    var html = '<span class="plan-strip-label">今日计划</span>';
+    list.forEach(function (p) {
+      var done = !!planKindOn(p, todayKey);
+      var prog = '';
+      if (p.freq === 'weekly') prog = ' ' + Math.min(planWeekCount(p, todayKey), p.weeklyTarget || 3) + '/' + (p.weeklyTarget || 3);
+      html += '<button class="plan-strip-chip' + (done ? ' done' : '') + '" type="button" data-strip-check="' + esc(p.id) + '" aria-label="' + esc(p.name) + (done ? '：已打卡，点一下取消' : '：点一下打卡') + '">' +
+        '<i class="plan-strip-dot" style="background:' + esc(p.color) + '"></i>' +
+        '<span class="plan-strip-name">' + esc(p.name + prog) + '</span>' +
+        '<span class="plan-strip-go">' + (done ? '✓' : '＋') + '</span>' +
+      '</button>';
+    });
+    box.innerHTML = html;
+  }
+
+  /* ---- 打卡反馈：复用心情那只白色垂耳小狗 ---- */
+  function planCheer(moodId, text) {
+    var box = document.getElementById('planCheer');
+    var dog = document.getElementById('planCheerDog');
+    var tx = document.getElementById('planCheerText');
+    if (!box || !dog || !tx) return;
+    dog.innerHTML = moodFaceSVG(getMood(moodId) || MOODS[0]);
+    tx.textContent = text;
+    box.classList.remove('show');
+    void box.offsetWidth;
+    box.classList.add('show');
+    clearTimeout(planCheerTimer);
+    planCheerTimer = setTimeout(function () {
+      box.classList.remove('show');
+      setTimeout(function () { if (!box.classList.contains('show')) dog.innerHTML = ''; }, 320);
+    }, 2100);
+  }
+  function planVibrate() { try { if (navigator && typeof navigator.vibrate === 'function') navigator.vibrate(14); } catch (e) {} }
+
+  function refreshPlansUI() {
+    renderCalendar();
+    var pl = document.getElementById('planLayer');
+    if (pl && pl.classList.contains('open')) renderPlanSheet();
+    if (tab === 'data') renderData();
+  }
+
+  function togglePlanCheck(id, key) {
+    key = key || todayKey;
+    var p = planById(id);
+    if (!p || key > todayKey) return false;
+    if (!planLog[id]) planLog[id] = {};
+    var had = planLog[id][key];
+    if (had) {
+      delete planLog[id][key];
+      if (!Object.keys(planLog[id]).length) delete planLog[id];
+      if (had === 'makeup') {
+        planMakeup.left = Math.min(PLAN_WEEK_MAX, (planMakeup.left || 0) + 1);
+        saveMakeup();
+      }
+      savePlanLog();
+      refreshPlansUI();
+      toast(had === 'makeup' ? '已撤销补签，补签卡退回' : '已取消今天的打卡');
+      return false;
+    }
+    planLog[id][key] = 'done';
+    savePlanLog();
+    var total = planTotal(p), goal = p.goal || 30;
+    var ms = PLAN_MILESTONES.indexOf(total) >= 0;
+    var text;
+    if (total === goal) text = '目标达成！累计 ' + total + ' 次';
+    else if (ms) text = '点亮一颗星！累计 ' + total + ' 次';
+    else if (p.freq === 'weekly' && planWeekCount(p, todayKey) === (p.weeklyTarget || 3)) text = '这周的目标完成了！';
+    else text = '第 ' + total + ' 次 · ' + PLAN_PRAISE[(total - 1) % PLAN_PRAISE.length];
+    planCheer((total === goal || ms) ? 'excited' : 'happy', text);
+    planVibrate();
+    refreshPlansUI();
+    return true;
+  }
+
+  /* ---- 打开 / 关闭 ---- */
+  function openPlanLayer() {
+    planRefreshMakeup();
+    renderPlanSheet();
+    var layer = document.getElementById('planLayer');
+    if (!layer) return;
+    layer.classList.remove('open');
+    void layer.offsetWidth;
+    layer.setAttribute('aria-hidden', 'false');
+    layer.classList.add('open');
+  }
+  function closePlanLayer() {
+    var layer = document.getElementById('planLayer');
+    if (!layer || !layer.classList.contains('open')) return;
+    layer.classList.remove('open');
+    layer.setAttribute('aria-hidden', 'true');
+  }
+
+  /* ---- 新建 / 编辑计划 ---- */
+  function openPlanEditor(id) {
+    planEditId = id || '';
+    var p = planEditId ? planById(planEditId) : null;
+    planDraft = p ? {
+      name: p.name, icon: p.icon, color: p.color, freq: p.freq,
+      weeklyTarget: p.weeklyTarget || 3, weekdays: (p.weekdays || [1, 2, 3, 4, 5]).slice(), goal: p.goal || 30
+    } : { name: '', icon: PLAN_ICONS[0].id, color: PLAN_COLORS[0], freq: 'daily', weeklyTarget: 3, weekdays: [1, 2, 3, 4, 5], goal: 30 };
+    var title = document.getElementById('planEditTitle');
+    if (title) title.textContent = p ? '编辑计划' : '新建计划';
+    renderPlanEditor();
+    var layer = document.getElementById('planEditLayer');
+    if (layer) {
+      layer.classList.remove('open');
+      void layer.offsetWidth;
+      layer.setAttribute('aria-hidden', 'false');
+      layer.classList.add('open');
+    }
+    if (!p) setTimeout(function () { try { var inp = document.getElementById('planNameInput'); if (inp) inp.focus(); } catch (e) {} }, 280);
+  }
+  function closePlanEditor() {
+    var layer = document.getElementById('planEditLayer');
+    if (!layer || !layer.classList.contains('open')) return;
+    layer.classList.remove('open');
+    layer.setAttribute('aria-hidden', 'true');
+    planEditId = '';
+    planDraft = null;
+  }
+  function renderPlanEditor() {
+    var box = document.getElementById('planForm');
+    if (!box || !planDraft) return;
+    var d = planDraft;
+    var iconBtns = PLAN_ICONS.map(function (ic) {
+      var on = d.icon === ic.id;
+      return '<button class="plan-icon-opt' + (on ? ' on' : '') + '" type="button" data-picon="' + ic.id + '" aria-pressed="' + (on ? 'true' : 'false') + '" aria-label="图标 ' + ic.id + '"' + (on ? ' style="background:' + d.color + '"' : '') + '>' + ic.svg + '</button>';
+    }).join('');
+    var colorBtns = PLAN_COLORS.map(function (c) {
+      return '<button class="plan-color-opt' + (d.color === c ? ' on' : '') + '" type="button" data-pcolor="' + c + '" style="background:' + c + '" aria-label="颜色 ' + c + '"></button>';
+    }).join('');
+    var freqBtns = [['daily', '每天'], ['weekly', '每周几次'], ['weekdays', '指定星期']].map(function (f) {
+      return '<button class="seg-btn' + (d.freq === f[0] ? ' active' : '') + '" type="button" data-pfreq="' + f[0] + '">' + f[1] + '</button>';
+    }).join('');
+    var wtBtns = '';
+    for (var n = 1; n <= 6; n++) wtBtns += '<button class="seg-btn' + (d.weeklyTarget === n ? ' active' : '') + '" type="button" data-pwt="' + n + '">' + n + ' 次</button>';
+    var wdBtns = PLAN_WD.map(function (w, i) {
+      var on = d.weekdays.indexOf(i + 1) >= 0;
+      return '<button class="plan-wd' + (on ? ' on' : '') + '" type="button" data-pwd="' + (i + 1) + '" aria-pressed="' + (on ? 'true' : 'false') + '">' + w + '</button>';
+    }).join('');
+    var goalBtns = PLAN_GOALS.map(function (g) {
+      return '<button class="seg-btn' + (d.goal === g ? ' active' : '') + '" type="button" data-pgoal="' + g + '">' + g + ' 次</button>';
+    }).join('');
+    box.innerHTML =
+      '<div class="plan-field"><label class="plan-label" for="planNameInput">计划名称</label>' +
+        '<input class="plan-name-input" id="planNameInput" type="text" maxlength="16" placeholder="比如：每天喝八杯水" autocomplete="off" value="' + esc(d.name) + '"></div>' +
+      '<div class="plan-field"><span class="plan-label">图标</span><div class="plan-icon-grid" id="planIconGrid">' + iconBtns + '</div></div>' +
+      '<div class="plan-field"><span class="plan-label">颜色</span><div class="plan-color-row" id="planColorRow">' + colorBtns + '</div></div>' +
+      '<div class="plan-field"><span class="plan-label">频率</span><div class="seg plan-seg" id="planFreqSeg">' + freqBtns + '</div></div>' +
+      (d.freq === 'weekly' ? '<div class="plan-field"><span class="plan-label">每周目标次数</span><div class="seg plan-seg" id="planWeeklySeg">' + wtBtns + '</div></div>' : '') +
+      (d.freq === 'weekdays' ? '<div class="plan-field"><span class="plan-label">哪些天要打卡</span><div class="plan-wd-row" id="planWdRow">' + wdBtns + '</div></div>' : '') +
+      '<div class="plan-field"><span class="plan-label">总目标（累计打卡次数）</span><div class="seg plan-seg" id="planGoalSeg">' + goalBtns + '</div></div>' +
+      '<div class="plan-edit-actions">' +
+        '<button class="btn ghost" id="planEditCancel" type="button">取消</button>' +
+        '<button class="btn primary" id="planEditSave" type="button">保存</button>' +
+      '</div>' +
+      (planEditId ? '<button class="danger-link" id="planEditDel" type="button">删除这个计划</button>' : '');
+
+    var nameInp = document.getElementById('planNameInput');
+    if (nameInp) {
+      nameInp.addEventListener('input', function () { if (planDraft) planDraft.name = nameInp.value; });
+      nameInp.addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); savePlanEditor(); } });
+    }
+    box.onclick = function (e) {
+      var t = e.target.closest ? e.target.closest('button') : null;
+      if (!t || !planDraft) return;
+      if (t.id === 'planEditCancel') { closePlanEditor(); return; }
+      if (t.id === 'planEditSave') { savePlanEditor(); return; }
+      if (t.id === 'planEditDel') { planDeleteConfirm(); return; }
+      if (t.hasAttribute('data-picon')) { planDraft.icon = t.getAttribute('data-picon'); renderPlanEditor(); return; }
+      if (t.hasAttribute('data-pcolor')) { planDraft.color = t.getAttribute('data-pcolor'); renderPlanEditor(); return; }
+      if (t.hasAttribute('data-pfreq')) { planDraft.freq = t.getAttribute('data-pfreq'); renderPlanEditor(); return; }
+      if (t.hasAttribute('data-pwt')) { planDraft.weeklyTarget = Number(t.getAttribute('data-pwt')); renderPlanEditor(); return; }
+      if (t.hasAttribute('data-pgoal')) { planDraft.goal = Number(t.getAttribute('data-pgoal')); renderPlanEditor(); return; }
+      if (t.hasAttribute('data-pwd')) {
+        var n = Number(t.getAttribute('data-pwd'));
+        var i = planDraft.weekdays.indexOf(n);
+        if (i >= 0) {
+          if (planDraft.weekdays.length > 1) planDraft.weekdays.splice(i, 1);
+          else toast('至少留一天');
+        } else planDraft.weekdays.push(n);
+        renderPlanEditor();
+      }
+    };
+  }
+  function savePlanEditor() {
+    if (!planDraft) return;
+    var nameEl = document.getElementById('planNameInput');
+    var name = (nameEl ? nameEl.value : planDraft.name || '').replace(/\s+/g, ' ').trim();
+    if (!name) { toast('先给计划起个名字'); try { if (nameEl) nameEl.focus(); } catch (e) {} return; }
+    if (name.length > 16) name = name.slice(0, 16);
+    if (planDraft.freq === 'weekdays' && !planDraft.weekdays.length) { toast('至少选一天'); return; }
+    var data = {
+      name: name, icon: planDraft.icon, color: planDraft.color, freq: planDraft.freq,
+      weeklyTarget: Math.max(1, Math.min(7, planDraft.weeklyTarget || 3)),
+      weekdays: planDraft.weekdays.slice().sort(function (a, b) { return a - b; }),
+      goal: planDraft.goal || 30
+    };
+    if (planEditId) {
+      var p = planById(planEditId);
+      if (p) { for (var k in data) p[k] = data[k]; toast('已保存'); }
+    } else {
+      data.id = uid();
+      data.createdAt = Date.now();
+      plans.push(data);
+      toast('已新建计划：' + name);
+    }
+    savePlans();
+    closePlanEditor();
+    refreshPlansUI();
+  }
+  function planDeleteConfirm() {
+    var p = planEditId ? planById(planEditId) : null;
+    if (!p) return;
+    openDialog({
+      title: '删除这个计划？',
+      body: '「' + esc(p.name) + '」和它的打卡记录都会一起删掉，补签卡不退。',
+      okText: '删除', danger: true,
+      onOk: function () {
+        var id = p.id;
+        plans = plans.filter(function (x) { return x.id !== id; });
+        delete planLog[id];
+        savePlans(); savePlanLog();
+        closePlanEditor(); closePlanMakeup();
+        refreshPlansUI();
+        toast('已删除计划');
+      }
+    });
+  }
+
+  /* ---- 补签 ---- */
+  function openPlanMakeup(id) {
+    if (!planById(id)) return;
+    planMakeupId = id;
+    planRefreshMakeup();
+    renderPlanMakeup();
+    var layer = document.getElementById('planMakeupLayer');
+    if (layer) {
+      layer.classList.remove('open');
+      void layer.offsetWidth;
+      layer.setAttribute('aria-hidden', 'false');
+      layer.classList.add('open');
+    }
+  }
+  function closePlanMakeup() {
+    var layer = document.getElementById('planMakeupLayer');
+    if (!layer || !layer.classList.contains('open')) return;
+    layer.classList.remove('open');
+    layer.setAttribute('aria-hidden', 'true');
+    planMakeupId = '';
+  }
+  function renderPlanMakeup() {
+    var p = planById(planMakeupId);
+    var body = document.getElementById('planMakeupBody');
+    if (!body) return;
+    if (!p) { body.innerHTML = '<div class="plan-mk-empty">计划已经不在了</div>'; return; }
+    var rows = '';
+    for (var i = 1; i <= 7; i++) {
+      var k = addDays(todayKey, -i);
+      if (!planScheduledOn(p, k)) continue;
+      var kind = planKindOn(p, k), label = planDayLabel(k);
+      if (kind === 'done') rows += '<div class="plan-mk-row"><span>' + esc(label) + '<em>已打卡</em></span><span class="plan-mk-btn ghost" style="opacity:.6">已打卡</span></div>';
+      else if (kind === 'makeup') rows += '<div class="plan-mk-row"><span>' + esc(label) + '<em>已补签</em></span><button class="plan-mk-btn ghost" type="button" data-mk-undo="' + k + '">撤销补签</button></div>';
+      else {
+        var can = (planMakeup.left || 0) > 0;
+        rows += '<div class="plan-mk-row"><span>' + esc(label) + '<em>没打</em></span>' +
+          '<button class="plan-mk-btn" type="button" data-mk-do="' + k + '"' + (can ? '' : ' disabled') + '>' + (can ? '用 1 张补签' : '补签卡不够') + '</button></div>';
+      }
+    }
+    body.innerHTML = '<div class="plan-mk-cards">补签卡 <b>×' + (planMakeup.left || 0) + '</b><small>每周送 1 张，最多攒 ' + PLAN_WEEK_MAX + ' 张；补上的日子算打卡，也接得上连续天数</small></div>' +
+      (rows || '<div class="plan-mk-empty">最近 7 天没有这个计划要打卡的日子</div>') +
+      '<p class="plan-tip">这里补的是最近 7 天漏掉的日子；补签会算进累计次数和连续天数。</p>';
+  }
+  function planMakeupDo(key) {
+    var p = planById(planMakeupId); if (!p) return;
+    planRefreshMakeup();
+    if ((planMakeup.left || 0) <= 0) { toast('补签卡用完了，下周会再送一张'); renderPlanMakeup(); return; }
+    if (key >= todayKey) return;
+    if (!planLog[p.id]) planLog[p.id] = {};
+    if (planLog[p.id][key]) return;
+    planLog[p.id][key] = 'makeup';
+    planMakeup.left = Math.max(0, (planMakeup.left || 0) - 1);
+    savePlanLog(); saveMakeup();
+    renderPlanMakeup(); refreshPlansUI();
+    toast('已补签 ' + planDayLabel(key) + '，补签卡 ×' + planMakeup.left);
+  }
+  function planMakeupUndo(key) {
+    if (!planLog[planMakeupId] || planLog[planMakeupId][key] !== 'makeup') return;
+    delete planLog[planMakeupId][key];
+    if (!Object.keys(planLog[planMakeupId]).length) delete planLog[planMakeupId];
+    planMakeup.left = Math.min(PLAN_WEEK_MAX, (planMakeup.left || 0) + 1);
+    savePlanLog(); saveMakeup();
+    renderPlanMakeup(); refreshPlansUI();
+    toast('已撤销补签，补签卡退回');
+  }
+
+  (function bindPlanUI() {
+    var openBtn = document.getElementById('planOpen');
+    if (openBtn) openBtn.addEventListener('click', openPlanLayer);
+    var layer = document.getElementById('planLayer');
+    if (layer) layer.addEventListener('click', function (e) { if (e.target === layer) closePlanLayer(); });
+    var closeBtn = document.getElementById('planClose');
+    if (closeBtn) closeBtn.addEventListener('click', closePlanLayer);
+    var addBtn = document.getElementById('planAdd');
+    if (addBtn) addBtn.addEventListener('click', function () { openPlanEditor(''); });
+    var list = document.getElementById('planList');
+    if (list) list.addEventListener('click', function (e) {
+      var t = e.target.closest ? e.target.closest('button') : null;
+      if (!t) return;
+      if (t.hasAttribute('data-plan-check')) { togglePlanCheck(t.getAttribute('data-plan-check')); return; }
+      if (t.hasAttribute('data-plan-makeup')) { openPlanMakeup(t.getAttribute('data-plan-makeup')); return; }
+      if (t.hasAttribute('data-plan-edit')) { openPlanEditor(t.getAttribute('data-plan-edit')); }
+    });
+    var strip = document.getElementById('planStrip');
+    if (strip) strip.addEventListener('click', function (e) {
+      var t = e.target.closest ? e.target.closest('[data-strip-check]') : null;
+      if (t) togglePlanCheck(t.getAttribute('data-strip-check'));
+    });
+    var editLayer = document.getElementById('planEditLayer');
+    if (editLayer) editLayer.addEventListener('click', function (e) { if (e.target === editLayer) closePlanEditor(); });
+    var editClose = document.getElementById('planEditClose');
+    if (editClose) editClose.addEventListener('click', closePlanEditor);
+    var mkLayer = document.getElementById('planMakeupLayer');
+    if (mkLayer) mkLayer.addEventListener('click', function (e) { if (e.target === mkLayer) closePlanMakeup(); });
+    var mkClose = document.getElementById('planMakeupClose');
+    if (mkClose) mkClose.addEventListener('click', closePlanMakeup);
+    var mkBody = document.getElementById('planMakeupBody');
+    if (mkBody) mkBody.addEventListener('click', function (e) {
+      var t = e.target.closest ? e.target.closest('button') : null;
+      if (!t) return;
+      if (t.hasAttribute('data-mk-do')) planMakeupDo(t.getAttribute('data-mk-do'));
+      else if (t.hasAttribute('data-mk-undo')) planMakeupUndo(t.getAttribute('data-mk-undo'));
+    });
+  })();
+  planRefreshMakeup();
+  renderPlanStrip();
+
   /* ================= 启动 ================= */
   MoodImg.all().then(function (map) {
     var clean = {};
@@ -8065,6 +8824,12 @@
     if (statsL && statsL.classList.contains('open')) { e.preventDefault(); closeDiaryStats(); return; }
     var fontL = document.getElementById('fontLayer');
     if (fontL && fontL.classList.contains('open')) { e.preventDefault(); closeFontSheet(); return; }
+    var peL2 = document.getElementById('planEditLayer');
+    if (peL2 && peL2.classList.contains('open')) { e.preventDefault(); closePlanEditor(); return; }
+    var pmL2 = document.getElementById('planMakeupLayer');
+    if (pmL2 && pmL2.classList.contains('open')) { e.preventDefault(); closePlanMakeup(); return; }
+    var plL2 = document.getElementById('planLayer');
+    if (plL2 && plL2.classList.contains('open')) { e.preventDefault(); closePlanLayer(); return; }
     if (tab === 'data' && isMineDetailOpen()) { e.preventDefault(); mineGoHome(); return; }
   });
   if (!storageOK) document.getElementById('storageWarn').classList.remove('hidden');
@@ -8104,6 +8869,7 @@
         todayKey = nowKey;
         if (wasToday) sel = todayKey;
         syncIsland();
+        if (typeof planRefreshMakeup === 'function') planRefreshMakeup();
         renderCalendar();
         renderDayPanel();
       }
