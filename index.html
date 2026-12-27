@@ -1680,22 +1680,14 @@
   .plan-cheer.show .plan-cheer-glow { opacity: 1; animation: cheer-glow 1.05s ease-in-out infinite alternate; }
   @keyframes cheer-glow { from { transform: scale(0.8); } to { transform: scale(1.14); } }
   .plan-cheer-stage { position: relative; display: flex; align-items: center; justify-content: center; }
-  /* 节奏：兴奋跑得快跳得急，普通跑得缓一点 */
-  .plan-cheer { --run-t: 1.18s; --bob-t: 0.21s; --hop-d: 1.12s; }
-  .plan-cheer.excited { --run-t: 0.95s; --bob-t: 0.16s; --hop-d: 0.9s; }
-  /* 跑道：狗从屏幕左边一路跑进来，到中间滑步停住 */
+  /* 打卡小狗：透明 WebM 视频原样播放（v0.1.68），星星 / 光晕 / 尘土 / 文案做氛围 */
   .cheer-track { display:block; }
   @keyframes cheer-appear { from { opacity:0; } to { opacity:1; } }
   .plan-cheer.show .cheer-track { animation: cheer-appear 0.28s ease both; }
-    /* 跑动步伐：身体上下起伏（不转不摇，腿在下一段单独摆） */
   .cheer-run { display: block; }
-      /* 打卡小狗 = 一帧一帧拼的翻页动图：整只白狗 8 帧雪碧图，JS 定时器翻页（双腿前后摆跑） */
-  .plan-cheer-dog { display:block; width:218px; height:158px; object-fit:contain; filter:drop-shadow(0 12px 26px rgba(0,0,0,0.32)); } /* 用户视频小人：透明背景原样播放，主体一点不动，纸影跟随狗形 */
-  /* 腿部翻页帧动画由 planCheer() 用 JS 定时器驱动 */
-
-  /* 到位后小跳蹦跶（纯上下，无摇摆） */
-    .plan-cheer.excited .plan-cheer-dog { width:250px; height:181px; }
-    /* 跑步扬起的尘土 */
+  .plan-cheer-dog { display:block; width:218px; height:158px; object-fit:contain; filter:drop-shadow(0 12px 26px rgba(0,0,0,0.32)); } /* 透明背景视频原样播放，主体不动，纸影跟随狗形 */
+  .plan-cheer.excited .plan-cheer-dog { width:250px; height:181px; }
+  /* 尘土 */
   .cheer-dust { position: absolute; left: var(--dx, 14vw); top: calc(47% + 100px); width: 22px; height: 22px; margin: 0 0 0 -11px; border-radius: 50%; background: radial-gradient(circle, rgba(196, 166, 128, 0.85) 0%, rgba(196, 166, 128, 0) 70%); opacity: 0; }
   .plan-cheer.show .cheer-dust { animation: cheer-dust 0.55s ease-out var(--d, 0.2s) both; }
   @keyframes cheer-dust {
@@ -2036,11 +2028,11 @@
               <div class="about-acc-item open">
                 <button class="about-acc-head" type="button">
                   <span class="about-acc-ic" style="--acc-bg:#FDF0E7;--acc-fg:#C77A4A"><svg viewBox="0 0 24 24"><path d="M5 4.5h11.5a2.5 2.5 0 0 1 2.5 2.5V19a1.5 1.5 0 0 1-1.5 1.5H6.5A2.5 2.5 0 0 1 4 18V5.5A1.5 1.5 0 0 1 5.5 4" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/><path d="M8 8.5h7M8 12h5" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg></span>
-                  <span class="about-acc-t"><b>日记与长期计划</b><small>每天记一句；长期计划打卡攒星星</small></span>
+                  <span class="about-acc-t"><b>日记与长期计划</b><small>写日记；长期计划打卡攒星星</small></span>
                   <svg class="about-acc-arrow" viewBox="0 0 24 24"><path d="m9.5 6 6 6-6 6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
                 </button>
                 <div class="about-acc-body"><div class="about-acc-in">
-                  <p><span class="dot">·</span>每天记一句，可配心情、天气</p>
+                  <p><span class="dot">·</span>日记可长可短，可配心情、天气</p>
                   <p><span class="dot">·</span>图片、音频、录音都能加进日记</p>
                   <p><span class="dot">·</span>长日记自动分页，可设纯色或照片当背景壁纸</p>
                   <p><span class="dot">·</span>点「图片」先选中再拖动，防误触</p>
@@ -2050,11 +2042,11 @@
               <div class="about-acc-item">
                 <button class="about-acc-head" type="button">
                   <span class="about-acc-ic" style="--acc-bg:#EAF0FA;--acc-fg:#5B7DB8"><svg viewBox="0 0 24 24"><path d="M7 18.5A3.5 3.5 0 0 1 7 11.5a4.5 4.5 0 0 1 8.8-.6A3.4 3.4 0 0 1 16 18.5z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/><path d="M9.5 19v1.2M14.5 19v1.2" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg></span>
-                  <span class="about-acc-t"><b>天气滤镜</b><small>十多种天气，色调动效可调</small></span>
+                  <span class="about-acc-t"><b>天气滤镜</b><small>十种天气，色调动效可调</small></span>
                   <svg class="about-acc-arrow" viewBox="0 0 24 24"><path d="m9.5 6 6 6-6 6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
                 </button>
                 <div class="about-acc-body"><div class="about-acc-in">
-                  <p><span class="dot">·</span>晴、雨、雪、雾、台风等十多种天气</p>
+                  <p><span class="dot">·</span>晴、雨、雪、雾、台风等十种天气</p>
                   <p><span class="dot">·</span>滤镜强度和动效开关都能调</p>
                   <p><span class="dot">·</span>天气可自动获取，也能手动选</p>
                 </div></div>
@@ -2083,7 +2075,7 @@
                 </div></div>
               </div>
             </div>
-<p class="ver">日迹 · v0.1.68</p>
+<p class="ver">日迹 · v0.1.69</p>
           </div>
         </div>
       </div>
@@ -6474,10 +6466,12 @@
   /* ================= 天气（10 种手选 + 可选联网自动获取） ================= */
   var WEATHERS = [
     { id: 'sunny', name: '晴天' }, { id: 'cloudy', name: '多云' }, { id: 'overcast', name: '阴天' },
-    { id: 'fog', name: '雾' }, { id: 'snow', name: '雪天' }, { id: 'frost', name: '结霜' }
+    { id: 'fog', name: '雾' }, { id: 'drizzle', name: '毛毛雨' }, { id: 'rain', name: '雨天' },
+    { id: 'thunder', name: '打雷' }, { id: 'typhoon', name: '台风' }, { id: 'snow', name: '雪天' },
+    { id: 'frost', name: '结霜' }
   ];
   /* 旧版本存过的天气 id 归到新分类里，老日记不会突然丢天气 */
-  var WEATHER_LEGACY = { wind: 'cloudy', haze: 'fog', rainbow: 'cloudy', meteor: 'sunny', drizzle: 'cloudy', rain: 'cloudy', thunder: 'overcast', typhoon: 'overcast' };
+  var WEATHER_LEGACY = { wind: 'cloudy', haze: 'fog', rainbow: 'rain', meteor: 'sunny' };
   function getWeather(id) {
     if (!id) return null;
     if (WEATHER_LEGACY[id]) id = WEATHER_LEGACY[id];
@@ -6575,7 +6569,7 @@
         tip.innerHTML = '已记录：<b>' + esc(brief) + '</b>' + (wi.city ? '（' + esc(wi.city) + ' 附近）' : '') + (wt ? ' · ' + esc(wt) + ' 更新' : '');
       }
       else if (cur) tip.textContent = '已选：' + cur.name;
-      else tip.textContent = '天气按气象天气码归类，只留自动获取能对上的；风速到 12 级记作台风。';
+      else tip.textContent = '点一下记下天气；也可以点「自动获取」按所在地的实时天气来填。';
     }
   }
   function openWeatherSheet() {
@@ -7849,7 +7843,7 @@
     box.innerHTML = '<span class="plan-strip-label">今日计划</span>' + html;
   }
 
-  /* ---- 打卡反馈：手绘小狗纸偶奔跑动画（三条腿前后摆飞跑 + 身体起伏 + 星心粒子） ---- */
+  /* ---- 打卡反馈：透明 WebM 小狗视频原样播放 + 星星/光晕/尘土/文案氛围（v0.1.68） ---- */
   var CHEER_SPARKS = ['✦', '★', '♥', '✧'];
   var CHEER_SPARK_COLORS = ['#E8A33D', '#E2734A', '#D07795', '#A9B45C'];
   function buildCheerSparks(count) {
