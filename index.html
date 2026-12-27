@@ -998,10 +998,6 @@
   .diary-card[data-wx="cloudy"] { --wx-edge: rgba(86, 124, 158, 0.36); }
   .diary-card[data-wx="overcast"] { --wx-edge: rgba(61, 76, 98, 0.42); }
   .diary-card[data-wx="fog"] { --wx-edge: rgba(134, 145, 159, 0.42); }
-  .diary-card[data-wx="drizzle"] { --wx-edge: rgba(80, 118, 148, 0.38); }
-  .diary-card[data-wx="rain"] { --wx-edge: rgba(54, 88, 118, 0.46); }
-  .diary-card[data-wx="thunder"] { --wx-edge: rgba(34, 42, 70, 0.5); }
-  .diary-card[data-wx="typhoon"] { --wx-edge: rgba(24, 54, 86, 0.5); }
   .diary-card[data-wx="snow"] { --wx-edge: rgba(82, 126, 163, 0.36); }
   .diary-card[data-wx="frost"] { --wx-edge: rgba(78, 128, 166, 0.38); }
 
@@ -1044,51 +1040,6 @@
       radial-gradient(80% 60% at 10% 0%, rgba(108, 122, 143, 0.35), rgba(255, 255, 255, 0) 70%);
   }
   .diary-card[data-wx="overcast"] .wx-cloud { background: radial-gradient(closest-side, rgba(77, 91, 112, 0.52), rgba(77, 91, 112, 0)); filter: blur(22px); }
-  /* 雨：两层斜雨丝 + 底部水汽，雷雨共用。
-     注意：这里不能用 mask-image 做底部淡出——mask 会让雨丝层退化成每帧 CPU 光栅化，
-     滚动时和手势争抢资源，是雨天/台风下滑动卡顿的主因。底部淡出交给 .wx-mist 水汽层兜底。 */
-  .wx-rain {
-    position: absolute; inset: -20% -15%; overflow: hidden;
-  }
-  /* 雨丝用 transform 平移（合成器线程就能跑），不再逐帧改 background-position 触发整层重绘 */
-  .wx-rain i { position: absolute; left: 0; right: 0; top: 0; bottom: auto; height: calc(100% + 180px); display: block; will-change: opacity; }
-  .wx-r1 {
-    background-image: repeating-linear-gradient(101deg, transparent 0 26px, rgba(255, 255, 255, 0.62) 26px 27px, transparent 27px 46px);
-    background-size: 46px 120px; animation: wxRainFade 2.8s ease-in-out infinite;
-  }
-  .wx-r2 {
-    background-image: repeating-linear-gradient(101deg, transparent 0 36px, rgba(57, 84, 112, 0.42) 36px 37.4px, transparent 37.4px 74px);
-    background-size: 74px 180px; animation: wxRainFade 3.6s ease-in-out -0.9s infinite;
-  }
-  /* 雨丝不再用 translateY 连续下落：那是「雨天滤镜 + 滚动」卡顿的根因（连续位移动画和滚动手势争抢 GPU 合成）。
-     改成透明度呼吸——静态雨丝做轻微明暗脉动，氛围不变、滚动不卡 */
-  @keyframes wxRainFade { 0%, 100% { opacity: 0.45; } 50% { opacity: 0.95; } }
-  .wx-mist { position: absolute; left: 0; right: 0; bottom: 0; height: 38%; background: linear-gradient(to top, rgba(244, 248, 251, 0.5) 0%, rgba(244, 248, 251, 0.18) 55%, rgba(244, 248, 251, 0) 100%); filter: blur(4px); }
-  .diary-card[data-wx="rain"] .wx-wash {
-    background:
-      linear-gradient(180deg, rgba(98, 128, 158, 0.50) 0%, rgba(130, 157, 181, 0.34) 40%, rgba(169, 191, 209, 0.16) 68%, rgba(207, 221, 232, 0) 90%),
-      radial-gradient(70% 50% at 85% 0%, rgba(84, 112, 142, 0.30), rgba(255, 255, 255, 0) 70%);
-  }
-  .diary-card[data-wx="thunder"] .wx-wash {
-    background:
-      linear-gradient(180deg, rgba(64, 76, 104, 0.54) 0%, rgba(92, 104, 132, 0.36) 38%, rgba(140, 149, 172, 0.16) 66%, rgba(200, 205, 220, 0) 90%),
-      radial-gradient(75% 55% at 80% 0%, rgba(45, 55, 86, 0.36), rgba(255, 255, 255, 0) 70%);
-  }
-  .diary-card[data-wx="thunder"] .wx-cloud { background: radial-gradient(closest-side, rgba(49, 58, 82, 0.62), rgba(49, 58, 82, 0)); filter: blur(18px); }
-  .wx-flash {
-    position: absolute; inset: 0; opacity: 0;
-    background: radial-gradient(95% 75% at 74% 0%, rgba(255, 250, 228, 0.95), rgba(205, 220, 255, 0.45) 42%, rgba(255, 255, 255, 0) 78%);
-    animation: wxFlash 9s linear infinite;
-  }
-  .wx-bolt { position: absolute; right: 13%; top: 14%; width: 58px; height: 98px; filter: drop-shadow(0 0 10px rgba(255, 240, 180, 0.9)); opacity: 0; animation: wxFlash 9s linear infinite; }
-  @keyframes wxFlash {
-    0%, 86%, 100% { opacity: 0; }
-    87% { opacity: 0.95; }
-    88% { opacity: 0.18; }
-    89% { opacity: 0.8; }
-    90% { opacity: 0.12; }
-    91.5% { opacity: 0; }
-  }
   /* 雪 */
   .diary-card[data-wx="snow"] .wx-wash {
     background:
@@ -1152,47 +1103,6 @@
   .wx-fog i:nth-child(2) { top: 36%; left: 18%; --d: 38s; --dl: -12s; }
   .wx-fog i:nth-child(3) { top: 64%; left: -10%; --d: 46s; --dl: -24s; opacity: 0.55; }
   @keyframes wxFog { from { transform: translateX(-4%); } to { transform: translateX(10%); } }
-  /* 毛毛雨：比雨丝更细更轻的一层湿气 */
-  .diary-card[data-wx="drizzle"] .wx-wash {
-    background:
-      linear-gradient(180deg, rgba(135, 163, 186, 0.42) 0%, rgba(168, 193, 211, 0.28) 40%, rgba(202, 219, 231, 0.12) 70%, rgba(242, 248, 251, 0) 90%),
-      radial-gradient(70% 50% at 82% 0%, rgba(206, 225, 239, 0.48), rgba(255, 255, 255, 0) 70%);
-  }
-  .wx-drizzle .wx-r1 { background-image: repeating-linear-gradient(101deg, transparent 0 30px, rgba(255, 255, 255, 0.46) 30px 30.9px, transparent 30.9px 52px); background-size: 52px 120px; }
-  .wx-drizzle .wx-r2 { background-image: repeating-linear-gradient(101deg, transparent 0 42px, rgba(57, 84, 112, 0.27) 42px 42.9px, transparent 42.9px 84px); background-size: 84px 180px; }
-  .wx-drizzle .wx-mist { opacity: 0.7; }
-  /* 台风：旋转的风眼云带 + 斜风暴雨 */
-  .diary-card[data-wx="typhoon"] .wx-wash {
-    background:
-      linear-gradient(180deg, rgba(42, 66, 96, 0.62) 0%, rgba(68, 102, 132, 0.40) 38%, rgba(130, 164, 186, 0.18) 68%, rgba(226, 238, 245, 0) 92%),
-      radial-gradient(70% 55% at 84% 8%, rgba(224, 242, 255, 0.40), rgba(255, 255, 255, 0) 72%);
-  }
-  .diary-card[data-wx="typhoon"] .wx-rain {
-    inset: -24% -20%;
-  }
-  .wx-cyclone {
-    position: absolute; right: -56px; top: 24px; width: 236px; height: 236px; border-radius: 50%; opacity: 0.9;
-    background: conic-gradient(from 18deg, rgba(255, 255, 255, 0) 0deg 18deg, rgba(255, 255, 255, 0.82) 30deg 42deg, rgba(255, 255, 255, 0) 54deg 82deg, rgba(221, 239, 255, 0.6) 96deg 110deg, rgba(255, 255, 255, 0) 124deg 180deg, rgba(255, 255, 255, 0.78) 198deg 212deg, rgba(255, 255, 255, 0) 226deg 262deg, rgba(221, 240, 255, 0.55) 280deg 296deg, rgba(255, 255, 255, 0) 314deg 360deg);
-    -webkit-mask-image: radial-gradient(circle at 50% 50%, transparent 0 13%, #000 24% 64%, transparent 82%);
-    mask-image: radial-gradient(circle at 50% 50%, transparent 0 13%, #000 24% 64%, transparent 82%);
-    /* 旋转层不再叠 blur/drop-shadow：滤镜 + 旋转在手机上每帧都要重算，风眼本体已是柔边渐变 */
-    animation: wxTyphoonSpin 18s linear infinite;
-    will-change: transform;
-  }
-  .wx-cyclone::before {
-    content: ""; position: absolute; left: 50%; top: 50%; width: 34px; height: 34px; margin: -17px 0 0 -17px; border-radius: 50%;
-    background: radial-gradient(circle, rgba(255, 255, 255, 0.95) 0 18%, rgba(255, 255, 255, 0.28) 46%, rgba(255, 255, 255, 0) 72%);
-  }
-  @keyframes wxTyphoonSpin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
-  .wx-squall { position: absolute; left: -6%; width: 112%; height: 64px; border-top: 2px solid rgba(255, 255, 255, 0.48); border-radius: 50%; opacity: 0; animation: wxSquall 6.5s ease-in-out infinite; }
-  .wx-squall.q1 { top: 38%; }
-  .wx-squall.q2 { top: 55%; animation-delay: -2.6s; border-top-color: rgba(255, 255, 255, 0.32); }
-  @keyframes wxSquall {
-    0% { opacity: 0; transform: translateX(-7%) rotate(-7deg) scaleX(0.8); }
-    28% { opacity: 0.85; }
-    64% { opacity: 0.55; }
-    100% { opacity: 0; transform: translateX(8%) rotate(-7deg) scaleX(1.08); }
-  }
   /* 结霜：冷色底、六角冰晶和角落的霜花 */
   .diary-card[data-wx="frost"] .wx-wash {
     background:
@@ -1273,23 +1183,17 @@
     100% { opacity: 0; transform: translate(-150px, 62px) rotate(155deg); }
   }
 
-  /* 照片壁纸：照片不调色；天气层更实一些，雨丝、云和雪也加粗，让照片上一样看得清 */
+
   .diary-card.wall-photo .wx-wash { filter: saturate(1.22) contrast(1.06); }
   .diary-card.wall-photo .wx-sun { width: 88px; height: 88px; box-shadow: 0 0 60px 22px rgba(255, 205, 118, 0.62); }
   .diary-card.wall-photo .wx-dust i { width: calc(var(--s) * 1.4); height: calc(var(--s) * 1.4); }
   .diary-card.wall-photo .wx-cloud.c1 { opacity: 1; filter: blur(12px); }
   .diary-card.wall-photo .wx-cloud.c2 { opacity: 0.88; filter: blur(12px); }
   .diary-card.wall-photo .wx-cloud.c3 { opacity: 0.64; filter: blur(12px); }
-  .diary-card.wall-photo .wx-r1 { background-image: repeating-linear-gradient(101deg, transparent 0 23px, rgba(255, 255, 255, 0.85) 23px 24.4px, transparent 24.4px 46px); }
-  .diary-card.wall-photo .wx-r2 { background-image: repeating-linear-gradient(101deg, transparent 0 34px, rgba(26, 50, 78, 0.55) 34px 35.8px, transparent 35.8px 74px); }
-  .diary-card.wall-photo[data-wx="drizzle"] .wx-r1 { background-image: repeating-linear-gradient(101deg, transparent 0 30px, rgba(255, 255, 255, 0.6) 30px 31px, transparent 31px 52px); }
-  .diary-card.wall-photo[data-wx="drizzle"] .wx-r2 { background-image: repeating-linear-gradient(101deg, transparent 0 42px, rgba(26, 50, 78, 0.36) 42px 43px, transparent 43px 84px); }
   .diary-card.wall-photo .wx-flake { width: calc(var(--s) * 1.3); height: calc(var(--s) * 1.3); box-shadow: 0 0 8px rgba(255, 255, 255, 0.95), 0 1px 5px rgba(36, 74, 108, 0.55); }
   .diary-card.wall-photo .wx-fog i { opacity: 0.92; }
   .diary-card.wall-photo .wx-fog i:nth-child(3) { opacity: 0.8; }
   .diary-card.wall-photo .wx-haze-sun { width: 66px; height: 66px; }
-  .diary-card.wall-photo .wx-cyclone { opacity: 1; }
-  .diary-card.wall-photo .wx-squall { border-top-width: 2.4px; }
   .diary-card.wall-photo .wx-crystal { filter: drop-shadow(0 0 6px rgba(255, 255, 255, 0.95)) drop-shadow(0 1px 4px rgba(36, 84, 120, 0.55)); }
 
   /* 照片壁纸 + 天气：把 50% 底纸放到天气层下面，天气在正文底纸之上、文字和按钮之下；文字加柔光保证可读 */
@@ -2042,11 +1946,11 @@
               <div class="about-acc-item">
                 <button class="about-acc-head" type="button">
                   <span class="about-acc-ic" style="--acc-bg:#EAF0FA;--acc-fg:#5B7DB8"><svg viewBox="0 0 24 24"><path d="M7 18.5A3.5 3.5 0 0 1 7 11.5a4.5 4.5 0 0 1 8.8-.6A3.4 3.4 0 0 1 16 18.5z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/><path d="M9.5 19v1.2M14.5 19v1.2" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg></span>
-                  <span class="about-acc-t"><b>天气滤镜</b><small>十种天气，色调动效可调</small></span>
+                  <span class="about-acc-t"><b>天气滤镜</b><small>六种天气带滤镜，色调动效可调</small></span>
                   <svg class="about-acc-arrow" viewBox="0 0 24 24"><path d="m9.5 6 6 6-6 6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
                 </button>
                 <div class="about-acc-body"><div class="about-acc-in">
-                  <p><span class="dot">·</span>晴、雨、雪、雾、台风等十种天气</p>
+                  <p><span class="dot">·</span>十种天气可选；晴、多云、阴、雾、雪、霜带滤镜</p>
                   <p><span class="dot">·</span>滤镜强度和动效开关都能调</p>
                   <p><span class="dot">·</span>天气可自动获取，也能手动选</p>
                 </div></div>
@@ -2075,7 +1979,7 @@
                 </div></div>
               </div>
             </div>
-<p class="ver">日迹 · v0.1.69</p>
+<p class="ver">日迹 · v0.1.70</p>
           </div>
         </div>
       </div>
@@ -6735,6 +6639,8 @@
   var LS_WEATHER_FX = 'riji.weatherfx.v2';
   var LS_WEATHER_FX_OLD = 'riji.weatherfx.v1';
   var wxState = { on: true, level: 78, anim: true };
+  /* 只有这 6 种天气有滤镜；毛毛雨/雨天/打雷/台风只记天气、不套任何滤镜（v0.1.70 起） */
+  var WX_FILTER_IDS = { sunny: 1, cloudy: 1, overcast: 1, fog: 1, snow: 1, frost: 1 };
   var wxSceneId = '';
   var wxSceneTotal = 0;
   var wxSceneObserver = null;
@@ -6766,9 +6672,6 @@
     if (s <= 0) s += 2147483646;
     return function () { s = s * 16807 % 2147483647; return (s - 1) / 2147483646; };
   }
-  function wxRainHTML() {
-    return '<div class="wx-rain"><i class="wx-r1"></i><i class="wx-r2"></i></div><div class="wx-mist"></div>';
-  }
   function wxSceneHTML(id, page) {
     var rnd = wxRand(id.length * 977 + id.charCodeAt(0) * 131 + 17 + (page || 0) * 9973);
     var i, x, y, s, d, dl, o, r, paths, cols;
@@ -6781,15 +6684,8 @@
         html += '<i style="--x:' + x + '%;--y:' + y + '%;--s:' + s + 'px;--d:' + d + 's;--dl:' + dl + 's"></i>';
       }
       html += '</div>';
-    } else if (id === 'cloudy' || id === 'overcast' || id === 'thunder') {
+    } else if (id === 'cloudy' || id === 'overcast') {
       html += '<div class="wx-wash"></div><div class="wx-clouds"><i class="wx-cloud c1"></i><i class="wx-cloud c2"></i><i class="wx-cloud c3"></i></div>';
-      if (id === 'thunder') {
-        html += wxRainHTML() +
-          '<div class="wx-flash wx-anim-only"></div>' +
-          '<svg class="wx-bolt wx-anim-only" viewBox="0 0 64 108" aria-hidden="true"><path d="M39 3 13 50h18L21 105l33-62H35L48 3z" fill="#FFF6D6"/></svg>';
-      }
-    } else if (id === 'rain') {
-      html += '<div class="wx-wash"></div>' + wxRainHTML();
     } else if (id === 'snow') {
       html += '<div class="wx-wash"></div><div class="wx-snow">';
       for (i = 0; i < 20; i++) {
@@ -6806,12 +6702,6 @@
         html += '<i style="--x:' + x + '%;--y:' + y + '%;--s:' + s + 'px;--d:' + d + 's;--dl:' + dl + 's"></i>';
       }
       html += '</div>';
-    } else if (id === 'drizzle') {
-      html += '<div class="wx-wash"></div><div class="wx-rain wx-drizzle"><i class="wx-r1"></i><i class="wx-r2"></i></div><div class="wx-mist"></div>';
-    } else if (id === 'typhoon') {
-      html += '<div class="wx-wash"></div><div class="wx-cyclone"></div>' +
-        '<div class="wx-squall wx-anim-only q1"></div><div class="wx-squall wx-anim-only q2"></div>' +
-        '<div class="wx-rain"><i class="wx-r1"></i><i class="wx-r2"></i></div><div class="wx-mist"></div>';
     } else if (id === 'frost') {
       html += '<div class="wx-wash"></div><div class="wx-frost">';
       for (i = 0; i < 7; i++) {
@@ -6907,10 +6797,11 @@
     var rec = diary[sel];
     var w = rec && getWeather(rec.weather);
     var wid = w ? w.id : '';
+    var fxId = wid && WX_FILTER_IDS[wid] ? wid : '';
     var lv = Math.max(10, Math.min(100, Math.round(+wxState.level || 78)));
-    var on = !!(wxState.on && wid);
+    var on = !!(wxState.on && fxId);
     card.style.setProperty('--wx-k', (lv / 100).toFixed(2));
-    if (wid) card.setAttribute('data-wx', wid); else card.removeAttribute('data-wx');
+    if (fxId) card.setAttribute('data-wx', fxId); else card.removeAttribute('data-wx');
     card.classList.toggle('wx-on', on);
     card.classList.toggle('wx-anim', !!(on && wxState.anim && !prefersReducedMotion()));
     // 顶部空开会改变卡片高度和分页，重新拟合一次壁纸/页码；updateWallFit 里也会同步天气场景
