@@ -238,21 +238,24 @@ public class MainActivity extends Activity {
                         final ArrayList<Uri> normal = new ArrayList<Uri>();
                         final ArrayList<String> gifs = new ArrayList<String>();
                         for (Uri u : resultRef) {
+                            String uMime = null;
+                            try { uMime = getContentResolver().getType(u); } catch (Exception ignore) {}
+                            // GIF/PNG/WebP 等明确非 JPEG 的图片不是「JPEG+尾部MP4」动态照片，直接走原图读取（避免 GIF 被白白探测并误弹 MP4 未识别提示）
+                            if (uMime != null && uMime.startsWith("image/") && !uMime.equals("image/jpeg")) {
+                                normal.add(u);
+                                continue;
+                            }
                             String gifB64 = readUriToLiveGif(u);
                             if (gifB64 != null) gifs.add("data:image/gif;base64," + gifB64);
                             else normal.add(u);
                         }
                         pendingImageMode = false;
-                        // 诊断：把实况照片检测结果直接提示出来，便于定位「为什么动图变 jpg」
-                        final String diag = LivePhotoGif.lastError;
                         web.post(new Runnable() {
                             @Override
                             public void run() {
                                 try {
                                     if (gifs.size() > 0) {
                                         Toast.makeText(MainActivity.this, "已把 " + gifs.size() + " 张动态照片转成 GIF", Toast.LENGTH_SHORT).show();
-                                    } else if (diag != null && diag.length() > 0 && resultRef.length == 1) {
-                                        Toast.makeText(MainActivity.this, "动态照片未识别: " + diag, Toast.LENGTH_LONG).show();
                                     }
                                 } catch (Throwable t) {}
                                 for (String durl : gifs) {

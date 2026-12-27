@@ -191,9 +191,10 @@
   .day.hl-p .num { background: #F6E7C6; }
   .day.hl-d.hl-p .num { background: linear-gradient(135deg, #DCEBE5 0 50%, #F6E7C6 50% 100%); }
   .day.hl-r.hl-p .num { background: linear-gradient(135deg, #DFE6F2 0 50%, #F6E7C6 50% 100%); }
-  .day.today .num { color: var(--accent-deep); font-weight: 600; box-shadow: inset 0 0 0 2px var(--accent); }
+  .day.today .num { background: var(--accent); color: #FFF9F4; font-weight: 600; box-shadow: none; }
+  .day.sel:not(.today) .num { box-shadow: 0 0 0 2px #FFFDF9, 0 0 0 4px var(--accent); }
   .day.today .num.today-pulse { animation: todayRingPulse 0.9s ease; }
-  @keyframes todayRingPulse { 0% { box-shadow: inset 0 0 0 2px var(--accent), 0 0 0 0 rgba(192, 83, 58, 0.45); } 100% { box-shadow: inset 0 0 0 2px var(--accent), 0 0 0 12px rgba(192, 83, 58, 0); } }
+  @keyframes todayRingPulse { 0% { box-shadow: 0 0 0 0 rgba(192, 83, 58, 0.55); } 100% { box-shadow: 0 0 0 15px rgba(192, 83, 58, 0); } }
   .day.sel .num { background: var(--accent); color: #FFF9F4; font-weight: 600; box-shadow: none; }
   .day:active .num { background: var(--line2); }
   .day.sel:active .num { background: var(--accent-deep); }
@@ -807,7 +808,22 @@
     border-radius: 50%; font-size: 13.5px; font-weight: 500; font-variant-numeric: tabular-nums;
     color: var(--ink); transition: background 0.15s, color 0.15s;
   }
-  .dstat-day.out .num { color: var(--ink3); opacity: 0.45; }
+  .dstat-pad { min-height: 40px; }
+  .clear-tip { margin: 10px 2px 4px; font-size: 12px; color: var(--ink2); line-height: 1.5; }
+  .clear-legend { margin: 6px 2px 10px; font-size: 11px; color: var(--ink3); }
+  .clear-grid { row-gap: 4px; margin-top: 2px; }
+  .clear-pad { min-height: 44px; }
+  .clear-day { display: flex; flex-direction: column; align-items: center; justify-content: flex-start; padding: 2px 0 3px; border-radius: 10px; min-height: 44px; }
+  .clear-day .num { width: 32px; height: 32px; display: flex; align-items: center; justify-content: center; border-radius: 50%; font-size: 14px; color: var(--ink); font-variant-numeric: tabular-nums; }
+  .clear-day.sel .num { background: var(--accent); color: #FFF9F4; font-weight: 600; }
+  .clear-dots { height: 6px; margin-top: 2px; display: flex; gap: 3px; }
+  .clear-dots i { width: 4px; height: 4px; border-radius: 50%; display: block; }
+  .clear-dots i.cd-d { background: var(--teal); }
+  .clear-dots i.cd-p { background: #D99A2B; }
+  .clear-check-row { display: flex; align-items: center; gap: 7px; margin: 10px 2px 12px; font-size: 12.5px; color: var(--ink2); }
+  .clear-do-btn { width: 100%; height: 42px; }
+  .clear-do-btn:disabled { opacity: 0.5; }
+  .clear-all-btn { width: 100%; height: 40px; margin-top: 9px; font-size: 13px; }
   .dstat-day.hl .num { background: #DCEBE5; }
   .dstat-day.hl.hl-rec .num { background: #DFE6F2; }
   .dstat-day.hl.hl-gold .num { background: #F6E7C6; }
@@ -817,9 +833,17 @@
   .dstat-day.sel:active .num { background: var(--accent-deep); }
   .dstat-day[disabled] { cursor: default; opacity: 0.75; }
   .dstat-tip { margin-top: 12px; font-size: 12px; color: var(--ink3); text-align: center; }
-  .dstat-search { margin-top: 14px; border-top: 1px dashed var(--line2); padding-top: 12px; }
-  .dstat-search .search-list { max-height: 220px; overflow-y: auto; -webkit-overflow-scrolling: touch; }
-  .dstat-search .search-meta { margin: 8px 2px 6px; }
+  .dstat-head { justify-content: flex-start; gap: 8px; }
+  .dstat-head-search { flex: none; width: 126px; height: 32px; display: flex; align-items: center; gap: 5px; padding: 0 8px; background: #F7F2EA; border: 1px solid var(--line2); border-radius: 999px; }
+  .dstat-head-search > svg { flex: none; width: 14px; height: 14px; color: var(--ink3); }
+  .dstat-head-search input { flex: 1; min-width: 0; border: 0; background: transparent; outline: none; font-size: 12px; color: var(--ink); padding: 0; font-family: inherit; }
+  .dstat-head-search .dhs-clear { flex: none; width: 18px; height: 18px; font-size: 15px; line-height: 1; color: var(--ink3); display: none; }
+  .dstat-head-search.has-val .dhs-clear { display: block; }
+  .dstat-head .sheet-title { text-align: left; font-size: 16.5px; letter-spacing: 0.5px; }
+  .dstat-search { margin: 6px 0 2px; }
+  .dstat-drop { border: 1px solid var(--line2); border-radius: 14px; padding: 6px 8px; background: #FFFDF9; margin-bottom: 8px; }
+  .dstat-search .search-list { max-height: 190px; overflow-y: auto; -webkit-overflow-scrolling: touch; }
+  .dstat-search .search-meta { margin: 4px 2px 6px; }
 
   /* 统计弹层：连续大数字 + 本月 / 一共 */
   .dstat-hero { display: flex; align-items: flex-end; justify-content: space-between; gap: 12px; margin-top: 16px; }
@@ -839,13 +863,14 @@
   .dstat-year-head span { font-size: 13px; color: var(--ink2); }
   .dstat-year-head b { font-family: var(--serif); font-size: 18px; font-weight: 600; color: var(--accent-deep); }
   .dstat-year-body { display: flex; gap: 6px; margin-top: 10px; }
-  .dstat-year-wd { flex: none; display: grid; grid-template-rows: repeat(7, 6px); row-gap: 2px; margin-top: 15px; font-size: 9.5px; color: var(--ink3); }
+  .dstat-year-wd { flex: none; display: grid; grid-template-rows: repeat(7, 20px); row-gap: 4px; margin-top: 18px; font-size: 10.5px; color: var(--ink3); }
   .dstat-year-wd span { display: flex; align-items: center; }
-  .dstat-year-main { flex: 1; min-width: 0; }
-  .dstat-year-months { display: grid; grid-template-columns: repeat(53, 1fr); height: 12px; margin-bottom: 3px; }
-  .dstat-year-months span { font-size: 9.5px; color: var(--ink3); white-space: nowrap; overflow: visible; }
-  .dstat-year-grid { display: grid; grid-template-columns: repeat(53, 1fr); grid-template-rows: repeat(7, 6px); grid-auto-flow: column; gap: 2px; }
-  .dstat-year-cell { display: block; width: 100%; height: 100%; border-radius: 2.5px; background: #EDE4D6; }
+  .dstat-year-main { flex: 1; min-width: 0; overflow-x: auto; overflow-y: hidden; -webkit-overflow-scrolling: touch; scrollbar-width: none; padding-bottom: 4px; }
+  .dstat-year-main::-webkit-scrollbar { display: none; }
+  .dstat-year-months { display: grid; grid-template-columns: repeat(53, 20px); column-gap: 4px; height: 15px; margin-bottom: 3px; width: max-content; }
+  .dstat-year-months span { font-size: 10px; color: var(--ink3); white-space: nowrap; overflow: visible; letter-spacing: -0.2px; }
+  .dstat-year-grid { display: grid; grid-template-columns: repeat(53, 20px); grid-template-rows: repeat(7, 20px); grid-auto-flow: column; gap: 4px; width: max-content; }
+  .dstat-year-cell { display: block; width: 20px; height: 20px; border-radius: 4px; background: #EDE4D6; }
   .dstat-year-cell.out { background: transparent; }
   .dstat-year-cell.today { box-shadow: inset 0 0 0 1px var(--ink3); }
   .dstat-year-legend { display: flex; align-items: center; justify-content: flex-end; gap: 3px; margin-top: 8px; font-size: 10.5px; color: var(--ink3); }
@@ -1373,7 +1398,7 @@
     margin-top: 12px; padding: 14px 8px 8px; background: var(--card); border: 1px solid var(--line2);
     border-radius: 18px; box-shadow: 0 6px 20px rgba(80, 55, 30, 0.04);
   }
-  .mine-grid { display: grid; grid-template-columns: repeat(4, 1fr); row-gap: 15px; column-gap: 4px; padding: 2px 4px 10px; }
+  .mine-grid { display: grid; grid-template-columns: repeat(3, 1fr); row-gap: 15px; column-gap: 4px; padding: 2px 4px 10px; }
   .mine-tile {
     display: flex; flex-direction: column; align-items: center; gap: 7px; padding: 4px 0 2px; border-radius: 14px;
     color: var(--ink2); text-decoration: none; transition: transform 0.12s ease;
@@ -1392,7 +1417,7 @@
   .mine-label { font-size: 12.5px; letter-spacing: 0.3px; line-height: 1.3; white-space: nowrap; }
   .mine-ic-num b { font-family: var(--serif); font-size: 21px; font-weight: 700; line-height: 1; font-variant-numeric: tabular-nums; }
   .mine-goal-label { font-size: 11px; letter-spacing: 0; line-height: 1.25; text-align: center; white-space: normal; }
-  .mine-tile.danger .mine-label { color: #B45760; }
+  .row-btn.danger-row .row-main b { color: #B45760; }
   .mine-tip { margin: 12px 4px 0; text-align: center; font-size: 11.5px; color: var(--ink3); letter-spacing: 0.2px; }
   .mine-detail-head { display: flex; align-items: center; gap: 8px; padding: 2px 0 10px; }
   .mine-detail-head .data-title { flex: 1; text-align: center; margin: 0; }
@@ -1838,10 +1863,6 @@
               <span class="mine-ic gry"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M12 11v5.2" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/><circle cx="12" cy="7.9" r="1.05" fill="currentColor"/></svg></span>
               <span class="mine-label">说明</span>
             </button>
-            <button class="mine-tile danger" id="btnClear" type="button" aria-label="清空所有数据">
-              <span class="mine-ic rose"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 7h14M9.5 7V5.2c0-.6.5-1.1 1.1-1.1h2.8c.6 0 1.1.5 1.1 1.1V7M7 7l.8 11.2c.1.9.9 1.6 1.8 1.6h4.8c.9 0 1.7-.7 1.8-1.6L17 7M10.2 10.6v5.4M13.8 10.6v5.4" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
-              <span class="mine-label">清空数据</span>
-            </button>
           </div>
         </div>
         <p class="mine-tip">点图标进入具体设置 · 点头像或昵称可修改 · 数据只存在本机，记得常导出 txt 备份</p>
@@ -1868,12 +1889,6 @@
                 <svg class="ic" viewBox="0 0 24 24"><path d="m9.5 6 6 6-6 6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
               </span>
             </button>
-          </div>
-          <div class="card">
-            <div class="row-tip" id="livePhotoTip" role="note">
-              <span class="row-ic gif"><svg class="ic" viewBox="0 0 24 24"><path d="M6 8h2.5v8H6zM10.5 8h1.8l1.6 5 1.6-5H17l-2.7 8h-1.4z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
-              <span class="row-main"><b>动图只支持 GIF</b><small>日记图片、心情图、头像都能用 GIF 动图；手机拍的「实况/动态照片」请先在相册里「导出 GIF」再导入，导出的 GIF 一定能动</small></span>
-            </div>
           </div>
           <div class="card">
             <button class="row-btn" id="btnWx" type="button">
@@ -1926,6 +1941,13 @@
               <span class="row-arrow">
                 <svg class="ic" viewBox="0 0 24 24"><path d="m9.5 6 6 6-6 6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
               </span>
+            </button>
+          </div>
+          <div class="card">
+            <button class="row-btn danger-row" id="btnClear" type="button">
+              <span class="row-ic rose"><svg class="ic" viewBox="0 0 24 24"><path d="M5 7h14M9.5 7V5.2c0-.6.5-1.1 1.1-1.1h2.8c.6 0 1.1.5 1.1 1.1V7M7 7l.8 11.2c.1.9.9 1.6 1.8 1.6h4.8c.9 0 1.7-.7 1.8-1.6L17 7M10.2 10.6v5.4M13.8 10.6v5.4" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+              <span class="row-main"><b>清除数据</b><small>在日历上挑多天批量清除（双击先看内容），或清空全部</small></span>
+              <span class="row-arrow"><svg class="ic" viewBox="0 0 24 24"><path d="m9.5 6 6 6-6 6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
             </button>
           </div>
           <p class="mine-pane-note">导出：每天一个 txt（图片、音频不导）。导入：按天合并，旧版 json 整机覆盖。更新：只查线上版本号。</p>
@@ -1995,7 +2017,13 @@
                 </div></div>
               </div>
             </div>
-<p class="ver">日迹 · v0.1.73</p>
+          <div class="card" style="margin-top:12px" id="aboutGifCard">
+            <div class="row-tip" id="livePhotoTip" role="note">
+              <span class="row-ic gif"><svg class="ic" viewBox="0 0 24 24"><path d="M6 8h2.5v8H6zM10.5 8h1.8l1.6 5 1.6-5H17l-2.7 8h-1.4z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+              <span class="row-main"><b>动图只支持 GIF</b><small>日记图片、心情图、头像都能用 GIF 动图；手机拍的「实况/动态照片」请先在相册里「导出 GIF」再导入。普通 GIF 直接选入即可，不会再弹动态照片识别提示</small></span>
+            </div>
+          </div>
+          <p class="ver">日迹 · v0.1.74</p>
           </div>
         </div>
       </div>
@@ -2134,12 +2162,22 @@
   <!-- 日记日历：哪些天写过日记 + 总字数 -->
   <section class="sheet-layer" id="diaryStatsLayer" aria-hidden="true">
     <div class="sheet-panel" role="dialog" aria-modal="true" aria-labelledby="diaryStatsTitle">
-      <div class="sheet-head">
-        <span class="sheet-side left"></span>
+      <div class="sheet-head dstat-head">
+        <div class="dstat-head-search" id="dstatHeadSearch">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.2" fill="none" stroke="currentColor" stroke-width="1.9"/><path d="m15.8 15.8 4.2 4.2" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/></svg>
+          <input id="dstatSearchInput" type="text" inputmode="search" enterkeyhint="search" placeholder="搜索日记" aria-label="搜索日记" autocomplete="off" spellcheck="false">
+          <button class="dhs-clear" id="dstatSearchClear" type="button" aria-label="清空关键词">×</button>
+        </div>
         <h2 class="sheet-title" id="diaryStatsTitle">日记日历</h2>
         <button class="sheet-close" id="diaryStatsClose" type="button" aria-label="关闭日记日历">
           <svg viewBox="0 0 24 24"><path d="M6.5 6.5l11 11M17.5 6.5l-11 11" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
         </button>
+      </div>
+      <div class="dstat-search hidden" id="dstatSearch">
+        <div class="dstat-drop" id="dstatSearchDrop" hidden>
+          <div class="search-meta" id="dstatSearchMeta"></div>
+          <div class="search-list" id="dstatSearchList"></div>
+        </div>
       </div>
       <div class="dstat-summary" id="dstatSummary"></div>
       <div class="dstat-month">
@@ -2157,24 +2195,13 @@
       <div class="dstat-year" id="dstatYear">
         <div class="dstat-year-head"><span id="dstatYearLabel">过去一年的日记</span><b id="dstatYearTotal"></b></div>
         <div class="dstat-year-body">
-          <div class="dstat-year-wd" aria-hidden="true"><span>一</span><span></span><span>三</span><span></span><span>五</span><span></span><span></span></div>
+          <div class="dstat-year-wd" aria-hidden="true"><span>一</span><span>二</span><span>三</span><span>四</span><span>五</span><span>六</span><span>日</span></div>
           <div class="dstat-year-main">
             <div class="dstat-year-months" id="dstatYearMonths" aria-hidden="true"></div>
             <div class="dstat-year-grid" id="dstatYearGrid"></div>
           </div>
         </div>
         <div class="dstat-year-legend" id="dstatYearLegend" aria-hidden="true"></div>
-      </div>
-      <div class="dstat-search" id="dstatSearch">
-        <div class="search-bar">
-          <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.2" fill="none" stroke="currentColor" stroke-width="1.9"/><path d="m15.8 15.8 4.2 4.2" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/></svg>
-          <input id="dstatSearchInput" type="text" inputmode="search" enterkeyhint="search" placeholder="搜索日记：正文、心情、天气、录音名" autocomplete="off" spellcheck="false">
-          <button class="search-clear" id="dstatSearchClear" type="button" aria-label="清空关键词">
-            <svg viewBox="0 0 24 24" width="14" height="14"><path d="M6.5 6.5l11 11M17.5 6.5l-11 11" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
-          </button>
-        </div>
-        <div class="search-meta" id="dstatSearchMeta"></div>
-        <div class="search-list" id="dstatSearchList"></div>
       </div>
       <button class="sheet-cancel" id="diaryStatsDone" type="button">完成</button>
     </div>
@@ -2204,8 +2231,37 @@
         <b class="wall-int-val" id="wallIntervalVal">10 秒</b>
       </div>
       <div class="wall-grid" id="wallGrid"></div>
-      <p class="wall-tip">点一张就换上；打开「自动轮播」后可多选几张。只存本机，不随 txt 导出。</p>
+      <p class="wall-tip">选好壁纸后点「完成」才换上；打开「自动轮播」可多选几张。只存本机，不随 txt 导出。</p>
       <button class="sheet-cancel" id="wallDone" type="button">完成</button>
+    </div>
+  </section>
+
+  <!-- 清除数据（按日历批量选天 / 双击查看 / 清空全部） -->
+  <section class="sheet-layer" id="clearDataLayer" aria-hidden="true">
+    <div class="sheet-panel" role="dialog" aria-modal="true" aria-labelledby="clearDataTitle">
+      <div class="sheet-head">
+        <span class="sheet-side left"></span>
+        <h2 class="sheet-title" id="clearDataTitle">清除数据</h2>
+        <button class="sheet-close" id="clearDataClose" type="button" aria-label="关闭清除数据">
+          <svg viewBox="0 0 24 24"><path d="M6.5 6.5l11 11M17.5 6.5l-11 11" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+        </button>
+      </div>
+      <p class="clear-tip">点日期可选/取消多天，再点「清除选中的 N 天」批量清；双击某天会打开那天的日记给你核对，选中的标记会保留。</p>
+      <div class="dstat-month">
+        <button class="icon-btn" id="clearCalPrev" type="button" aria-label="上个月">
+          <svg class="ic" viewBox="0 0 24 24"><path d="m14.5 6-6 6 6 6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </button>
+        <b id="clearCalTitle"></b>
+        <button class="icon-btn" id="clearCalNext" type="button" aria-label="下个月">
+          <svg class="ic" viewBox="0 0 24 24"><path d="m9.5 6 6 6-6 6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </button>
+      </div>
+      <div class="dstat-grid"><span class="dstat-wd">一</span><span class="dstat-wd">二</span><span class="dstat-wd">三</span><span class="dstat-wd">四</span><span class="dstat-wd">五</span><span class="dstat-wd">六</span><span class="dstat-wd">日</span></div>
+      <div class="dstat-grid clear-grid" id="clearCalGrid"></div>
+      <p class="clear-legend">日期下方小点表示当天有内容：青点 = 日记/记录（正文、心情、天气或图片音频），金点 = 计划/待办打卡。</p>
+      <label class="clear-check-row"><input type="checkbox" id="clearAlsoCheckin"> <span>同时清除选中日期的计划打卡记录</span></label>
+      <button class="btn primary clear-do-btn" id="clearSelBtn" type="button" disabled>先在上面选要清除的日子</button>
+      <button class="btn danger clear-all-btn" id="btnClearAll" type="button">清空全部数据</button>
     </div>
   </section>
 
@@ -3916,37 +3972,40 @@
     }
     syncWallDisplay(true);
   }
-  function wallIsOn(id) { return wallState.active.indexOf(id) >= 0; }
+  var wallDraft = null, wallPendingUploads = 0, wallCommitAfterUpload = false;
+  function wallIsOn(id) { return (wallDraft || wallState).active.indexOf(id) >= 0; }
   function renderWallSheet() {
     var grid = document.getElementById('wallGrid');
     if (!grid) return;
+    var st = wallDraft || wallState;
     var sw = document.getElementById('wallRotate');
-    if (sw) { sw.classList.toggle('on', !!wallState.on); sw.setAttribute('aria-checked', wallState.on ? 'true' : 'false'); }
+    if (sw) { sw.classList.toggle('on', !!st.on); sw.setAttribute('aria-checked', st.on ? 'true' : 'false'); }
     var when = document.getElementById('wallWhen');
     if (when) {
-      when.classList.toggle('disabled', !wallState.on);
+      when.classList.toggle('disabled', !st.on);
       var wbs = when.querySelectorAll('[data-wmode]');
       for (var wi = 0; wi < wbs.length; wi++) {
         var mode = wbs[wi].getAttribute('data-wmode');
-        var mon = (mode === 'open') ? !!wallState.onOpen : !wallState.onOpen;
+        var mon = (mode === 'open') ? !!st.onOpen : !st.onOpen;
         wbs[wi].classList.toggle('on', mon);
         wbs[wi].setAttribute('aria-pressed', mon ? 'true' : 'false');
-        wbs[wi].disabled = !wallState.on;
+        wbs[wi].disabled = !st.on;
       }
     }
     var row = document.getElementById('wallIntervalRow');
     var rng = document.getElementById('wallIntervalRange');
-    var ivOff = !wallState.on || wallState.onOpen;
+    var ivOff = !st.on || st.onOpen;
     if (row) row.classList.toggle('off', ivOff);
     if (rng) {
-      if (+rng.value !== wallState.interval) rng.value = String(wallState.interval);
+      if (+rng.value !== st.interval) rng.value = String(st.interval);
       rng.disabled = ivOff;
     }
     var ivVal = document.getElementById('wallIntervalVal');
-    if (ivVal) ivVal.textContent = fmtWallInterval(wallState.interval);
+    if (ivVal) ivVal.textContent = fmtWallInterval(st.interval);
     var customIds = Object.keys(wallData);
     var html = '';
-    html += '<div class="wall-item' + (activeWallIds().length === 0 ? ' on' : '') + '">' +
+    var draftIds = st.active.filter(function (id) { return !!getWallPreset(id) || !!wallData[id]; });
+    html += '<div class="wall-item' + (draftIds.length === 0 ? ' on' : '') + '">' +
       '<button class="wall-thumb paper" type="button" data-wall="paper" aria-label="默认纸张"><span>默认</span><i class="wall-check">✓</i></button>' +
       '<span class="wall-name">默认纸张</span></div>';
     WALL_PRESETS.forEach(function (p) {
@@ -3966,6 +4025,7 @@
     grid.innerHTML = html;
   }
   function openWallSheet() {
+    wallDraft = { on: wallState.on, interval: wallState.interval, onOpen: wallState.onOpen, active: (wallState.active || []).slice() };
     renderWallSheet();
     var layer = document.getElementById('wallLayer');
     if (!layer) return;
@@ -3976,9 +4036,23 @@
   }
   function closeWallSheet() {
     var layer = document.getElementById('wallLayer');
-    if (!layer || !layer.classList.contains('open')) return;
+    if (!layer || !layer.classList.contains('open')) { wallDraft = null; return; }
+    wallDraft = null; // 不点「完成」直接关掉 = 放弃本次未保存的修改
     layer.classList.remove('open');
     layer.setAttribute('aria-hidden', 'true');
+  }
+  function commitWallDraft() {
+    if (wallDraft) {
+      wallState.on = wallDraft.on;
+      wallState.interval = clampWallInterval(wallDraft.interval);
+      wallState.onOpen = wallDraft.onOpen;
+      wallState.active = wallDraft.active.slice();
+    }
+    wallDraft = null;
+    saveWallSettings();
+    renderWallSheet();
+    syncWallDisplay(true);
+    closeWallSheet();
   }
   function readWallImage(file, cb) {
     var type = moodPicType(file);
@@ -4018,45 +4092,44 @@
     var closeBtn = document.getElementById('wallClose');
     if (closeBtn) closeBtn.addEventListener('click', closeWallSheet);
     var done = document.getElementById('wallDone');
-    if (done) done.addEventListener('click', closeWallSheet);
+    if (done) done.addEventListener('click', function () {
+      if (wallPendingUploads > 0) { wallCommitAfterUpload = true; return; }
+      commitWallDraft();
+    });
     var sw = document.getElementById('wallRotate');
     if (sw) sw.addEventListener('click', function () {
-      wallState.on = !wallState.on;
-      if (!wallState.on) {
-        // 关掉轮播回到单选：只留下当前正在显示的那张
-        var ids = activeWallIds();
+      var st = wallDraft || wallState;
+      st.on = !st.on;
+      if (!st.on) {
+        var ids = st.active;
         var keep = (wallShownId && ids.indexOf(wallShownId) >= 0) ? wallShownId : (ids[0] || '');
-        wallState.active = keep ? [keep] : [];
+        st.active = keep ? [keep] : [];
       }
-      saveWallSettings();
       renderWallSheet();
-      syncWallDisplay(false);
     });
     var when = document.getElementById('wallWhen');
     if (when) when.addEventListener('click', function (e) {
       var b = e.target.closest ? e.target.closest('[data-wmode]') : null;
       if (!b || b.disabled || !wallState.on) return;
+      var st2 = wallDraft || wallState;
       var open = b.getAttribute('data-wmode') === 'open';
-      if (wallState.onOpen === open) return;
-      wallState.onOpen = open;
-      saveWallSettings();
+      if (st2.onOpen === open) return;
+      st2.onOpen = open;
       renderWallSheet();
-      syncWallDisplay(false);
-      toast(open ? '以后每次打开日记页换一张壁纸' : '按间隔自动切换壁纸');
+      toast(open ? '选好点「完成」后，以后每次打开换一张' : '选好点「完成」后，按间隔切换壁纸');
     });
     var rng = document.getElementById('wallIntervalRange');
     if (rng) {
       rng.addEventListener('input', function () {
-        wallState.interval = clampWallInterval(this.value);
+        var st3 = wallDraft || wallState;
+        st3.interval = clampWallInterval(this.value);
         var ivVal = document.getElementById('wallIntervalVal');
-        if (ivVal) ivVal.textContent = fmtWallInterval(wallState.interval);
-        saveWallSettings();
+        if (ivVal) ivVal.textContent = fmtWallInterval(st3.interval);
       });
       rng.addEventListener('change', function () {
-        wallState.interval = clampWallInterval(this.value);
-        saveWallSettings();
+        var st4 = wallDraft || wallState;
+        st4.interval = clampWallInterval(this.value);
         renderWallSheet();
-        syncWallDisplay(false);
       });
     }
     var grid = document.getElementById('wallGrid');
@@ -4074,10 +4147,10 @@
             WallStore.del(did);
             delete wallData[did];
             wallState.active = wallState.active.filter(function (x) { return x !== did; });
+            if (wallDraft) wallDraft.active = wallDraft.active.filter(function (x) { return x !== did; });
             saveWallSettings();
-            if (wallShownId === did) wallShownId = null;
+            if (wallShownId === did) { wallShownId = null; syncWallDisplay(true); }
             renderWallSheet();
-            syncWallDisplay(true);
             toast('已删除壁纸');
           }
         });
@@ -4093,29 +4166,15 @@
       }
       var item = e.target.closest ? e.target.closest('[data-wall]') : null;
       if (!item) return;
+      var st5 = wallDraft || wallState;
       var id = item.getAttribute('data-wall');
-      if (!wallState.on) {
-        // 单选：新选的直接覆盖旧的并立刻换上（默认纸张 = 不用壁纸）
-        wallState.active = (id === 'paper') ? [] : [id];
-      } else if (id === 'paper') {
-        wallState.active = [];
+      if (!st5.on || id === 'paper') {
+        st5.active = (id === 'paper') ? [] : [id];
       } else {
-        var at = wallState.active.indexOf(id);
-        if (at >= 0) {
-          wallState.active.splice(at, 1);
-        } else {
-          wallState.active.push(id);
-          // 轮播模式下新加的也立刻显示，不用等到下一轮
-          saveWallSettings();
-          renderWallSheet();
-          applyWall(id);
-          syncWallDisplay(false);
-          return;
-        }
+        var at = st5.active.indexOf(id);
+        if (at >= 0) st5.active.splice(at, 1); else st5.active.push(id);
       }
-      saveWallSettings();
       renderWallSheet();
-      syncWallDisplay(false);
     });
     var input = document.getElementById('wallImgInput');
     if (input) input.addEventListener('change', function () {
@@ -4126,20 +4185,22 @@
       if (room <= 0) { toast('最多放 12 张自定义壁纸'); return; }
       if (files.length > room) { toast('最多再放 ' + room + ' 张'); files = files.slice(0, room); }
       var added = 0, addedIds = [];
+      wallPendingUploads++;
       (function next(i) {
         if (i >= files.length) {
           if (added > 0) {
-            if (wallState.on) {
-              addedIds.forEach(function (id) { if (wallState.active.indexOf(id) < 0) wallState.active.push(id); });
+            var st6 = wallDraft || wallState;
+            if (st6.on) {
+              addedIds.forEach(function (id) { if (st6.active.indexOf(id) < 0) st6.active.push(id); });
             } else {
-              // 单选模式：新加的壁纸直接替换原来选的
-              wallState.active = [addedIds[addedIds.length - 1]];
+              st6.active = [addedIds[addedIds.length - 1]];
             }
-            saveWallSettings();
+            if (!wallDraft) saveWallSettings();
             renderWallSheet();
-            syncWallDisplay(false);
-            toast('已添加 ' + added + ' 张壁纸');
+            toast('已添加 ' + added + ' 张壁纸' + (wallDraft ? '，点「完成」换上' : ''));
           }
+          wallPendingUploads = Math.max(0, wallPendingUploads - 1);
+          if (wallPendingUploads === 0 && wallCommitAfterUpload) { wallCommitAfterUpload = false; commitWallDraft(); }
           return;
         }
         var f = files[i];
@@ -4418,6 +4479,10 @@
     var lvl = words <= 0 ? 0 : words < 50 ? 1 : words < 150 ? 2 : words < 300 ? 3 : words < 600 ? 4 : 5;
     return { count: words, level: lvl };
   }
+  function scrollDstatYearToEnd() {
+    var mainEl = document.querySelector('#dstatYear .dstat-year-main');
+    if (mainEl) mainEl.scrollLeft = mainEl.scrollWidth;
+  }
   function renderDiaryStatsYear() {
     var grid = document.getElementById('dstatYearGrid');
     var months = document.getElementById('dstatYearMonths');
@@ -4453,22 +4518,23 @@
       for (var l = 0; l <= 5; l++) lh += '<i style="' + (l ? 'background:rgba(' + rgb[0] + ',' + rgb[1] + ',' + rgb[2] + ',' + DSTAT_YEAR_ALPHA[l] + ')' : '') + '"></i>';
       legend.innerHTML = lh + '<span>多</span>';
     }
+    scrollDstatYearToEnd();
   }
   function renderDiaryStatsCalendar() {
     var title = document.getElementById('dstatMonthTitle');
     var grid = document.getElementById('dstatGrid');
     if (!title || !grid) return;
     title.textContent = dstatMonth.y + '年' + (dstatMonth.m + 1) + '月';
-    var first = new Date(dstatMonth.y, dstatMonth.m, 1);
-    var offset = (first.getDay() + 6) % 7;
-    var start = new Date(dstatMonth.y, dstatMonth.m, 1 - offset);
+    var offset = (new Date(dstatMonth.y, dstatMonth.m, 1).getDay() + 6) % 7;
+    var daysInMonth = new Date(dstatMonth.y, dstatMonth.m + 1, 0).getDate();
+    var totalCells = Math.ceil((offset + daysInMonth) / 7) * 7;
     var hlCls = dstatMode === 'checkin' ? ' hl hl-gold' : (dstatMode === 'days' ? ' hl hl-rec' : ' hl');
     var html = '';
-    for (var i = 0; i < 42; i++) {
-      var d = new Date(start.getFullYear(), start.getMonth(), start.getDate() + i);
+    for (var i = 0; i < totalCells; i++) {
+      if (i < offset || i >= offset + daysInMonth) { html += '<span class="dstat-pad" aria-hidden="true"></span>'; continue; }
+      var d = new Date(dstatMonth.y, dstatMonth.m, i - offset + 1);
       var k = keyOf(d);
       var cls = 'dstat-day';
-      if (d.getMonth() !== dstatMonth.m) cls += ' out';
       if (k === todayKey) cls += ' today';
       if (k === sel) cls += ' sel';
       var has = dstatDayHas(k);
@@ -4492,7 +4558,13 @@
     if (tipEl) tipEl.textContent = conf.tip;
     renderDiaryStatsSummary();
     var searchEl = document.getElementById('dstatSearch');
+    var headSearch = document.getElementById('dstatHeadSearch');
     if (searchEl) searchEl.classList.toggle('hidden', dstatMode === 'checkin');
+    if (headSearch) headSearch.classList.toggle('hidden', dstatMode === 'checkin');
+    var dInpReset = document.getElementById('dstatSearchInput');
+    if (dInpReset) dInpReset.value = '';
+    var dropEl = document.getElementById('dstatSearchDrop');
+    if (dropEl) dropEl.hidden = true;
     renderDiaryStatsCalendar();
     renderDiaryStatsYear();
     var layer = document.getElementById('diaryStatsLayer');
@@ -4501,8 +4573,12 @@
     void layer.offsetWidth;
     layer.setAttribute('aria-hidden', 'false');
     layer.classList.add('open');
+    scrollDstatYearToEnd();
+    setTimeout(scrollDstatYearToEnd, 80);
   }
   function closeDiaryStats() {
+    var dInpC = document.getElementById('dstatSearchInput');
+    if (dInpC && dInpC.value) { dInpC.value = ''; var dd = document.getElementById('dstatSearchDrop'); if (dd) dd.hidden = true; var hs = document.getElementById('dstatHeadSearch'); if (hs) hs.classList.remove('has-val'); }
     var layer = document.getElementById('diaryStatsLayer');
     if (!layer || !layer.classList.contains('open')) return;
     layer.classList.remove('open');
@@ -4555,12 +4631,15 @@
     function renderDstatSearch() {
       if (!dInp || !dMeta || !dList) return;
       var q = dInp.value.replace(/\s+/g, ' ').trim();
-      if (dClear) dClear.classList.toggle('show', !!dInp.value);
+      var hs = document.getElementById('dstatHeadSearch');
+      if (hs) hs.classList.toggle('has-val', !!dInp.value);
+      var drop = document.getElementById('dstatSearchDrop');
+      if (drop) drop.hidden = !q;
+      if (!q) { dList.innerHTML = ''; return; }
       var res = diarySearchRows(q);
-      if (q) dMeta.textContent = res.rows.length ? ('找到 ' + res.rows.length + ' 篇相关日记') : '没有找到相关日记';
-      else dMeta.textContent = res.total ? ('共 ' + res.total + ' 篇日记，可输入关键词搜索') : '还没有日记';
+      dMeta.textContent = res.rows.length ? ('找到 ' + res.rows.length + ' 篇相关日记') : '没有找到相关日记';
       if (!res.rows.length) {
-        dList.innerHTML = q ? '<div class="search-empty">换个词试试：正文、心情、天气、录音名都能搜</div>' : '';
+        dList.innerHTML = '<div class="search-empty">换个词试试：正文、心情、天气、录音名都能搜</div>';
         return;
       }
       dList.innerHTML = res.rows.slice(0, 20).map(function (r) {
@@ -4821,6 +4900,7 @@
     });
   })();
   // 安卓原生返回键会调用这里：有弹层/子页就逐级退一层，返回 true；否则返回 false 让 App 正常退出
+  var lastRootBackAt = 0;
   window.__handleBack = function () {
     try {
       if (el.dlg && el.dlg.open) { el.dlg.close(); return true; }
@@ -4830,6 +4910,8 @@
       if (moodPick.open) { closeMoodPicker(); return true; }
       var wxL = document.getElementById('wxLayer');
       if (wxL && wxL.classList.contains('open')) { closeWxSheet(); return true; }
+      var cdL = document.getElementById('clearDataLayer');
+      if (cdL && cdL.classList.contains('open')) { closeClearData(); return true; }
       var wl = document.getElementById('weatherLayer');
       if (wl && wl.classList.contains('open')) { closeWeatherSheet(); return true; }
       var wallL = document.getElementById('wallLayer');
@@ -4847,7 +4929,11 @@
       if (isRecording()) { cancelRec(); return true; }
       if (tab === 'data' && isMineDetailOpen()) { mineGoHome(); return true; }
     } catch (e) {}
-    return false;
+    var nowBack = Date.now();
+    if (nowBack - lastRootBackAt < 2000) { lastRootBackAt = 0; return false; }
+    lastRootBackAt = nowBack;
+    toast('再按一次返回键退出日迹');
+    return true;
   };
   (function bindMineUI() {
     var tiles = document.querySelectorAll('#mineHome [data-pane]');
@@ -4885,8 +4971,7 @@
     var gcd = $('#stGoalDone');
     if (gcd) gcd.textContent = String(gn);
     var mg = document.getElementById('mineGrid');
-    var apkTile = document.getElementById('rowApk');
-    if (mg) mg.style.gridTemplateColumns = (apkTile && !apkTile.classList.contains('hidden')) ? 'repeat(5, 1fr)' : 'repeat(4, 1fr)';
+    if (mg) { var visN = mg.querySelectorAll('.mine-tile:not(.hidden)').length; mg.style.gridTemplateColumns = 'repeat(' + Math.max(3, visN) + ', 1fr)'; }
     renderProfile();
   }
 
@@ -5838,7 +5923,7 @@
     setTimeout(function () { var p = $('#pasteArea'); if (p) p.focus(); }, 60);
   });
 
-  $('#btnClear').addEventListener('click', function () {
+  function fullClearAllData() {
     var c = dataCounts();
     var picN = 0, mediaN = 0;
     for (var pk in moodCustom) if (Object.prototype.hasOwnProperty.call(moodCustom, pk) && moodCustom[pk]) picN++;
@@ -5882,6 +5967,7 @@
         todos = [];
         try { localStorage.removeItem(LS_TODOS); } catch (e) {}
         closePlanEditor(); closeTodoEditor();
+        if (typeof closeClearData === 'function') closeClearData();
         wallState = { on: true, interval: 10, active: [] };
         saveWallSettings();
         wallShownId = null;
@@ -5899,9 +5985,153 @@
         updateDiaryMoodUI();
         syncWallDisplay(true);
         toast('已清空');
+        clearSelDays = {};
+        mineGoHome();
       }
     });
-  });
+  }
+
+  /* ---- 清除数据：日历批量选天清除，双击某天打开核对 ---- */
+  var clearCalYM = null;
+  var clearSelDays = {};
+  var clearLastTap = { key: '', t: 0 };
+  function renderClearCalendar() {
+    var grid = document.getElementById('clearCalGrid');
+    var title = document.getElementById('clearCalTitle');
+    var btn = document.getElementById('clearSelBtn');
+    if (!grid) return;
+    if (!clearCalYM) { var d0 = parseKey(todayKey); clearCalYM = { y: d0.getFullYear(), m: d0.getMonth() }; }
+    title.textContent = clearCalYM.y + '年' + (clearCalYM.m + 1) + '月';
+    var offset = (new Date(clearCalYM.y, clearCalYM.m, 1).getDay() + 6) % 7;
+    var daysInMonth = new Date(clearCalYM.y, clearCalYM.m + 1, 0).getDate();
+    var totalCells = Math.ceil((offset + daysInMonth) / 7) * 7;
+    var html = '';
+    for (var i = 0; i < totalCells; i++) {
+      if (i < offset || i >= offset + daysInMonth) { html += '<span class="clear-pad" aria-hidden="true"></span>'; continue; }
+      var d = new Date(clearCalYM.y, clearCalYM.m, i - offset + 1);
+      var k = keyOf(d);
+      var rec = diary[k];
+      var hasD = !!(rec && diaryHasContent(rec));
+      var hasP = typeof dstatHasCheckin === 'function' && dstatHasCheckin(k);
+      var cls = 'clear-day' + (clearSelDays[k] ? ' sel' : '');
+      html += '<button class="' + cls + '" type="button" data-ckey="' + k + '" aria-pressed="' + (clearSelDays[k] ? 'true' : 'false') + '" title="点选/取消；双击打开这一天核对">' +
+        '<span class="num">' + d.getDate() + '</span>' +
+        '<span class="clear-dots">' + (hasD ? '<i class="cd-d"></i>' : '') + (hasP ? '<i class="cd-p"></i>' : '') + '</span>' +
+      '</button>';
+    }
+    grid.innerHTML = html;
+    syncClearSelectionUI();
+  }
+  // 只更新选中样式与按钮文案，不重建格子 DOM（保留原节点，连续双击/键盘焦点都不丢）
+  function syncClearSelectionUI() {
+    var btn = document.getElementById('clearSelBtn');
+    Array.prototype.forEach.call(document.querySelectorAll('#clearCalGrid .clear-day[data-ckey]'), function (b) {
+      var on = !!clearSelDays[b.getAttribute('data-ckey')];
+      b.classList.toggle('sel', on);
+      b.setAttribute('aria-pressed', on ? 'true' : 'false');
+    });
+    var n = Object.keys(clearSelDays).length;
+    if (btn) { btn.disabled = n === 0; btn.textContent = n ? ('清除选中的 ' + n + ' 天') : '先在上面选要清除的日子'; }
+  }
+  function openClearData() {
+    renderClearCalendar();
+    var layer = document.getElementById('clearDataLayer');
+    if (!layer) return;
+    layer.classList.remove('open');
+    void layer.offsetWidth;
+    layer.setAttribute('aria-hidden', 'false');
+    layer.classList.add('open');
+  }
+  function closeClearData() {
+    var layer = document.getElementById('clearDataLayer');
+    if (!layer || !layer.classList.contains('open')) return;
+    layer.classList.remove('open');
+    layer.setAttribute('aria-hidden', 'true');
+    clearLastTap = { key: '', t: 0 };
+  }
+  (function bindClearUI() {
+    var openBtn = document.getElementById('btnClear');
+    if (openBtn) openBtn.addEventListener('click', openClearData);
+    var layer = document.getElementById('clearDataLayer');
+    if (layer) layer.addEventListener('click', function (e) { if (e.target === layer) closeClearData(); });
+    var closeB = document.getElementById('clearDataClose');
+    if (closeB) closeB.addEventListener('click', closeClearData);
+    var prevB = document.getElementById('clearCalPrev');
+    if (prevB) prevB.addEventListener('click', function () { clearCalYM.m--; if (clearCalYM.m < 0) { clearCalYM.m = 11; clearCalYM.y--; } renderClearCalendar(); });
+    var nextB = document.getElementById('clearCalNext');
+    if (nextB) nextB.addEventListener('click', function () { clearCalYM.m++; if (clearCalYM.m > 11) { clearCalYM.m = 0; clearCalYM.y++; } renderClearCalendar(); });
+    var grid = document.getElementById('clearCalGrid');
+    if (grid) grid.addEventListener('click', function (e) {
+      var b = e.target.closest ? e.target.closest('[data-ckey]') : null;
+      if (!b) return;
+      var k = b.getAttribute('data-ckey');
+      var nowT = (window.performance && performance.now) ? performance.now() : Date.now();
+      if (clearLastTap.key === k && (nowT - clearLastTap.t) < 380) {
+        // 双击只是为了打开核对：把第一下点击造成的勾选变化还原回双击前的状态
+        if (clearLastTap.prev) clearSelDays[k] = true; else delete clearSelDays[k];
+        syncClearSelectionUI();
+        clearLastTap = { key: '', t: 0 };
+        // 双击：先打开这一天给用户核对，已选标记保留
+        closeClearData();
+        if (tab !== 'diary') switchTab('diary');
+        selectDate(k);
+        toast('打开这一天供你核对，选中的标记已保留');
+        return;
+      }
+      var prevSel = !!clearSelDays[k];
+      clearLastTap = { key: k, t: nowT, prev: prevSel };
+      if (clearSelDays[k]) delete clearSelDays[k]; else clearSelDays[k] = true;
+      syncClearSelectionUI();
+    });
+    var allBtn = document.getElementById('btnClearAll');
+    if (allBtn) allBtn.addEventListener('click', fullClearAllData);
+    var selBtn = document.getElementById('clearSelBtn');
+    if (selBtn) selBtn.addEventListener('click', function () {
+      var keys = Object.keys(clearSelDays).sort();
+      if (!keys.length) return;
+      var alsoCk = !!(document.getElementById('clearAlsoCheckin') && document.getElementById('clearAlsoCheckin').checked);
+      var labels = keys.slice(0, 4).map(function (k) { return (parseKey(k).getMonth() + 1) + '月' + parseKey(k).getDate() + '日'; }).join('、') + (keys.length > 4 ? ' 等' : '');
+      var mN = 0;
+      keys.forEach(function (k) { if (diary[k] && diary[k].media) mN += diary[k].media.length; });
+      openDialog({
+        title: '清除选中的 ' + keys.length + ' 天？',
+        body: '选中的日期：' + esc(labels) + '<br>会删掉这些天的日记（正文、心情、天气' + (mN ? '、<b>' + mN + '</b> 个图片/音频' : '') + '）' +
+          (alsoCk ? '，<b>并删掉这些天的计划打卡记录</b>' : '（计划打卡记录保留）') + '，删了找不回来。双击日历日期可以先打开核对。',
+        okText: '确认清除',
+        danger: true,
+        onOk: function () {
+          keys.forEach(function (k) {
+            var rec = diary[k];
+            if (rec) {
+              (rec.media || []).forEach(function (m) { if (m && m.id) { delete mediaData[m.id]; AttachStore.del(m.id); } });
+              delete diary[k];
+            }
+          });
+          persistDiary();
+          if (alsoCk) {
+            var logDirty = false;
+            for (var pid in planLog) {
+              if (!Object.prototype.hasOwnProperty.call(planLog, pid) || !planLog[pid]) continue;
+              for (var kk = 0; kk < keys.length; kk++) if (planLog[pid][keys[kk]]) { delete planLog[pid][keys[kk]]; logDirty = true; }
+              if (!Object.keys(planLog[pid]).length) { delete planLog[pid]; logDirty = true; }
+            }
+            if (logDirty) savePlanLog();
+          }
+          clearSelDays = {};
+          diaryDirty = false;
+          if (diaryTimer) { clearTimeout(diaryTimer); diaryTimer = null; }
+          renderCalendar();
+          renderPlanHome();
+          renderTodoHome();
+          renderData();
+          openDiaryFor(sel);
+          renderClearCalendar();
+          closeClearData();
+          toast('已清除 ' + keys.length + ' 天的日记');
+        }
+      });
+    });
+  })();
 
   /* ================= 检查更新 ================= */
   var UPDATE_VERSION_URL = 'https://98-69.github.io/DayTrace/version.json';
@@ -8590,6 +8820,8 @@
     if (imgSelId) { clearDiaryImgSelection(); return; }
     var wxL = document.getElementById('wxLayer');
     if (wxL && wxL.classList.contains('open')) { e.preventDefault(); closeWxSheet(); return; }
+    var cdL2 = document.getElementById('clearDataLayer');
+    if (cdL2 && cdL2.classList.contains('open')) { if (el.dlg && el.dlg.open) return; e.preventDefault(); closeClearData(); return; }
     var wl = document.getElementById('weatherLayer');
     if (wl && wl.classList.contains('open')) { e.preventDefault(); closeWeatherSheet(); return; }
     var wallL = document.getElementById('wallLayer');
