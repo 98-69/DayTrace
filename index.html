@@ -113,7 +113,7 @@
   /* ---------- 有鼠标的设备：悬停反馈 ---------- */
   @media (hover: hover) and (pointer: fine) {
     .day:hover .num { background: var(--line2); }
-    .day.sel:hover .num { background: var(--accent-deep); }
+    .day.today:hover .num { background: var(--accent-deep); }
     .note:hover { border-color: var(--line); }
     .note .del { opacity: 0; }
     .note:hover .del, .note:focus-within .del { opacity: 1; }
@@ -192,12 +192,11 @@
   .day.hl-d.hl-p .num { background: linear-gradient(135deg, #DCEBE5 0 50%, #F6E7C6 50% 100%); }
   .day.hl-r.hl-p .num { background: linear-gradient(135deg, #DFE6F2 0 50%, #F6E7C6 50% 100%); }
   .day.today .num { background: var(--accent); color: #FFF9F4; font-weight: 600; box-shadow: none; }
-  .day.sel:not(.today) .num { box-shadow: 0 0 0 2px #FFFDF9, 0 0 0 4px var(--accent); }
+  .day.sel:not(.today) .num, .day.sel:not(.today):hover .num, .day.sel:not(.today):active .num { background: transparent; color: var(--accent-deep); font-weight: 600; box-shadow: 0 0 0 2px var(--accent); }
   .day.today .num.today-pulse { animation: todayRingPulse 0.9s ease; }
   @keyframes todayRingPulse { 0% { box-shadow: 0 0 0 0 rgba(192, 83, 58, 0.55); } 100% { box-shadow: 0 0 0 15px rgba(192, 83, 58, 0); } }
-  .day.sel .num { background: var(--accent); color: #FFF9F4; font-weight: 600; box-shadow: none; }
   .day:active .num { background: var(--line2); }
-  .day.sel:active .num { background: var(--accent-deep); }
+  .day.today:active .num { background: var(--accent-deep); }
   .legend { display: flex; justify-content: flex-end; gap: 12px; padding: 4px 4px 0; font-size: 11.5px; color: var(--ink3); }
   .legend span { display: inline-flex; align-items: center; gap: 5px; }
   .hl-sw { display: inline-block; width: 11px; height: 11px; border-radius: 50%; }
@@ -832,6 +831,35 @@
   .dstat-day:active .num { background: var(--line2); }
   .dstat-day.sel:active .num { background: var(--accent-deep); }
   .dstat-day[disabled] { cursor: default; opacity: 0.75; }
+  .mood-pic-box img, .mood-pic-box svg { width: 100%; height: 100%; display: block; object-fit: contain; }
+  .mood-hero { align-items: center; }
+  .mood-hero-top { display: flex; align-items: center; gap: 11px; min-width: 0; }
+  .mood-hero-pic { flex: none; width: 58px; height: 58px; background: #FFFDF9; border: 1px solid var(--line2); border-radius: 18px; padding: 5px; box-sizing: border-box; }
+  .mood-hero-txt { min-width: 0; }
+  .mood-hero-cap { display: block; font-size: 12px; color: var(--ink3); }
+  .mood-hero-name { display: block; margin-top: 4px; font-family: var(--serif); font-size: 22px; font-weight: 600; color: var(--ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .mood-dist { margin-top: 14px; padding: 10px 11px 8px; background: #FFFDF9; border: 1px solid var(--line2); border-radius: 16px; }
+  .mood-dist-head { display: flex; align-items: baseline; justify-content: space-between; margin-bottom: 6px; }
+  .mood-dist-head b { font-size: 13.5px; color: var(--ink2); font-weight: 600; }
+  .mood-dist-head span { font-size: 11.5px; color: var(--ink3); }
+  .mood-bar-row { display: flex; align-items: center; gap: 9px; padding: 5px 0; }
+  .mood-bar-pic { flex: none; width: 34px; height: 34px; }
+  .mood-bar-body { flex: 1; min-width: 0; }
+  .mood-bar-top { display: flex; align-items: baseline; justify-content: space-between; font-size: 12.5px; margin-bottom: 4px; }
+  .mood-bar-top b { color: var(--ink); font-weight: 600; }
+  .mood-bar-top span { color: var(--ink3); font-size: 11.5px; font-variant-numeric: tabular-nums; }
+  .mood-bar-track { height: 7px; border-radius: 999px; background: #EFE8DD; overflow: hidden; }
+  .mood-bar-track i { display: block; height: 100%; border-radius: 999px; }
+  .mood-dist-empty { padding: 12px 2px 8px; text-align: center; font-size: 12.5px; color: var(--ink3); }
+  #dstatGrid.dstat-mood-cal { row-gap: 5px; }
+  #dstatGrid.dstat-mood-cal .dstat-day { min-height: 50px; padding: 4px 2px 3px; border-radius: 12px; justify-content: center; gap: 1px; }
+  #dstatGrid.dstat-mood-cal .dstat-day .num { width: auto; height: auto; background: none; box-shadow: none; font-size: 10.5px; line-height: 13px; color: var(--ink3); font-weight: 500; }
+  #dstatGrid.dstat-mood-cal .dstat-day.today .num { color: var(--accent-deep); font-weight: 700; box-shadow: none; }
+  #dstatGrid.dstat-mood-cal .dstat-day.sel .num { background: none; color: var(--accent-deep); }
+  #dstatGrid.dstat-mood-cal .dstat-day.mood-cell-on { background: #FFFDF9; border: 1px solid #EBE2D4; }
+  #dstatGrid.dstat-mood-cal .dstat-day.mood-cell-on:active { background: #F8F1E7; }
+  #dstatGrid.dstat-mood-cal .dstat-day.mood-cell-off { opacity: 0.62; }
+  .mood-cell-pic { width: 28px; height: 28px; display: flex; align-items: center; justify-content: center; }
   .dstat-tip { margin-top: 12px; font-size: 12px; color: var(--ink3); text-align: center; }
   .dstat-head { justify-content: flex-start; gap: 8px; }
   .dstat-head-search { flex: none; width: 126px; height: 32px; display: flex; align-items: center; gap: 5px; padding: 0 8px; background: #F7F2EA; border: 1px solid var(--line2); border-radius: 999px; }
@@ -1570,6 +1598,32 @@
   .plan-check.done:active { background: #CDE2DD; }
   .plan-check.makeup-btn { background: #FBF2DF; color: #8A6A2B; box-shadow: inset 0 0 0 1px #EEDBB4; }
   .plan-check.makeup-btn:active { background: #F5E6C8; }
+  .plan-check.notyet { background: var(--line2); color: var(--ink3); font-size: 12.5px; font-weight: 600; }
+  .plan-check.notyet:active { background: #E7DFD3; transform: none; }
+  .plan-check.ghost-mk { flex: none; padding: 0 13px; background: #FBF2DF; color: #8A6A2B; box-shadow: inset 0 0 0 1px #EEDBB4; font-size: 13px; font-weight: 600; }
+  .plan-check.ghost-mk.full { flex: 1; width: 100%; }
+  .plan-check.ghost-mk:active { background: #F5E6C8; }
+  .plan-goal-re { font-size: 11px; color: var(--teal); background: var(--teal-soft); border-radius: 999px; padding: 2px 8px; }
+  .mk-sub { font-size: 12px; color: var(--ink3); margin: 2px 0 8px; }
+  .mk-list { display: flex; flex-direction: column; gap: 6px; max-height: 44vh; overflow-y: auto; }
+  .mk-day-row { display: flex; align-items: center; justify-content: space-between; width: 100%; padding: 10px 12px; border-radius: 12px; border: 1px solid var(--line2); background: #FFFDF9; font-size: 14px; color: var(--ink); text-align: left; font-family: inherit; }
+  .mk-day-row:active { background: #FBF3E7; }
+  .mk-day-tag { flex: none; font-size: 11px; color: var(--ink3); background: var(--line2); border-radius: 999px; padding: 3px 8px; }
+  .mk-day-tag.cur { color: #8A6A2B; background: #F6E7C6; font-weight: 600; }
+  .mk-day-tag.skip { color: #8A6A2B; background: #FBF2DF; }
+  .mk-empty { padding: 18px 6px; text-align: center; font-size: 13px; color: var(--ink3); }
+  .done-sum { margin: 2px 2px 10px; font-size: 12.5px; color: var(--ink3); }
+  .done-sec-h { margin: 14px 4px 8px; font-size: 13.5px; font-weight: 600; color: var(--ink2); }
+  .done-task-list { display: flex; flex-direction: column; gap: 8px; }
+  .done-task-card { display: flex; align-items: center; gap: 10px; background: var(--card); border: 1px solid var(--line2); border-radius: 14px; padding: 11px 12px; }
+  .done-task-main { flex: 1; min-width: 0; }
+  .done-task-main b { display: block; font-size: 14px; color: var(--ink); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .done-task-main small { display: block; margin-top: 3px; font-size: 11.5px; color: var(--ink3); }
+  .done-task-undo { flex: none; font-size: 12px; padding: 6px 11px; border-radius: 999px; background: #FDF6F2; color: var(--accent-deep); border: 1px solid #EBD3C8; font-family: inherit; }
+  .done-task-undo:active { background: var(--accent-soft); }
+  .done-empty { padding: 26px 16px; text-align: center; font-size: 13px; color: var(--ink3); background: var(--card); border-radius: 14px; border: 1px dashed var(--line); }
+  .clear-return-bar { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin: 10px 2px 2px; padding: 8px 12px; border-radius: 12px; background: #FBF2DF; border: 1px solid #EEDBB4; font-size: 12.5px; color: #7A5B22; }
+  .clear-return-bar button { flex: none; padding: 5px 12px; border-radius: 999px; background: var(--accent); color: #FFF9F4; font-size: 12px; font-weight: 600; font-family: inherit; }
   .plan-mini { flex: none; height: 38px; padding: 0 11px; border-radius: 12px; }
   .pick-list { display: flex; flex-direction: column; gap: 7px; margin-top: 8px; max-height: 52vh; overflow-y: auto; }
   .pick-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; width: 100%; text-align: left; padding: 10px 12px; border-radius: 12px; background: #FFFDF9; border: 1px solid var(--line2); color: var(--ink); font-size: 14px; }
@@ -1665,6 +1719,8 @@
   .wp-item.done { background: #F7FAF8; }
   .wp-item.done .wp-name { color: var(--ink3); text-decoration: line-through; }
   .wp-item.off { opacity: 0.66; }
+  .wp-item.notyet { opacity: 0.72; }
+  .todo-tick.notyet { border-color: #D8CFC2; background: #F3EFE8; }
   .wp-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .wp-days { flex: none; font-size: 11px; color: var(--ink3); max-width: 44%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .plan-mini-wide { flex: 1; }
@@ -1742,6 +1798,10 @@
 
     <!-- ============ 日记 ============ -->
     <section class="view" id="view-diary">
+      <div class="clear-return-bar hidden" id="clearReturnBar">
+        <span>正在核对这一天，选中的标记已保留</span>
+        <button type="button" id="clearReturnBtn">返回清除数据</button>
+      </div>
       <div class="brand-row">
         <div class="brand">日记<button class="brand-search" id="diarySearchBtn" type="button" aria-label="查找日记" title="查找日记">
           <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.2" fill="none" stroke="currentColor" stroke-width="1.9"/><path d="m15.8 15.8 4.2 4.2" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/></svg>
@@ -1842,15 +1902,15 @@
         </div>
         <div class="stats">
           <div class="stat clickable" id="statDiaryBox" data-stat="diary" role="button" tabindex="0" title="点开看哪些天写过日记"><b id="stDiary">0</b><span>篇日记</span></div>
-          <div class="stat clickable" id="statDaysBox" data-stat="days" role="button" tabindex="0" title="点开看哪些天有记录"><b id="stDays">0</b><span>天有记录</span></div>
+          <div class="stat clickable" id="statDaysBox" data-stat="mood" role="button" tabindex="0" title="点开看心情统计"><b id="stDays">0</b><span>天有心情</span></div>
           <div class="stat clickable" id="statCheckinBox" data-stat="checkin" role="button" tabindex="0" title="点开看哪些天打过卡"><b id="stCheckin">0</b><span>天已打卡</span></div>
         </div>
         <div class="mine-grid-card">
           <div class="mine-grid" id="mineGrid">
-            <div class="mine-tile mine-goal-tile" id="tileGoalDone" title="已达成总目标的长期计划数">
+            <button class="mine-tile mine-goal-tile" type="button" id="tileGoalDone" data-pane="done" title="已完成的计划与待办，可取消完成" aria-label="完成任务数">
               <span class="mine-ic sun mine-ic-num"><b id="stGoalDone">0</b></span>
-              <span class="mine-label mine-goal-label">完成计划数</span>
-            </div>
+              <span class="mine-label mine-goal-label">完成任务数</span>
+            </button>
             <button class="mine-tile" id="tileSettings" type="button" data-pane="settings" aria-label="设置">
               <span class="mine-ic tea"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h10.5M19.5 7h.5M4 12h2.5M11 12h9M4 17h12.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><circle cx="17" cy="7" r="2.1" fill="none" stroke="currentColor" stroke-width="1.8"/><circle cx="8.8" cy="12" r="2.1" fill="none" stroke="currentColor" stroke-width="1.8"/><circle cx="19.2" cy="17" r="2.1" fill="none" stroke="currentColor" stroke-width="1.8"/></svg></span>
               <span class="mine-label">设置</span>
@@ -1978,7 +2038,7 @@
                   <p><span class="dot">·</span>长期计划：每天 / 每周几次 / 指定星期 / 周计划</p>
                   <p><span class="dot">·</span>点过去的日子可补卡；达成总目标的计划会收起</p>
                   <p><span class="dot">·</span>长期待办：不限日期，也可指定某一天；完成算打卡</p>
-                  <p><span class="dot">·</span>「我的」三格点开：连续大数字 + 过去一年热力图</p>
+                  <p><span class="dot">·</span>「我的」三格点开：日记/打卡热力图，心情看分布与心情月历</p>
                 </div></div>
               </div>
               <div class="about-acc-item">
@@ -2023,8 +2083,14 @@
               <span class="row-main"><b>动图只支持 GIF</b><small>日记图片、心情图、头像都能用 GIF 动图；手机拍的「实况/动态照片」请先在相册里「导出 GIF」再导入。普通 GIF 直接选入即可，不会再弹动态照片识别提示</small></span>
             </div>
           </div>
-          <p class="ver">日迹 · v0.1.74</p>
+          <p class="ver">日迹 · v0.1.75</p>
           </div>
+        </div>
+
+        <!-- 完成任务（已达成计划 + 已完成待办） -->
+        <div class="mine-pane hidden" id="pane-done">
+          <p class="done-sum" id="doneSum"></p>
+          <div id="doneTasksWrap"></div>
         </div>
       </div>
       <input type="file" id="fileInput" class="hidden" multiple accept=".txt,.json,text/plain,application/json">
@@ -2180,6 +2246,7 @@
         </div>
       </div>
       <div class="dstat-summary" id="dstatSummary"></div>
+      <div class="mood-dist hidden" id="dstatMoodDist"></div>
       <div class="dstat-month">
         <button class="icon-btn" id="dstatPrev" type="button" aria-label="上个月">
           <svg class="ic" viewBox="0 0 24 24"><path d="m14.5 6-6 6 6 6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
@@ -2525,6 +2592,11 @@
     renderCalendar();
     if (tab === 'diary') openDiaryFor(key);
   }
+  // 明确要去某一天的日记（双击日历某天 / 搜索结果 / 统计月历 / 清除核对），绕过「日记 tab 默认进今天」
+  function openDiaryOnDate(key) {
+    selectDate(key);
+    if (tab !== 'diary') switchTab('diary', true);
+  }
 
   /* ---- 月份切换：按钮 + 日历区左右滑动（鼠标拖动也行） ---- */
   var suppressGridClick = false;
@@ -2570,10 +2642,20 @@
     el.grid.addEventListener('pointercancel', function (e) { finish(e, true); });
   })();
 
+  var calLastTap = { key: '', t: 0 };
   el.grid.addEventListener('click', function (e) {
-    if (suppressGridClick) { suppressGridClick = false; return; }
+    if (suppressGridClick) { suppressGridClick = false; calLastTap = { key: '', t: 0 }; return; }
     var btn = e.target.closest('.day');
-    if (btn && btn.dataset.key) selectDate(btn.dataset.key);
+    if (!btn || !btn.dataset.key) return;
+    var k = btn.dataset.key;
+    var nowT = (window.performance && performance.now) ? performance.now() : Date.now();
+    if (calLastTap.key === k && (nowT - calLastTap.t) < 380) {
+      calLastTap = { key: '', t: 0 };
+      openDiaryOnDate(k);
+      return;
+    }
+    calLastTap = { key: k, t: nowT };
+    selectDate(k);
   });
   (function bindMonthNav() {
     function bindMonthBtn(id, dir) {
@@ -3302,6 +3384,7 @@
         moodCustom[id] = dataUrl;
         if (moodPick.open) setMoodPreview(idx, true);
         updateDiaryMoodUI();
+        refreshMoodStatsIfOpen();
         toast('已换成你的图');
       });
     }
@@ -4325,8 +4408,7 @@
   }
   function jumpToSearchKey(key) {
     closeDiarySearch();
-    if (tab !== 'diary') switchTab('diary');
-    selectDate(key);
+    openDiaryOnDate(key);
   }
   (function bindDiarySearch() {
     var btn = document.getElementById('diarySearchBtn');
@@ -4361,18 +4443,18 @@
     });
   })();
 
-  /* ================= 统计面板：连续摘要 / 月历气泡 / 过去一年热力图（篇日记 / 天有记录 / 天已打卡） ================= */
+  /* ================= 统计面板：篇日记 / 天有心情（心情分布+心情月历） / 天已打卡 ================= */
   var dstatMonth = { y: 0, m: 0 };
   var dstatMode = 'diary';
   var DSTAT_MODES = {
     diary: { title: '日记日历', tip: '青底高亮写过日记（含心情/天气）的日子，点一下跳到那天' },
-    days: { title: '记录日历', tip: '蓝底高亮有记录的日子（正文、心情、天气、图片、音频都算），点一下跳到那天' },
+    mood: { title: '心情统计', tip: '下面月历直接画出每天的心情图（自定义图优先），点一天看那天的日记' },
     checkin: { title: '打卡日历', tip: '金底高亮长期计划打过卡（含补卡）的日子，点一下跳到那天' }
   };
   // 某天是否有「日记内容」（正文文字 / 心情 / 天气，不含纯图片录音）
   function dstatHasDiary(key) { return diaryHasTextMeta(diary[key]); }
-  // 某天是否有「记录」（正文 / 心情 / 天气 / 图片 / 音频）
-  function dstatHasRecord(key) { return !!(diary[key] && diaryHasContent(diary[key])); }
+  // 某天是否选过心情（17/18 种心情 id 有效才算）
+  function dstatHasMood(key) { return !!(diary[key] && getMood(diary[key].mood)); }
   // 某天是否有长期计划打卡（任意一个计划，含补卡）
   function dstatHasCheckin(key) {
     if (typeof planLog === 'object' && planLog) {
@@ -4384,7 +4466,7 @@
   }
   function dstatDayHas(key) {
     if (dstatMode === 'checkin') return dstatHasCheckin(key);
-    if (dstatMode === 'days') return dstatHasRecord(key);
+    if (dstatMode === 'mood') return dstatHasMood(key);
     return dstatHasDiary(key);
   }
   function dstatAllKeys() {
@@ -4425,10 +4507,10 @@
       var gs = planGlobalStats();
       return { cur: gs.cur, best: gs.best, total: gs.days, month: monthN, words: 0, label: '连续打卡' };
     }
-    if (dstatMode === 'days') {
-      var recDays = Object.keys(diary).filter(function (k) { return diary[k] && diaryHasContent(diary[k]); }).length;
-      var st = dstatDayStreak(dstatHasRecord);
-      return { cur: st.cur, best: st.best, total: recDays, month: monthN, words: 0, label: '连续记录' };
+    if (dstatMode === 'mood') {
+      var mDays = Object.keys(diary).filter(function (k) { return dstatHasMood(k); }).length;
+      var stm = dstatDayStreak(dstatHasMood);
+      return { cur: stm.cur, best: stm.best, total: mDays, month: monthN, words: 0, label: '连续心情' };
     }
     var keys = dstatAllKeys();
     var words = 0;
@@ -4436,9 +4518,69 @@
     var st2 = dstatDayStreak(dstatHasDiary);
     return { cur: st2.cur, best: st2.best, total: keys.length, month: monthN, words: words, label: '连续写了' };
   }
+  // 统计某月内各心情出现的次数，按次数降序（次数相同按 MOODS 顺序）
+  function moodMonthBreakdown(y, m) {
+    var byId = {}, last = new Date(y, m + 1, 0).getDate(), total = 0;
+    for (var i = 1; i <= last; i++) {
+      var k = keyOf(new Date(y, m, i));
+      var mo = diary[k] && getMood(diary[k].mood);
+      if (!mo) continue;
+      byId[mo.id] = (byId[mo.id] || 0) + 1;
+      total++;
+    }
+    var list = MOODS.filter(function (mo) { return byId[mo.id]; }).map(function (mo) { return { mood: mo, n: byId[mo.id] }; });
+    list.sort(function (a, b) { return b.n - a.n; });
+    return { list: list, total: total, top: list.length ? list[0].mood : null, topN: list.length ? list[0].n : 0 };
+  }
+  function refreshMoodStatsIfOpen() {
+    if (dstatMode !== 'mood') return;
+    var layer = document.getElementById('diaryStatsLayer');
+    if (!layer || !layer.classList.contains('open')) return;
+    renderDiaryStatsSummary();
+    renderDiaryStatsCalendar();
+  }
+  function renderDstatMoodDist() {
+    var box = document.getElementById('dstatMoodDist');
+    if (!box) return;
+    if (dstatMode !== 'mood') { box.classList.add('hidden'); box.innerHTML = ''; return; }
+    box.classList.remove('hidden');
+    var bd = moodMonthBreakdown(dstatMonth.y, dstatMonth.m);
+    var maxN = bd.list.length ? bd.list[0].n : 1;
+    var head = '<div class="mood-dist-head"><b>' + (dstatMonth.m + 1) + '月心情分布</b><span>' + (bd.total ? ('共 ' + bd.total + ' 天') : '') + '</span></div>';
+    if (!bd.list.length) {
+      box.innerHTML = head + '<div class="mood-dist-empty">这个月还没有记下心情</div>';
+      return;
+    }
+    box.innerHTML = head + bd.list.map(function (it) {
+      var pct = Math.round(it.n / bd.total * 100);
+      var w = Math.max(6, Math.round(it.n / maxN * 100));
+      return '<div class="mood-bar-row" data-mood-bar="' + esc(it.mood.id) + '">' +
+        '<span class="mood-bar-pic mood-pic-box">' + moodFaceHTML(it.mood) + '</span>' +
+        '<div class="mood-bar-body"><div class="mood-bar-top"><b>' + esc(it.mood.name) + '</b><span>' + it.n + ' 天 · ' + pct + '%</span></div>' +
+        '<div class="mood-bar-track"><i style="width:' + w + '%;background:' + it.mood.color + '"></i></div></div></div>';
+    }).join('');
+  }
   function renderDiaryStatsSummary() {
     var sumEl = document.getElementById('dstatSummary');
     if (!sumEl) return;
+    if (dstatMode === 'mood') {
+      var bd = moodMonthBreakdown(dstatMonth.y, dstatMonth.m);
+      var allMoodDays = Object.keys(diary).filter(function (k) { return dstatHasMood(k); }).length;
+      var showMood = bd.top || MOODS[0];
+      var st = dstatDayStreak(dstatHasMood);
+      var extra = bd.total
+        ? ('「' + bd.top.name + '」占本月 ' + Math.round(bd.topN / bd.total * 100) + '% · 最长连续记心情 ' + st.best + ' 天')
+        : (allMoodDays ? '这个月还没记心情，可以左右翻月份看看' : '在日记页选一个心情，这里就会画出它的心情图和分布');
+      sumEl.innerHTML = '<div class="dstat-hero mood-hero">' +
+        '<div class="mood-hero-top"><div class="mood-hero-pic mood-pic-box">' + moodFaceHTML(showMood) + '</div>' +
+        '<div class="mood-hero-txt"><span class="mood-hero-cap">本月最常的心情</span><b class="mood-hero-name">' + (bd.top ? esc(bd.top.name) : '暂无心情') + '</b></div></div>' +
+        '<div class="dstat-hero-r"><div><span>本月</span><b>' + bd.total + '<i> 天</i></b></div>' +
+        '<div><span>一共</span><b>' + allMoodDays + '<i> 天</i></b></div></div></div>' +
+        '<p class="dstat-extra">' + esc(extra) + '</p>';
+      renderDstatMoodDist();
+      return;
+    }
+    renderDstatMoodDist();
     var s = dstatStats();
     var extra = dstatMode === 'diary'
       ? '总字数 ' + s.words + ' · 最长连续 ' + s.best + ' 天'
@@ -4464,17 +4606,6 @@
       return { count: n, level: Math.min(5, n) };
     }
     var rec = diary[key];
-    if (dstatMode === 'days') {
-      if (!rec || !diaryHasContent(rec)) return { count: 0, level: 0 };
-      var kinds = 0;
-      if (rec.text && rec.text.trim()) kinds++;
-      if (getMood(rec.mood)) kinds++;
-      if (getWeather(rec.weather)) kinds++;
-      var img = 0, aud = 0;
-      (rec.media || []).forEach(function (m) { if (m.type === 'image') img = 1; else if (m.type === 'audio') aud = 1; });
-      kinds += img + aud;
-      return { count: kinds, level: Math.min(5, kinds) };
-    }
     var words = dstatWordCount(rec);
     var lvl = words <= 0 ? 0 : words < 50 ? 1 : words < 150 ? 2 : words < 300 ? 3 : words < 600 ? 4 : 5;
     return { count: words, level: lvl };
@@ -4487,7 +4618,7 @@
     var grid = document.getElementById('dstatYearGrid');
     var months = document.getElementById('dstatYearMonths');
     if (!grid || !months) return;
-    var rgb = DSTAT_YEAR_RGB[dstatMode];
+    var rgb = DSTAT_YEAR_RGB[dstatMode] || DSTAT_YEAR_RGB.diary;
     var endMonday = planWeekKey(todayKey);
     var startMonday = addDays(endMonday, -52 * 7);
     var html = '', mhtml = '', total = 0, prevM = -1;
@@ -4502,16 +4633,16 @@
         var v = inRange ? dstatYearValue(k) : { count: 0, level: 0 };
         if (inRange) total += (dstatMode === 'checkin') ? v.count : (v.level > 0 ? 1 : 0);
         var bg = v.level ? 'background:rgba(' + rgb[0] + ',' + rgb[1] + ',' + rgb[2] + ',' + DSTAT_YEAR_ALPHA[v.level] + ')' : '';
-        var unit = dstatMode === 'diary' ? ' 字' : dstatMode === 'days' ? ' 项记录' : ' 次打卡';
+        var unit = dstatMode === 'diary' ? ' 字' : ' 次打卡';
         html += '<i class="dstat-year-cell' + (k === todayKey ? ' today' : '') + (inRange ? '' : ' out') + '" style="' + bg + '" title="' + esc(k + (v.count ? ' · ' + v.count + unit : '')) + '"></i>';
       }
     }
     grid.innerHTML = html;
     months.innerHTML = mhtml;
     var label = document.getElementById('dstatYearLabel');
-    if (label) label.textContent = dstatMode === 'diary' ? '过去一年的日记' : dstatMode === 'days' ? '过去一年的记录' : '过去一年的打卡';
+    if (label) label.textContent = dstatMode === 'diary' ? '过去一年的日记' : '过去一年的打卡';
     var totalEl = document.getElementById('dstatYearTotal');
-    if (totalEl) totalEl.textContent = total + (dstatMode === 'diary' ? ' 篇' : dstatMode === 'days' ? ' 天' : ' 次');
+    if (totalEl) totalEl.textContent = total + (dstatMode === 'diary' ? ' 篇' : ' 次');
     var legend = document.getElementById('dstatYearLegend');
     if (legend) {
       var lh = '<span>少</span>';
@@ -4528,7 +4659,9 @@
     var offset = (new Date(dstatMonth.y, dstatMonth.m, 1).getDay() + 6) % 7;
     var daysInMonth = new Date(dstatMonth.y, dstatMonth.m + 1, 0).getDate();
     var totalCells = Math.ceil((offset + daysInMonth) / 7) * 7;
-    var hlCls = dstatMode === 'checkin' ? ' hl hl-gold' : (dstatMode === 'days' ? ' hl hl-rec' : ' hl');
+    var isMood = dstatMode === 'mood';
+    grid.classList.toggle('dstat-mood-cal', isMood);
+    var hlCls = dstatMode === 'checkin' ? ' hl hl-gold' : ' hl';
     var html = '';
     for (var i = 0; i < totalCells; i++) {
       if (i < offset || i >= offset + daysInMonth) { html += '<span class="dstat-pad" aria-hidden="true"></span>'; continue; }
@@ -4536,8 +4669,17 @@
       var k = keyOf(d);
       var cls = 'dstat-day';
       if (k === todayKey) cls += ' today';
-      if (k === sel) cls += ' sel';
+      if (!isMood && k === sel) cls += ' sel';
       var has = dstatDayHas(k);
+      if (isMood) {
+        var mo = has ? getMood(diary[k].mood) : null;
+        cls += has ? ' mood-cell-on' : ' mood-cell-off';
+        html += '<button class="' + cls + '" type="button" data-skey="' + k + '"' + (has ? ' title="' + esc(mo.name + ' · 点开这天日记') + '"' : ' disabled') + '>' +
+          '<span class="mood-cell-pic mood-pic-box">' + (mo ? moodFaceHTML(mo) : '') + '</span>' +
+          '<span class="num">' + d.getDate() + '</span>' +
+        '</button>';
+        continue;
+      }
       if (has) cls += hlCls;
       html += '<button class="' + cls + '" type="button" data-skey="' + k + '"' + (has ? '' : ' disabled') + '>' +
         '<span class="num">' + d.getDate() + '</span>' +
@@ -4546,12 +4688,13 @@
     grid.innerHTML = html;
   }
   function openDiaryStats(mode) {
-    dstatMode = (mode === 'days' || mode === 'checkin') ? mode : 'diary';
+    dstatMode = (mode === 'mood' || mode === 'checkin') ? mode : 'diary';
     var conf = DSTAT_MODES[dstatMode];
     flushDiary();
-    // 打开时停到当前选中日期所在的月份，也把三格摘要算好
-    dstatMonth.y = parseKey(sel).getFullYear();
-    dstatMonth.m = parseKey(sel).getMonth();
+    // 日记/打卡停到选中日期月份；心情统计默认打开本月
+    var baseKey = dstatMode === 'mood' ? todayKey : sel;
+    dstatMonth.y = parseKey(baseKey).getFullYear();
+    dstatMonth.m = parseKey(baseKey).getMonth();
     var titleEl = document.getElementById('diaryStatsTitle');
     if (titleEl) titleEl.textContent = conf.title;
     var tipEl = document.getElementById('dstatTip');
@@ -4559,22 +4702,24 @@
     renderDiaryStatsSummary();
     var searchEl = document.getElementById('dstatSearch');
     var headSearch = document.getElementById('dstatHeadSearch');
-    if (searchEl) searchEl.classList.toggle('hidden', dstatMode === 'checkin');
-    if (headSearch) headSearch.classList.toggle('hidden', dstatMode === 'checkin');
+    var hideSearch = dstatMode === 'checkin' || dstatMode === 'mood';
+    if (searchEl) searchEl.classList.toggle('hidden', hideSearch);
+    if (headSearch) headSearch.classList.toggle('hidden', hideSearch);
+    var yearBox = document.getElementById('dstatYear');
+    if (yearBox) yearBox.classList.toggle('hidden', dstatMode === 'mood');
     var dInpReset = document.getElementById('dstatSearchInput');
     if (dInpReset) dInpReset.value = '';
     var dropEl = document.getElementById('dstatSearchDrop');
     if (dropEl) dropEl.hidden = true;
     renderDiaryStatsCalendar();
-    renderDiaryStatsYear();
+    if (dstatMode !== 'mood') renderDiaryStatsYear();
     var layer = document.getElementById('diaryStatsLayer');
     if (!layer) return;
     layer.classList.remove('open');
     void layer.offsetWidth;
     layer.setAttribute('aria-hidden', 'false');
     layer.classList.add('open');
-    scrollDstatYearToEnd();
-    setTimeout(scrollDstatYearToEnd, 80);
+    if (dstatMode !== 'mood') { scrollDstatYearToEnd(); setTimeout(scrollDstatYearToEnd, 80); }
   }
   function closeDiaryStats() {
     var dInpC = document.getElementById('dstatSearchInput');
@@ -4595,7 +4740,7 @@
       });
     }
     bindStat('statDiaryBox', 'diary');
-    bindStat('statDaysBox', 'days');
+    bindStat('statDaysBox', 'mood');
     bindStat('statCheckinBox', 'checkin');
     var layer = document.getElementById('diaryStatsLayer');
     if (layer) layer.addEventListener('click', function (e) { if (e.target === layer) closeDiaryStats(); });
@@ -4620,8 +4765,7 @@
       var day = e.target.closest ? e.target.closest('[data-skey]') : null;
       if (!day || day.disabled) return;
       closeDiaryStats();
-      if (tab !== 'diary') switchTab('diary');
-      selectDate(day.getAttribute('data-skey'));
+      openDiaryOnDate(day.getAttribute('data-skey'));
     });
     // 日历弹窗内的搜索：复用 diarySearchRows，结果点击跳转到那天
     var dInp = document.getElementById('dstatSearchInput');
@@ -4665,8 +4809,7 @@
       if (!row) return;
       var key = row.getAttribute('data-skey');
       closeDiaryStats();
-      if (tab !== 'diary') switchTab('diary');
-      selectDate(key);
+      openDiaryOnDate(key);
     });
   })();
 
@@ -4840,15 +4983,30 @@
   })();
 
   /* ================= 标签页切换 ================= */
-  function switchTab(name) {
-    if (name === tab) return;
+  function switchTab(name, keepSel) {
+    if (name !== tab && typeof clearReturnToPicker !== 'undefined' && clearReturnToPicker) {
+      clearReturnToPicker = false;
+      if (typeof syncClearReturnBar === 'function') syncClearReturnBar();
+    }
+    if (name === tab) {
+      if (name === 'diary' && !keepSel && sel !== todayKey) selectDate(todayKey);
+      return;
+    }
     if (tab === 'diary') flushDiary();
     tab = name;
     $$('.tab').forEach(function (b) { b.classList.toggle('active', b.dataset.tab === name); });
     $$('.view').forEach(function (v) { v.classList.toggle('active', v.id === 'view-' + name); });
     if (name !== 'diary') { stopWallTimer(); stopAudio(); }
     el.content.scrollTop = 0;
-    if (name === 'diary') { openDiaryFor(sel); rotateWallOnOpen(); }
+    if (name === 'diary') {
+      if (!keepSel) {
+        sel = todayKey;
+        var td = parseKey(todayKey);
+        view.y = td.getFullYear(); view.m = td.getMonth();
+        renderCalendar();
+      }
+      openDiaryFor(sel); rotateWallOnOpen();
+    }
     if (name === 'cal') renderCalendar();
     if (name === 'data') { mineGoHome(); renderData(); }
   }
@@ -4860,7 +5018,7 @@
   });
 
   /* ================= 我的：图标网格与子页 ================= */
-  var MINE_PANE_TITLES = { settings: '设置', about: '说明' };
+  var MINE_PANE_TITLES = { settings: '设置', about: '说明', done: '完成任务' };
   function mineGoHome() {
     var home = document.getElementById('mineHome');
     var detail = document.getElementById('mineDetail');
@@ -4885,6 +5043,7 @@
     if (t) t.textContent = title;
     home.classList.add('hidden');
     detail.classList.remove('hidden');
+    if (name === 'done' && typeof renderDoneTasks === 'function') renderDoneTasks();
     if (el && el.content) el.content.scrollTop = 0;
   }
   // 说明页折叠面板：点标题展开/收起对应小功能说明
@@ -4928,6 +5087,7 @@
       if (tdL && tdL.classList.contains('open')) { closeTodoEditor(); return true; }
       if (isRecording()) { cancelRec(); return true; }
       if (tab === 'data' && isMineDetailOpen()) { mineGoHome(); return true; }
+      if (typeof clearReturnToPicker !== 'undefined' && clearReturnToPicker && tab === 'diary') { returnToClearPicker(); return true; }
     } catch (e) {}
     var nowBack = Date.now();
     if (nowBack - lastRootBackAt < 2000) { lastRootBackAt = 0; return false; }
@@ -4962,14 +5122,15 @@
   function renderData() {
     var c = dataCounts();
     $('#stDiary').textContent = c.diary;
-    $('#stDays').textContent = c.days;
+    $('#stDays').textContent = Object.keys(diary).filter(function (k) { return dstatHasMood(k); }).length;
     var pgs = planGlobalStats();
     var stc = $('#stCheckin');
     if (stc) stc.textContent = pgs.days;
     var gn = 0;
     for (var gi = 0; gi < plans.length; gi++) if (planGoalDone(plans[gi])) gn++;
     var gcd = $('#stGoalDone');
-    if (gcd) gcd.textContent = String(gn);
+    if (gcd) gcd.textContent = String(gn + (typeof doneTodoCount === 'function' ? doneTodoCount() : 0));
+    if (typeof renderDoneTasks === 'function') renderDoneTasks();
     var mg = document.getElementById('mineGrid');
     if (mg) { var visN = mg.querySelectorAll('.mine-tile:not(.hidden)').length; mg.style.gridTemplateColumns = 'repeat(' + Math.max(3, visN) + ', 1fr)'; }
     renderProfile();
@@ -5986,6 +6147,8 @@
         syncWallDisplay(true);
         toast('已清空');
         clearSelDays = {};
+        clearReturnToPicker = false;
+        if (typeof syncClearReturnBar === 'function') syncClearReturnBar();
         mineGoHome();
       }
     });
@@ -5995,6 +6158,18 @@
   var clearCalYM = null;
   var clearSelDays = {};
   var clearLastTap = { key: '', t: 0 };
+  var clearReturnToPicker = false;
+  function syncClearReturnBar() {
+    var bar = document.getElementById('clearReturnBar');
+    if (bar) bar.classList.toggle('hidden', !(clearReturnToPicker && tab === 'diary'));
+  }
+  function returnToClearPicker() {
+    clearReturnToPicker = false;
+    syncClearReturnBar();
+    if (tab === 'diary' && typeof diaryDirty !== 'undefined' && diaryDirty) flushDiary();
+    if (tab !== 'data') switchTab('data'); else { mineGoHome(); renderData(); }
+    openClearData();
+  }
   function renderClearCalendar() {
     var grid = document.getElementById('clearCalGrid');
     var title = document.getElementById('clearCalTitle');
@@ -6071,11 +6246,14 @@
         if (clearLastTap.prev) clearSelDays[k] = true; else delete clearSelDays[k];
         syncClearSelectionUI();
         clearLastTap = { key: '', t: 0 };
-        // 双击：先打开这一天给用户核对，已选标记保留
+        // 双击：先打开这一天给用户核对，已选标记保留；返回键/上方按钮回到清除数据面板
         closeClearData();
-        if (tab !== 'diary') switchTab('diary');
-        selectDate(k);
-        toast('打开这一天供你核对，选中的标记已保留');
+        var dk2 = parseKey(k);
+        clearCalYM = { y: dk2.getFullYear(), m: dk2.getMonth() };
+        openDiaryOnDate(k);
+        clearReturnToPicker = true;
+        syncClearReturnBar();
+        toast('核对这一天，按返回键或点上方按钮回清除数据');
         return;
       }
       var prevSel = !!clearSelDays[k];
@@ -6083,6 +6261,8 @@
       if (clearSelDays[k]) delete clearSelDays[k]; else clearSelDays[k] = true;
       syncClearSelectionUI();
     });
+    var retBtn = document.getElementById('clearReturnBtn');
+    if (retBtn) retBtn.addEventListener('click', returnToClearPicker);
     var allBtn = document.getElementById('btnClearAll');
     if (allBtn) allBtn.addEventListener('click', fullClearAllData);
     var selBtn = document.getElementById('clearSelBtn');
@@ -6118,6 +6298,8 @@
             if (logDirty) savePlanLog();
           }
           clearSelDays = {};
+          clearReturnToPicker = false;
+          syncClearReturnBar();
           diaryDirty = false;
           if (diaryTimer) { clearTimeout(diaryTimer); diaryTimer = null; }
           renderCalendar();
@@ -7634,6 +7816,7 @@
       var id = MOODS[idx].id;
       if (!moodCustom[id]) return;
       delete moodCustom[id];
+        if (typeof refreshMoodStatsIfOpen === 'function') refreshMoodStatsIfOpen();
       MoodImg.del(id);
       setMoodPreview(idx, true);
       updateDiaryMoodUI();
@@ -7898,7 +8081,27 @@
     for (var k in l) if (Object.prototype.hasOwnProperty.call(l, k) && l[k]) n++;
     return n;
   }
-  function planGoalDone(p) { return !!p && p.freq !== 'weekplan' && planTotal(p) >= (p.goal || 30); }
+  function planGoalDone(p) { return !!p && p.freq !== 'weekplan' && !p.goalOff && planTotal(p) >= (p.goal || 30); }
+  // 累计打卡第一次达到总目标的那天（取消达标只用 goalOff 标记，不删打卡记录）
+  function planDoneDate(p) {
+    var l = planLog[p.id] || {}, cd = planCreatedDate(p);
+    var keys = Object.keys(l).filter(function (k) { return !!l[k] && (!cd || k >= cd); }).sort();
+    var goal = p.goal || 30, n = 0;
+    for (var i = 0; i < keys.length; i++) { n++; if (n >= goal) return keys[i]; }
+    return keys.length ? keys[keys.length - 1] : todayKey;
+  }
+  // 创建日之前完全不显示；达成目标后今天/未来不占位置（收进「完成任务」），但从创建到达成之间的历史日子仍显示
+  function planVisibleOn(p, key) {
+    var cd = planCreatedDate(p);
+    if (cd && key < cd) return false;
+    if (planGoalDone(p)) { var dd = planDoneDate(p); return key < todayKey && key <= dd; }
+    return true;
+  }
+  function donePlanCount() {
+    var n = 0;
+    for (var i = 0; i < plans.length; i++) if (planGoalDone(plans[i])) n++;
+    return n;
+  }
   function planScheduledOn(p, key) {
     if (p.freq === 'weekdays') return p.weekdays.indexOf(planWeekdayIdx(key)) >= 0;
     if (p.freq === 'weekplan') {
@@ -8018,11 +8221,13 @@
       var kind = wpKind(p, it.id, wk), done = !!kind;
       var dueToday = planItemDueOn(it, sel);
       var daysTxt = (it.days && it.days.length) ? '周' + planDaysLabel(it.days) : '一周里任意一天';
+      var futureIt = !done && sel > todayKey;
       var mkTag = (!done && sel < todayKey && dueToday) ? '补卡 · ' : '';
-      return '<button class="wp-item' + (done ? ' done' : '') + (!dueToday && !done ? ' off' : '') + '" type="button" data-wp-check="' + esc(it.id) + '" aria-pressed="' + (done ? 'true' : 'false') + '">' +
+      var rightTxt = futureIt ? '未到时间不能打卡' : ((kind === 'makeup' ? '已补卡 · ' : mkTag) + daysTxt);
+      return '<button class="wp-item' + (done ? ' done' : '') + (!dueToday && !done ? ' off' : '') + (futureIt ? ' notyet' : '') + '" type="button" data-wp-check="' + esc(it.id) + '" aria-pressed="' + (done ? 'true' : 'false') + '">' +
         '<span class="wp-tick">' + (done ? '✓' : '') + '</span>' +
         '<span class="wp-name">' + esc(it.name) + '</span>' +
-        '<span class="wp-days">' + (kind === 'makeup' ? '已补卡 · ' : mkTag) + esc(daysTxt) + '</span>' +
+        '<span class="wp-days">' + esc(rightTxt) + '</span>' +
       '</button>';
     }).join('');
     var meta = '<div class="plan-meta">' +
@@ -8039,6 +8244,7 @@
         '</div>' +
       '</div>' + meta +
       '<div class="wp-list">' + itemsHtml + '</div>' +
+      '<div class="plan-actions"><button class="plan-check ghost-mk full" type="button" data-makeup-open="' + esc(p.id) + '">补卡</button></div>' +
     '</div>';
   }
   function openQuickNewDialog() {
@@ -8080,17 +8286,24 @@
     var kind = planKindOn(p, sel);
     var doneToday = !!kind;
     var isPast = sel < todayKey;
+    var isFuture = sel > todayKey;
     var weekly = p.freq === 'weekly';
     var wkCount = weekly ? planWeekCount(p, sel) : 0, wkTarget = p.weeklyTarget || 3;
     var circ = 113.1, off = circ * (1 - pct / 100);
     var wkLabel = planWeekKey(sel) === planWeekKey(todayKey) ? '本周' : '该周';
     var sub = planFreqLabel(p) + ' · 累计 ' + total + '/' + goal + ' 次' + (weekly ? ' · ' + wkLabel + ' ' + wkCount + '/' + wkTarget : '');
+    var reGoalBtn = (p.goalOff && total >= goal) ? '<button class="plan-goal-re" type="button" data-plan-redone="' + esc(p.id) + '">标为达成</button>' : '';
     var meta = '<div class="plan-meta">' +
       '<span>' + (weekly ? '连续达标 ' + streak + ' 周' : '连续 ' + streak + ' 天') + '</span>' +
       '<span>' + (weekly ? '最长 ' + longest + ' 周' : '最长 ' + longest + ' 天') + '</span>' +
       '<span class="plan-stars" title="里程碑：1 / 7 / 21 / 30 / 60 / 100 次">' + planStarText(p) + '</span>' +
-      (total >= goal ? '<span class="plan-goal-done">已达成目标</span>' : '') +
+      (total >= goal && !p.goalOff ? '<span class="plan-goal-done">已达成目标</span>' : '') + reGoalBtn +
     '</div>';
+    var mainBtnCls = 'plan-check', mainBtnTxt = '今日打卡', mainMkAttr = '';
+    if (doneToday) { mainBtnCls += ' done'; mainBtnTxt = sel === todayKey ? '✓ 今日已打卡' : (kind === 'makeup' ? '✓ 已补卡' : '✓ 已打卡'); }
+    else if (isFuture) { mainBtnCls += ' notyet'; mainBtnTxt = '未到时间不能打卡'; }
+    else if (isPast) { mainBtnCls += ' makeup-btn'; mainBtnTxt = '补卡'; mainMkAttr = ' data-makeup-btn="1"'; }
+    var sideMk = (sel >= todayKey && !doneToday) ? '<button class="plan-check ghost-mk" type="button" data-makeup-open="' + esc(p.id) + '">补卡</button>' : '';
     return '<div class="plan-card" data-plan-id="' + esc(p.id) + '">' +
       '<div class="plan-top">' +
         '<div class="plan-title"><b>' + esc(p.name) + '</b><small>' + esc(sub) + '</small></div>' +
@@ -8100,12 +8313,13 @@
         '</div>' +
       '</div>' + meta +
       '<div class="plan-actions">' +
-        '<button class="plan-check' + (doneToday ? ' done' : (isPast ? ' makeup-btn' : '')) + '" type="button" data-plan-check="' + esc(p.id) + '"' + (isPast && !doneToday ? ' data-makeup-btn="1"' : '') + ' aria-pressed="' + (doneToday ? 'true' : 'false') + '">' + (doneToday ? (sel === todayKey ? '✓ 今日已打卡' : (kind === 'makeup' ? '✓ 已补卡' : '✓ 已打卡')) : (isPast ? '补卡' : (sel === todayKey ? '今日打卡' : '打卡'))) + '</button>' +
+        '<button class="' + mainBtnCls + '" type="button" data-plan-check="' + esc(p.id) + '"' + mainMkAttr + ' aria-pressed="' + (doneToday ? 'true' : 'false') + '">' + mainBtnTxt + '</button>' + sideMk +
       '</div>' +
     '</div>';
   }
 
   function renderPlanHome() {
+    if (typeof renderDoneTasks === 'function') renderDoneTasks();
     var listEl = document.getElementById('planList');
     var sumEl = document.getElementById('planSum');
     var badge = document.getElementById('planMakeupBadge');
@@ -8121,16 +8335,19 @@
       sumEl.innerHTML = '<span>累计 <b>' + gs.days + '</b> 天</span> · <span>当前连续 <b>' + gs.cur + '</b> 天</span> · <span>最长 <b>' + gs.best + '</b> 天</span>';
     }
     if (!listEl) return;
+    var gcdTop = document.getElementById('stGoalDone');
+    if (gcdTop) gcdTop.textContent = String(donePlanCount() + (typeof doneTodoCount === 'function' ? doneTodoCount() : 0));
     if (!plans.length) {
       listEl.innerHTML = '<div class="plan-empty"><b>还没有长期计划</b>' +
         '<button class="plan-empty-add" type="button" data-plan-new>＋ 新建第一个计划</button></div>';
       return;
     }
-    var activePlans = plans.filter(function (p) { return !planGoalDone(p); });
+    var activePlans = plans.filter(function (p) { return planVisibleOn(p, sel); });
+    var allGoalDone = plans.every(function (p) { return planGoalDone(p); });
     listEl.innerHTML = activePlans.length ? activePlans.map(planCardHTML).join('') :
-      '<div class="plan-empty"><b>计划都达成目标啦</b><button class="plan-empty-add" type="button" data-plan-new>＋ 新建计划</button></div>';
+      '<div class="plan-empty"><b>' + (allGoalDone ? '计划都达成目标啦' : '这一天还没有长期计划') + '</b><button class="plan-empty-add" type="button" data-plan-new>＋ 新建计划</button></div>';
     var gcd = document.getElementById('stGoalDone');
-    if (gcd) gcd.textContent = String(plans.length - activePlans.length);
+    if (gcd) gcd.textContent = String(donePlanCount() + (typeof doneTodoCount === 'function' ? doneTodoCount() : 0));
   }
 
   /* ---- 打卡反馈：透明 WebM 小狗视频原样播放 + 星星/光晕/尘土/文案氛围（v0.1.68） ---- */
@@ -8184,9 +8401,63 @@
     if (tab === 'data') renderData();
   }
 
+  // 点「补卡」后先让用户选补哪一天：列出创建后、未打过的日子（当前选中的过去日置顶标出），点哪天补哪天
+  function openMakeupDates(p, itemId) {
+    if (!p) return;
+    var it = itemId ? wpItemById(p, itemId) : null;
+    if (itemId && !it) return;
+    var cd = planCreatedDate(p) || todayKey;
+    var rows = [], cur = addDays(todayKey, -1), guard = 0;
+    while (cur >= cd && guard++ < 180 && rows.length < 80) {
+      var done = it ? !!wpKind(p, it.id, planWeekKey(cur)) : planDone(p, cur);
+      var due = it ? planItemDueOn(it, cur) : planScheduledOn(p, cur);
+      if (!done && (due || cur === sel)) rows.push({ k: cur, due: due });
+      cur = addDays(cur, -1);
+    }
+    rows.sort(function (a, b) {
+      if ((a.k === sel) !== (b.k === sel)) return a.k === sel ? -1 : 1;
+      return a.k < b.k ? 1 : (a.k > b.k ? -1 : 0);
+    });
+    var html = rows.map(function (r) {
+      var tag = !r.due ? '<span class="mk-day-tag skip">非打卡日</span>' : (r.k === sel ? '<span class="mk-day-tag cur">当前选中</span>' : '<span class="mk-day-tag">补这一天</span>');
+      return '<button class="mk-day-row" type="button" data-mk-pick="' + r.k + '"><span>' + esc(planDayLabel(r.k)) + '</span>' + tag + '</button>';
+    }).join('');
+    var who = itemId ? ('「' + esc(it.name) + '」 · ') : ('「' + esc(p.name) + '」 · ');
+    var body = '<div class="mk-sub">' + who + '可用补卡 ×' + (planMakeup.left || 0) + ' · 点日期直接补那一天</div>' +
+      (html ? '<div class="mk-list">' + html + '</div>' : '<div class="mk-empty">没有可补的漏打日子啦</div>');
+    var ctl = openDialog({ title: '选择补卡日期', body: body, hideCancel: true, okText: '取消' });
+    Array.prototype.forEach.call(el.dlg.querySelectorAll('[data-mk-pick]'), function (b) {
+      b.addEventListener('click', function () {
+        var k = b.getAttribute('data-mk-pick');
+        var ok = it ? wpMakeupOn(p, itemId, k) : planMakeupDayOn(p, k);
+        if (ok) ctl.close();
+      });
+    });
+  }
+  function openWeekMakeupItemPicker(planId) {
+    var p = planById(planId);
+    if (!p || p.freq !== 'weekplan') return;
+    var items = wpItems(p);
+    if (!items.length) { toast('这个周计划里还没有项目'); return; }
+    var rows = items.map(function (it) {
+      var dTxt = (it.days && it.days.length) ? ('周' + planDaysLabel(it.days)) : '一周里任意一天';
+      return '<button class="pick-row" type="button" data-mk-item="' + esc(it.id) + '"><b>' + esc(it.name) + '</b><small>' + esc(dTxt) + '</small></button>';
+    }).join('');
+    var body = '<div class="mk-sub">可用补卡 ×' + (planMakeup.left || 0) + ' · 先选补哪一项，再选补哪一天</div><div class="pick-list">' + rows + '</div>';
+    var ctl = openDialog({ title: '补卡 · 选项目', body: body, hideCancel: true, okText: '取消' });
+    Array.prototype.forEach.call(el.dlg.querySelectorAll('[data-mk-item]'), function (b) {
+      b.addEventListener('click', function () {
+        var iid = b.getAttribute('data-mk-item');
+        ctl.close();
+        openMakeupDates(p, iid);
+      });
+    });
+  }
+
   function planMakeupDayOn(p, key) {
     var cd = planCreatedDate(p);
     if (cd && key < cd) { toast('还没建这个计划，这一天不能补卡'); return false; }
+    if (planDone(p, key)) { toast('这一天已经打过卡啦'); return false; }
     if (!planScheduledOn(p, key)) { toast('这一天本来不用打卡，不用补卡'); return false; }
     planRefreshMakeup(true);
     if ((planMakeup.left || 0) <= 0) { toast('补卡用完了，连续打卡满 7 天送 1 张'); return false; }
@@ -8205,7 +8476,7 @@
     key = key || sel;
     var p = planById(id);
     if (!p || p.freq === 'weekplan') return false;
-    if (key > todayKey) { toast('还没到这一天，不能提前打卡'); return false; }
+    if (key > todayKey) { toast('未到时间不能打卡'); return false; }
     var had = planKindOn(p, key);
     if (!had && key < todayKey) return planMakeupDayOn(p, key);
     if (!planLog[id]) planLog[id] = {};
@@ -8238,12 +8509,38 @@
   }
 
   // 周计划：勾 / 取消某一项（过去日期点未做项 = 补卡）
+  function wpMakeupOn(p, itemId, key) {
+    if (!p || p.freq !== 'weekplan') return false;
+    var it = wpItemById(p, itemId);
+    if (!it) return false;
+    var id = p.id, wk = planWeekKey(key);
+    if (wpKind(p, itemId, wk)) { toast('这一项这一周已经打卡啦'); return false; }
+    var cd = planCreatedDate(p);
+    if (cd && key < cd) { toast('还没建这个计划，这一天不能补卡'); return false; }
+    if (!planItemDueOn(it, key)) {
+      toast('「' + it.name + '」安排在周' + planDaysLabel(it.days) + '，这一天不用做');
+      return false;
+    }
+    planRefreshMakeup(true);
+    if ((planMakeup.left || 0) <= 0) { toast('补卡用完了，连续打卡满 7 天送 1 张'); return false; }
+    if (!weekLog[id]) weekLog[id] = {};
+    if (!weekLog[id][itemId]) weekLog[id][itemId] = {};
+    weekLog[id][itemId][wk] = 'makeup';
+    if (!planLog[id]) planLog[id] = {};
+    planLog[id][key] = 'makeup';
+    planMakeup.left = Math.max(0, (planMakeup.left || 0) - 1);
+    saveWeekLog(); savePlanLog(); saveMakeup();
+    refreshPlansUI();
+    planVibrate();
+    toast('已补卡「' + it.name + '」，补卡 ×' + planMakeup.left);
+    return true;
+  }
   function toggleWeekItem(id, itemId) {
     var p = planById(id);
     if (!p || p.freq !== 'weekplan') return false;
     var it = wpItemById(p, itemId);
     if (!it) return false;
-    if (sel > todayKey) { toast('还没到这一天，不能提前打卡'); return false; }
+    if (sel > todayKey) { toast('未到时间不能打卡'); return false; }
     var wk = planWeekKey(sel);
     var had = wpKind(p, itemId, wk);
     var cd = planCreatedDate(p);
@@ -8252,21 +8549,7 @@
       toast('「' + it.name + '」安排在周' + planDaysLabel(it.days) + '，这一天不用做');
       return false;
     }
-    if (!had && sel < todayKey) {
-      planRefreshMakeup(true);
-      if ((planMakeup.left || 0) <= 0) { toast('补卡用完了，连续打卡满 7 天送 1 张'); return false; }
-      if (!weekLog[id]) weekLog[id] = {};
-      if (!weekLog[id][itemId]) weekLog[id][itemId] = {};
-      weekLog[id][itemId][wk] = 'makeup';
-      if (!planLog[id]) planLog[id] = {};
-      planLog[id][sel] = 'makeup';
-      planMakeup.left = Math.max(0, (planMakeup.left || 0) - 1);
-      saveWeekLog(); savePlanLog(); saveMakeup();
-      refreshPlansUI();
-      planVibrate();
-      toast('已补卡「' + it.name + '」，补卡 ×' + planMakeup.left);
-      return true;
-    }
+    if (!had && sel < todayKey) return wpMakeupOn(p, itemId, sel);
     if (!weekLog[id]) weekLog[id] = {};
     if (!weekLog[id][itemId]) weekLog[id][itemId] = {};
     if (had) {
@@ -8566,7 +8849,24 @@
         if (card) toggleWeekItem(card.getAttribute('data-plan-id'), t.getAttribute('data-wp-check'));
         return;
       }
-      if (t.hasAttribute('data-plan-check')) { togglePlanCheck(t.getAttribute('data-plan-check')); return; }
+      if (t.hasAttribute('data-makeup-open')) {
+        var mkPid = t.getAttribute('data-makeup-open');
+        var mkP = planById(mkPid);
+        if (mkP) { if (mkP.freq === 'weekplan') openWeekMakeupItemPicker(mkPid); else openMakeupDates(mkP, ''); }
+        return;
+      }
+      if (t.hasAttribute('data-plan-redone')) {
+        var rgP = planById(t.getAttribute('data-plan-redone'));
+        if (rgP) { rgP.goalOff = false; savePlans(); refreshPlansUI(); renderData(); toast('已重新标为达成，收进完成任务'); }
+        return;
+      }
+      if (t.hasAttribute('data-plan-check')) {
+        var pcId = t.getAttribute('data-plan-check');
+        var pcP = planById(pcId);
+        if (pcP && t.getAttribute('data-makeup-btn') === '1') { openMakeupDates(pcP, ''); return; }
+        togglePlanCheck(pcId);
+        return;
+      }
     });
     var editLayer = document.getElementById('planEditLayer');
     if (editLayer) editLayer.addEventListener('click', function (e) { if (e.target === editLayer) closePlanEditor(); });
@@ -8587,12 +8887,22 @@
           date: (typeof t.date === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(t.date)) ? t.date : '',
           done: !!t.done,
           doneDate: (typeof t.doneDate === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(t.doneDate)) ? t.doneDate : '',
+          createdDate: (typeof t.createdDate === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(t.createdDate)) ? t.createdDate : '',
           createdAt: +t.createdAt || 0
         };
       });
     } catch (e) { return []; }
   }
   var todos = loadTodos();
+  var todoMetaDirty = false;
+  for (var ti = 0; ti < todos.length; ti++) {
+    if (!todos[ti].createdDate) {
+      var ct = todos[ti].createdAt;
+      todos[ti].createdDate = (ct > 946684800000) ? keyOf(new Date(ct)) : (todos[ti].doneDate || todayKey);
+      todoMetaDirty = true;
+    }
+  }
+  if (todoMetaDirty) saveTodos();
   var todoEditId = '';
   var todoDraft = null;
   function saveTodos() { try { localStorage.setItem(LS_TODOS, JSON.stringify(todos)); } catch (e) { toast('保存失败：本机存储空间不足'); } }
@@ -8606,10 +8916,13 @@
     for (var i = 0; i < todos.length; i++) if (todos[i].done && todos[i].doneDate === key) return true;
     return false;
   }
-  // 指定日期的只在那天出现；不指定日期的完成前一直在，完成那天显示已勾
+  // 创建日之前不出现；完成后收进「完成任务」，但创建到完成之间的历史日子仍保留显示
   function todoVisibleOn(t, key) {
+    var cd = todoCreatedDate(t);
+    if (cd && key < cd) return false;
+    if (t.done) { var dd = t.doneDate || cd; return key < todayKey && key <= dd; }
     if (t.date) return t.date === key;
-    return !t.done || t.doneDate === key;
+    return true;
   }
   function renderTodoHome() {
     var listEl = document.getElementById('todoList');
@@ -8626,12 +8939,20 @@
     listEl.innerHTML = show.map(function (t) {
       var dateTxt = '长期';
       if (t.date) { var td = parseKey(t.date); dateTxt = (td.getMonth() + 1) + '月' + td.getDate() + '日'; }
+      var tFuture = !t.done && sel > todayKey;
+      if (tFuture) dateTxt = '未到时间不能打卡';
       return '<div class="todo-row' + (t.done ? ' done' : '') + '" data-todo-id="' + esc(t.id) + '">' +
-        '<button class="todo-tick" type="button" data-todo-check="' + esc(t.id) + '" aria-pressed="' + (t.done ? 'true' : 'false') + '" aria-label="' + (t.done ? '取消完成' : '完成') + esc(t.name) + '">' + (t.done ? '✓' : '') + '</button>' +
+        '<button class="todo-tick' + (tFuture ? ' notyet' : '') + '" type="button" data-todo-check="' + esc(t.id) + '" aria-pressed="' + (t.done ? 'true' : 'false') + '" aria-label="' + (t.done ? '取消完成' : '完成') + esc(t.name) + '">' + (t.done ? '✓' : '') + '</button>' +
         '<button class="todo-name" type="button" data-todo-edit="' + esc(t.id) + '" aria-label="编辑 ' + esc(t.name) + '">' + esc(t.name) + '</button>' +
         '<span class="todo-date">' + esc(dateTxt) + '</span>' +
       '</div>';
     }).join('');
+  }
+  function todoCreatedDate(t) { return (t && typeof t.createdDate === 'string') ? t.createdDate : ''; }
+  function doneTodoCount() {
+    var n = 0;
+    for (var i = 0; i < todos.length; i++) if (todos[i].done) n++;
+    return n;
   }
   function toggleTodo(id) {
     var t = todoById(id);
@@ -8643,7 +8964,7 @@
       toast('已取消完成：' + t.name);
       return false;
     }
-    if (sel > todayKey) { toast('还没到这一天，不能提前完成'); return false; }
+    if (sel > todayKey) { toast('未到时间不能打卡'); return false; }
     t.done = true; t.doneDate = sel;
     saveTodos();
     planCheer('happy', '完成「' + t.name + '」');
@@ -8733,7 +9054,7 @@
     if (date && !/^\d{4}-\d{2}-\d{2}$/.test(date)) date = '';
     var t = todoEditId ? todoById(todoEditId) : null;
     if (t) { t.name = name; t.date = date; }
-    else todos.push({ id: uid(), name: name, date: date, done: false, doneDate: '', createdAt: Date.now() });
+    else todos.push({ id: uid(), name: name, date: date, done: false, doneDate: '', createdDate: keyOf(new Date()), createdAt: Date.now() });
     saveTodos();
     closeTodoEditor();
     refreshPlansUI();
@@ -8756,6 +9077,50 @@
     var closeBtn = document.getElementById('todoEditClose');
     if (closeBtn) closeBtn.addEventListener('click', closeTodoEditor);
   })();
+  function fmtShortKey(k) { if (!k) return ''; var d = parseKey(k); return (d.getMonth() + 1) + '月' + d.getDate() + '日'; }
+  function renderDoneTasks() {
+    var wrap = document.getElementById('doneTasksWrap');
+    var sum = document.getElementById('doneSum');
+    if (!wrap) return;
+    var dPlans = (typeof plans !== 'undefined' && plans) ? plans.filter(function (p) { return planGoalDone(p); }) : [];
+    var dTodos = (typeof todos !== 'undefined' && todos) ? todos.filter(function (t) { return t.done; }) : [];
+    var total = dPlans.length + dTodos.length;
+    if (sum) sum.textContent = total ? ('共 ' + total + ' 项已完成（计划 ' + dPlans.length + ' · 待办 ' + dTodos.length + '），点「取消完成」会放回日历页。') : '完成目标计划或勾掉待办后，会收在这里，不占日历页位置。';
+    var pHtml = dPlans.map(function (p) {
+      return '<div class="done-task-card"><div class="done-task-main"><b>' + esc(p.name) + '</b><small>计划 · 累计 ' + planTotal(p) + ' 次 · 达成于 ' + fmtShortKey(planDoneDate(p)) + '</small></div>' +
+        '<button class="done-task-undo" type="button" data-undone-plan="' + esc(p.id) + '">取消完成</button></div>';
+    }).join('');
+    var tHtml = dTodos.map(function (t) {
+      return '<div class="done-task-card"><div class="done-task-main"><b>' + esc(t.name) + '</b><small>待办 · ' + (t.doneDate ? '完成于 ' + fmtShortKey(t.doneDate) : '已完成') + '</small></div>' +
+        '<button class="done-task-undo" type="button" data-undone-todo="' + esc(t.id) + '">取消完成</button></div>';
+    }).join('');
+    if (!total) { wrap.innerHTML = '<div class="done-empty">还没有已完成的任务</div>'; return; }
+    wrap.innerHTML =
+      (dPlans.length ? '<div class="done-sec-h">已完成的计划（' + dPlans.length + '）</div><div class="done-task-list">' + pHtml + '</div>' : '') +
+      (dTodos.length ? '<div class="done-sec-h">已完成的待办（' + dTodos.length + '）</div><div class="done-task-list">' + tHtml + '</div>' : '');
+  }
+  (function bindDoneTasks() {
+    var wrap = document.getElementById('doneTasksWrap');
+    if (!wrap) return;
+    wrap.addEventListener('click', function (e) {
+      var b = e.target.closest ? e.target.closest('button') : null;
+      if (!b) return;
+      if (b.hasAttribute('data-undone-todo')) {
+        var t = todoById(b.getAttribute('data-undone-todo'));
+        if (!t) return;
+        t.done = false; t.doneDate = '';
+        saveTodos(); refreshPlansUI(); renderTodoHome(); renderDoneTasks(); renderData();
+        toast('已取消完成：' + t.name);
+      } else if (b.hasAttribute('data-undone-plan')) {
+        var p = planById(b.getAttribute('data-undone-plan'));
+        if (!p) return;
+        p.goalOff = true;
+        savePlans(); refreshPlansUI(); renderPlanHome(); renderDoneTasks(); renderData();
+        toast('已取消完成，计划放回进行中');
+      }
+    });
+  })();
+
   planRefreshMakeup(true);
   renderPlanHome();
 
@@ -8769,6 +9134,7 @@
       }
     }
     moodCustom = clean;
+    if (typeof refreshMoodStatsIfOpen === 'function') refreshMoodStatsIfOpen();
     if (moodPick.open) {
       var idx = ((Math.round(moodPick.pos) % MOOD_COUNT) + MOOD_COUNT) % MOOD_COUNT;
       setMoodPreview(idx, false);
@@ -8837,6 +9203,7 @@
     var tdL2 = document.getElementById('todoEditLayer');
     if (tdL2 && tdL2.classList.contains('open')) { e.preventDefault(); closeTodoEditor(); return; }
     if (tab === 'data' && isMineDetailOpen()) { e.preventDefault(); mineGoHome(); return; }
+    if (typeof clearReturnToPicker !== 'undefined' && clearReturnToPicker && tab === 'diary') { e.preventDefault(); returnToClearPicker(); return; }
   });
   if (!storageOK) document.getElementById('storageWarn').classList.remove('hidden');
   if (!window.AndroidBridge && (/(^|\.)workbuddy\.host$/i.test(location.hostname) || location.hostname === '98-69.github.io')) {
