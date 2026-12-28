@@ -1657,7 +1657,7 @@
   .plan-name-input::placeholder { color: var(--ink3); font-size: 14px; }
   .plan-color-row { display: flex; gap: 9px; flex-wrap: wrap; padding: 2px; }
   .plan-color-opt { width: 30px; height: 30px; border-radius: 50%; border: 2px solid transparent; box-shadow: inset 0 0 0 2px #FFFDF9; }
-  .plan-color-opt.on { box-shadow: 0 0 0 2px var(--ink); border-color: #FFFDF9; }
+  .plan-color-opt.on { box-shadow: 0 0 0 2px #FFFDF9, 0 0 0 4px #3D2F25; border-color: transparent; transform: scale(1.06); }
   .plan-seg { display: flex; flex-wrap: wrap; gap: 5px; background: transparent; padding: 0; }
   .plan-seg .seg-btn { background: #FFFDF9; border: 1px solid var(--line2); padding: 6px 12px; font-size: 13px; }
   .plan-seg .seg-btn.active { background: var(--accent-soft); color: var(--accent-deep); border-color: #E8CDBF; box-shadow: none; font-weight: 600; }
@@ -2099,7 +2099,7 @@
               <span class="row-main"><b>动图只支持 GIF</b><small>日记图片、心情图、头像都能用 GIF 动图；手机拍的「实况/动态照片」请先在相册里「导出 GIF」再导入。普通 GIF 直接选入即可，不会再弹动态照片识别提示</small></span>
             </div>
           </div>
-          <p class="ver">日迹 · v0.1.77</p>
+          <p class="ver">日迹 · v0.1.78</p>
           </div>
         </div>
 
@@ -8300,6 +8300,13 @@
   }
 
   /* ---- 渲染 ---- */
+  // 计划主题色用于按钮底时的可读文字色（浅金黄底配深棕字，其余深/中色配暖白字）
+  function planBtnTextColor(hex) {
+    var m = /^#([0-9A-Fa-f]{6})$/.exec(String(hex || ''));
+    if (!m) return '#FFF9F4';
+    var v = parseInt(m[1], 16), r = (v >> 16) & 255, g = (v >> 8) & 255, b = v & 255;
+    return ((r * 299 + g * 587 + b * 114) / 1000) >= 150 ? '#3A2A14' : '#FFF9F4';
+  }
   function planStarText(p, until) {
     var stars = planStars(p, until), starTxt = '';
     for (var i = 0; i < Math.min(stars, 6); i++) starTxt += '★';
@@ -8336,7 +8343,7 @@
       '<div class="plan-top">' +
         '<div class="plan-title"><b>' + esc(p.name) + '</b><small>' + esc(sub) + '</small></div>' +
         '<div class="plan-ring" title="' + wkLabel + ' ' + doneCount + ' / ' + totalItems + ' 项">' +
-          '<svg viewBox="0 0 44 44"><circle class="ring-bg" cx="22" cy="22" r="18"/><circle class="ring-fg" cx="22" cy="22" r="18" stroke="' + esc(p.color) + '" stroke-dasharray="' + circ + '" stroke-dashoffset="' + off.toFixed(1) + '"/></svg>' +
+          '<svg viewBox="0 0 44 44"><circle class="ring-bg" cx="22" cy="22" r="18"/><circle class="ring-fg" cx="22" cy="22" r="18" style="stroke:' + esc(p.color) + '" stroke="' + esc(p.color) + '" stroke-dasharray="' + circ + '" stroke-dashoffset="' + off.toFixed(1) + '"/></svg>' +
           '<b>' + pct + '%</b>' +
         '</div>' +
       '</div>' + meta +
@@ -8389,22 +8396,23 @@
     var wkLabel = planWeekKey(sel) === planWeekKey(todayKey) ? '本周' : '该周';
     var sub = planFreqLabel(p) + ' · 累计 ' + total + '/' + goal + ' 次' + (weekly ? ' · ' + wkLabel + ' ' + wkCount + '/' + wkTarget : '');
     var reGoalBtn = (p.goalOff && planTotal(p) >= goal) ? '<button class="plan-goal-re" type="button" data-plan-redone="' + esc(p.id) + '">标为达成</button>' : '';
-    var mainBtnCls = 'plan-check plan-check-inline', mainBtnTxt = '今日打卡', mainMkAttr = '';
+    var mainBtnCls = 'plan-check plan-check-inline', mainBtnTxt = '今日打卡', mainMkAttr = '', mainBtnStyle = '';
     if (doneToday) { mainBtnCls += ' done'; mainBtnTxt = sel === todayKey ? '✓ 今日已打卡' : (kind === 'makeup' ? '✓ 已补卡' : '✓ 已打卡'); }
     else if (isFuture) { mainBtnCls += ' notyet'; mainBtnTxt = '未到时间不能打卡'; }
     else if (isPast) { mainBtnCls += ' makeup-btn'; mainBtnTxt = '补卡'; mainMkAttr = ' data-makeup-btn="1"'; }
+    else { mainBtnStyle = ' style="background:' + esc(p.color) + ';color:' + planBtnTextColor(p.color) + '"'; }
     var meta = '<div class="plan-meta plan-meta-bar">' +
       '<span>' + (weekly ? '连续达标 ' + streak + ' 周' : '连续 ' + streak + ' 天') + '</span>' +
       '<span>' + (weekly ? '最长 ' + longest + ' 周' : '最长 ' + longest + ' 天') + '</span>' +
       '<span class="plan-stars" title="里程碑：1 / 7 / 21 / 30 / 60 / 100 次">' + planStarText(p, sel) + '</span>' +
       reGoalBtn +
-      '<button class="' + mainBtnCls + '" type="button" data-plan-check="' + esc(p.id) + '"' + mainMkAttr + ' aria-pressed="' + (doneToday ? 'true' : 'false') + '">' + mainBtnTxt + '</button>' +
+      '<button class="' + mainBtnCls + '" type="button" data-plan-check="' + esc(p.id) + '"' + mainMkAttr + mainBtnStyle + ' aria-pressed="' + (doneToday ? 'true' : 'false') + '">' + mainBtnTxt + '</button>' +
     '</div>';
     return '<div class="plan-card" data-plan-id="' + esc(p.id) + '">' +
       '<div class="plan-top">' +
         '<div class="plan-title"><b>' + esc(p.name) + '</b><small>' + esc(sub) + '</small></div>' +
         '<div class="plan-ring" title="累计 ' + total + ' / ' + goal + ' 次">' +
-          '<svg viewBox="0 0 44 44"><circle class="ring-bg" cx="22" cy="22" r="18"/><circle class="ring-fg" cx="22" cy="22" r="18" stroke="' + esc(p.color) + '" stroke-dasharray="' + circ + '" stroke-dashoffset="' + off.toFixed(1) + '"/></svg>' +
+          '<svg viewBox="0 0 44 44"><circle class="ring-bg" cx="22" cy="22" r="18"/><circle class="ring-fg" cx="22" cy="22" r="18" style="stroke:' + esc(p.color) + '" stroke="' + esc(p.color) + '" stroke-dasharray="' + circ + '" stroke-dashoffset="' + off.toFixed(1) + '"/></svg>' +
           '<b>' + pct + '%</b>' +
         '</div>' +
       '</div>' + meta +
