@@ -854,23 +854,10 @@
   .mood-bar-track { height: 7px; border-radius: 999px; background: #EFE8DD; overflow: hidden; }
   .mood-bar-track i { display: block; height: 100%; border-radius: 999px; }
   .mood-dist-empty { padding: 12px 2px 8px; text-align: center; font-size: 12.5px; color: var(--ink3); }
-  .mood-stack {
-    position: relative; touch-action: none; -webkit-user-select: none; user-select: none; margin-top: 20px; margin-bottom: 16px;
-    box-shadow: 0 -5px 0 -2px #F3ECE2, 0 -6px 0 -1px #E3D9C8, 0 5px 0 -1px #F4EDE3, 0 6px 0 0 #E2D8C7, 0 10px 0 -2px #ECE4D7, 0 11px 0 -1px #D9CFBF;
-    transition: box-shadow 0.24s ease;
-  }
-  .mood-stack-top { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
-  .mood-stack-top b { font-size: 13.5px; color: var(--ink2); font-weight: 600; }
-  .mood-stack-top span { font-size: 11.5px; color: var(--ink3); font-variant-numeric: tabular-nums; }
-  .mood-stack-bar { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 6px; margin-bottom: 6px; }
-  .mood-stack-tabs { display: inline-flex; gap: 4px; }
-  .mood-stack-tabs button { font-family: inherit; font-size: 10.5px; padding: 2px 8px; border-radius: 999px; color: var(--ink3); background: #F5EFE6; border: 1px solid transparent; }
-  .mood-stack-tabs button.on { color: #8A6A2B; background: #FBF0DA; border-color: #EEDBB4; font-weight: 600; }
-  .mood-stack-hint { font-size: 10px; color: var(--ink3); white-space: nowrap; }
-  .mood-stack-body.anim-y { animation: moodLayerY 0.26s cubic-bezier(0.2, 0.8, 0.3, 1); }
-  .mood-stack-body.anim-x { animation: moodLayerX 0.26s cubic-bezier(0.2, 0.8, 0.3, 1); }
-  @keyframes moodLayerY { 0% { opacity: 0.2; transform: translateY(var(--stack-enter-y, 26px)) scale(0.95); } 100% { opacity: 1; transform: none; } }
-  @keyframes moodLayerX { 0% { opacity: 0.2; transform: translateX(var(--stack-enter-x, 24px)) scale(0.95); } 100% { opacity: 1; transform: none; } }
+  .mood-range-tabs { display: flex; gap: 6px; margin: 8px 0 8px; }
+  .mood-range-tabs button { flex: 1; font-family: inherit; font-size: 11.5px; padding: 5px 0; border-radius: 999px; color: var(--ink3); background: #F5EFE6; border: 1px solid transparent; }
+  .mood-range-tabs button.on { color: #8A6A2B; background: #FBF0DA; border-color: #EEDBB4; font-weight: 600; }
+  .mood-bars-scroll { max-height: 176px; overflow-y: auto; -webkit-overflow-scrolling: touch; overscroll-behavior: contain; padding-right: 2px; }
   #dstatGrid.dstat-mood-cal { row-gap: 5px; }
   #dstatGrid.dstat-mood-cal .dstat-day { min-height: 50px; padding: 4px 2px 3px; border-radius: 12px; justify-content: center; gap: 1px; }
   #dstatGrid.dstat-mood-cal .dstat-day .num { width: auto; height: auto; background: none; box-shadow: none; font-size: 10.5px; line-height: 13px; color: var(--ink3); font-weight: 500; }
@@ -1750,7 +1737,6 @@
   .wp-item.done .wp-name { color: var(--ink3); text-decoration: line-through; }
   .wp-item.off { opacity: 0.66; }
   .wp-item.notyet { opacity: 0.72; }
-  .todo-tick.notyet { border-color: #D8CFC2; background: #F3EFE8; }
   .wp-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .wp-days { flex: none; font-size: 11px; color: var(--ink3); max-width: 44%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .plan-mini-wide { flex: 1; }
@@ -2113,7 +2099,7 @@
               <span class="row-main"><b>动图只支持 GIF</b><small>日记图片、心情图、头像都能用 GIF 动图；手机拍的「实况/动态照片」请先在相册里「导出 GIF」再导入。普通 GIF 直接选入即可，不会再弹动态照片识别提示</small></span>
             </div>
           </div>
-          <p class="ver">日迹 · v0.1.76</p>
+          <p class="ver">日迹 · v0.1.77</p>
           </div>
         </div>
 
@@ -2276,7 +2262,7 @@
         </div>
       </div>
       <div class="dstat-summary" id="dstatSummary"></div>
-      <div class="mood-dist mood-stack hidden" id="dstatMoodDist"></div>
+      <div class="mood-dist hidden" id="dstatMoodDist"></div>
       <div class="dstat-month">
         <button class="icon-btn" id="dstatPrev" type="button" aria-label="上个月">
           <svg class="ic" viewBox="0 0 24 24"><path d="m14.5 6-6 6 6 6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
@@ -4569,8 +4555,8 @@
     renderDiaryStatsSummary();
     renderDiaryStatsCalendar();
   }
-  // 心情分布叠层当前所在层：month（本月）/ year1（近一年）/ year（当年）
-  var moodDistLayer = 'month';
+  // 心情分布范围：month（本月）/ year1（近一年）/ year（当年），点上方三个按钮切换；列表上下滚动看更多心情
+  var moodDistRange = 'month';
   var diaryBackStats = null;   // 从统计面板（心情统计）点进某天日记后，返回键回面板用的上下文
   function moodRangeBreakdown(startK, endK) {
     var byId = {}, total = 0;
@@ -4585,46 +4571,32 @@
     list.sort(function (a, b) { return b.n - a.n; });
     return { list: list, total: total, top: list.length ? list[0].mood : null, topN: list.length ? list[0].n : 0 };
   }
-  function moodLayerData() {
-    if (moodDistLayer === 'year1') return { title: '近一年心情分布', emptyTxt: '近一年还没有记下心情', bd: moodRangeBreakdown(addDays(todayKey, -364), todayKey) };
-    if (moodDistLayer === 'year') {
+  function moodDistRangeData() {
+    if (moodDistRange === 'year1') return { title: '近一年心情分布', emptyTxt: '近一年还没有记下心情', bd: moodRangeBreakdown(addDays(todayKey, -364), todayKey) };
+    if (moodDistRange === 'year') {
       var yy = parseKey(todayKey).getFullYear();
       return { title: yy + '年心情分布', emptyTxt: '今年还没有记下心情', bd: moodRangeBreakdown(yy + '-01-01', yy + '-12-31') };
     }
     return { title: (dstatMonth.m + 1) + '月心情分布', emptyTxt: '这个月还没有记下心情', bd: moodMonthBreakdown(dstatMonth.y, dstatMonth.m) };
   }
-  function switchMoodDistLayer(target, axis, enterPx) {
-    if (target !== 'month' && target !== 'year1' && target !== 'year') return false;
-    moodDistLayer = target;
-    renderDstatMoodDist(axis || (target === 'year' ? 'x' : 'y'), enterPx);
+  function setMoodDistRange(range) {
+    if (range !== 'month' && range !== 'year1' && range !== 'year') return false;
+    moodDistRange = range;
+    renderDstatMoodDist();
     return true;
   }
-  function handleMoodStackSwipe(dx, dy) {
-    var ax = Math.abs(dx), ay = Math.abs(dy);
-    if (Math.max(ax, ay) < 32) return false;
-    if (ay >= ax) {
-      // 往上滑或往下滑：在本月与「近一年心情分布」之间翻层；新卡按滑动方向从下方顶入或从上方落入
-      var vTarget = moodDistLayer === 'year1' ? 'month' : 'year1';
-      return switchMoodDistLayer(vTarget, 'y', dy < 0 ? 26 : -26);
-    }
-    // 往左滑或往右滑：切到「当年心情分布」（已在当年则切回本月）；左滑新卡从右进、右滑从左进
-    var hTarget = moodDistLayer === 'year' ? 'month' : 'year';
-    return switchMoodDistLayer(hTarget, 'x', dx < 0 ? 24 : -24);
-  }
-  function renderDstatMoodDist(animAxis, enterPx) {
+  function renderDstatMoodDist() {
     var box = document.getElementById('dstatMoodDist');
     if (!box) return;
     if (dstatMode !== 'mood') { box.classList.add('hidden'); box.innerHTML = ''; return; }
     box.classList.remove('hidden');
-    var d = moodLayerData(), bd = d.bd;
+    var d = moodDistRangeData(), bd = d.bd;
     var maxN = bd.list.length ? bd.list[0].n : 1;
     function tabBtn(key, label) {
-      return '<button type="button" data-mood-layer="' + key + '" class="' + (moodDistLayer === key ? 'on' : '') + '" aria-pressed="' + (moodDistLayer === key ? 'true' : 'false') + '">' + label + '</button>';
+      return '<button type="button" data-mood-range="' + key + '" class="' + (moodDistRange === key ? 'on' : '') + '" aria-pressed="' + (moodDistRange === key ? 'true' : 'false') + '">' + label + '</button>';
     }
-    var head = '<div class="mood-stack-top"><b>' + esc(d.title) + '</b><span>' + (bd.total ? ('共 ' + bd.total + ' 天') : '') + '</span></div>' +
-      '<div class="mood-stack-bar"><div class="mood-stack-tabs">' +
-        tabBtn('month', '本月') + tabBtn('year1', '近一年') + tabBtn('year', '当年') +
-      '</div><span class="mood-stack-hint">上下滑近一年 · 左右滑当年</span></div>';
+    var head = '<div class="mood-dist-head"><b>' + esc(d.title) + '</b><span>' + (bd.total ? ('共 ' + bd.total + ' 天') : '') + '</span></div>' +
+      '<div class="mood-range-tabs">' + tabBtn('month', '本月') + tabBtn('year1', '近一年') + tabBtn('year', '当年') + '</div>';
     var body = !bd.list.length ? '<div class="mood-dist-empty">' + esc(d.emptyTxt) + '</div>' : bd.list.map(function (it) {
       var pct = Math.round(it.n / bd.total * 100);
       var w = Math.max(6, Math.round(it.n / maxN * 100));
@@ -4633,13 +4605,7 @@
         '<div class="mood-bar-body"><div class="mood-bar-top"><b>' + esc(it.mood.name) + '</b><span>' + it.n + ' 天 · ' + pct + '%</span></div>' +
         '<div class="mood-bar-track"><i style="width:' + w + '%;background:' + it.mood.color + '"></i></div></div></div>';
     }).join('');
-    box.innerHTML = head + '<div class="mood-stack-body">' + body + '</div>';
-    if (animAxis) {
-      var prop = animAxis === 'x' ? '--stack-enter-x' : '--stack-enter-y';
-      if (typeof enterPx === 'number') box.style.setProperty(prop, enterPx + 'px'); else box.style.removeProperty(prop);
-      var bEl = box.querySelector('.mood-stack-body');
-      if (bEl) bEl.classList.add(animAxis === 'x' ? 'anim-x' : 'anim-y');
-    }
+    box.innerHTML = head + '<div class="mood-bars-scroll">' + body + '</div>';
   }
   function renderDiaryStatsSummary() {
     var sumEl = document.getElementById('dstatSummary');
@@ -4772,7 +4738,7 @@
     dstatMode = (mode === 'mood' || mode === 'checkin') ? mode : 'diary';
     var conf = DSTAT_MODES[dstatMode];
     flushDiary();
-    moodDistLayer = 'month';
+    moodDistRange = 'month';
     // 日记/打卡停到选中日期月份；心情统计默认打开本月（返回时可指定恢复月份）
     var baseKey = dstatMode === 'mood' ? todayKey : sel;
     dstatMonth.y = (ym && typeof ym.y === 'number') ? ym.y : parseKey(baseKey).getFullYear();
@@ -4842,38 +4808,11 @@
       renderDiaryStatsCalendar();
       renderDiaryStatsSummary();
     });
-    var mkStack = document.getElementById('dstatMoodDist');
-    if (mkStack) {
-      mkStack.addEventListener('click', function (e) {
-        var tb = e.target.closest ? e.target.closest('[data-mood-layer]') : null;
-        if (!tb) return;
-        switchMoodDistLayer(tb.getAttribute('data-mood-layer'));
-      });
-      var mSwipe = { down: false, x: 0, y: 0 };
-      mkStack.addEventListener('pointerdown', function (e) {
-        if (e.target.closest && e.target.closest('[data-mood-layer]')) { mSwipe.down = false; return; }
-        mSwipe.down = true; mSwipe.x = e.clientX; mSwipe.y = e.clientY;
-        try { mkStack.setPointerCapture(e.pointerId); } catch (err) {}
-      });
-      mkStack.addEventListener('pointermove', function (e) {
-        if (!mSwipe.down) return;
-        var b = mkStack.querySelector('.mood-stack-body');
-        if (!b) return;
-        var dx = (e.clientX - mSwipe.x) * 0.18, dy = (e.clientY - mSwipe.y) * 0.18;
-        b.style.transform = 'translate(' + Math.round(dx) + 'px, ' + Math.round(dy) + 'px)';
-        b.style.opacity = '0.92';
-      });
-      mkStack.addEventListener('pointerup', function (e) {
-        if (!mSwipe.down) return;
-        mSwipe.down = false;
-        handleMoodStackSwipe(e.clientX - mSwipe.x, e.clientY - mSwipe.y);
-      });
-      mkStack.addEventListener('pointercancel', function () {
-        mSwipe.down = false;
-        var b = mkStack.querySelector('.mood-stack-body');
-        if (b) { b.style.transform = ''; b.style.opacity = ''; }
-      });
-    }
+    var mkDistBox = document.getElementById('dstatMoodDist');
+    if (mkDistBox) mkDistBox.addEventListener('click', function (e) {
+      var rb = e.target.closest ? e.target.closest('[data-mood-range]') : null;
+      if (rb) setMoodDistRange(rb.getAttribute('data-mood-range'));
+    });
     var grid = document.getElementById('dstatGrid');
     if (grid) grid.addEventListener('click', function (e) {
       var day = e.target.closest ? e.target.closest('[data-skey]') : null;
@@ -5212,6 +5151,7 @@
         openDiaryStats(bSt.mode, { y: bSt.y, m: bSt.m });
         return true;
       }
+      if (tab !== 'cal') { switchTab('cal'); return true; }
     } catch (e) {}
     var nowBack = Date.now();
     if (nowBack - lastRootBackAt < 2000) { lastRootBackAt = 0; return false; }
@@ -6517,19 +6457,27 @@
     return out;
   }
 
-  function checkUpdate() {
+  function checkUpdate(isAuto) {
+    isAuto = isAuto === true;
     if (updateChecking) return;
     updateChecking = true;
     var sub = document.getElementById('updateSub');
     var oldSub = sub ? sub.textContent : '';
-    if (sub) sub.textContent = '正在检查…';
+    if (sub && !isAuto) sub.textContent = '正在检查…';
     fetchVersionInfo(function (err, data) {
       updateChecking = false;
-      if (sub) sub.textContent = oldSub;
-      if (err === 'local') { toast('当前是本地文件版，打开线上链接才能检查更新'); return; }
-      if (err || !data || !data.version) { toast('检查更新失败，请检查网络后再试'); return; }
+      if (sub && !isAuto) sub.textContent = oldSub;
+      if (err === 'local') { if (!isAuto) toast('当前是本地文件版，打开线上链接才能检查更新'); return; }
+      if (err || !data || !data.version) { if (!isAuto) toast('检查更新失败，请检查网络后再试'); return; }
       var cur = getAppVersion();
-      if (cmpVer(data.version, cur) <= 0) { toast('已是最新版本 v' + cur); return; }
+      if (cmpVer(data.version, cur) <= 0) { if (!isAuto) toast('已是最新版本 v' + cur); return; }
+      if (isAuto) {
+        // 已有弹窗/面板开着时不打扰，不打断当前操作
+        if (el.dlg && el.dlg.open) return;
+        if (document.querySelector('.sheet-layer.open')) return;
+        var peOpen = document.getElementById('planEditLayer'), tdOpen = document.getElementById('todoEditLayer');
+        if ((peOpen && peOpen.classList.contains('open')) || (tdOpen && tdOpen.classList.contains('open'))) return;
+      }
 
       var inApk = !!(window.AndroidBridge && typeof window.AndroidBridge.openExternal === 'function');
       var notes = buildUpdateNotes(data, cur);
@@ -6554,7 +6502,14 @@
       });
     });
   }
-  $('#btnUpdate').addEventListener('click', checkUpdate);
+  $('#btnUpdate').addEventListener('click', function () { checkUpdate(false); });
+  var launchUpdateDone = false;
+  function autoCheckUpdateOnLaunch() {
+    if (launchUpdateDone) return;
+    launchUpdateDone = true;
+    checkUpdate(true);
+  }
+  setTimeout(autoCheckUpdateOnLaunch, 1600);
 
   /* ================= 心情 ================= */
   var MOODS = [
@@ -9096,10 +9051,8 @@
     listEl.innerHTML = show.map(function (t) {
       var dateTxt = '长期';
       if (t.date) { var td = parseKey(t.date); dateTxt = (td.getMonth() + 1) + '月' + td.getDate() + '日'; }
-      var tFuture = !t.done && sel > todayKey;
-      if (tFuture) dateTxt = '未到时间不能打卡';
       return '<div class="todo-row' + (t.done ? ' done' : '') + '" data-todo-id="' + esc(t.id) + '">' +
-        '<button class="todo-tick' + (tFuture ? ' notyet' : '') + '" type="button" data-todo-check="' + esc(t.id) + '" aria-pressed="' + (t.done ? 'true' : 'false') + '" aria-label="' + (t.done ? '取消完成' : '完成') + esc(t.name) + '">' + (t.done ? '✓' : '') + '</button>' +
+        '<button class="todo-tick" type="button" data-todo-check="' + esc(t.id) + '" aria-pressed="' + (t.done ? 'true' : 'false') + '" aria-label="' + (t.done ? '取消完成' : '完成') + esc(t.name) + '">' + (t.done ? '✓' : '') + '</button>' +
         '<button class="todo-name" type="button" data-todo-edit="' + esc(t.id) + '" aria-label="编辑 ' + esc(t.name) + '">' + esc(t.name) + '</button>' +
         '<span class="todo-date">' + esc(dateTxt) + '</span>' +
       '</div>';
@@ -9121,7 +9074,7 @@
       toast('已取消完成：' + t.name);
       return false;
     }
-    if (sel > todayKey) { toast('未到时间不能打卡'); return false; }
+    if (sel > todayKey) { toast('还没到这一天，不能提前完成'); return false; }
     t.done = true; t.doneDate = sel;
     saveTodos();
     planCheer('happy', '完成「' + t.name + '」');
