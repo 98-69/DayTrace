@@ -1589,6 +1589,18 @@
   .plan-title { flex: 1; min-width: 0; }
   .plan-title b { display: block; font-size: 15px; font-weight: 600; color: var(--ink); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .plan-title small { display: block; margin-top: 2px; font-size: 11.5px; color: var(--ink3); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .plan-title-row { display: flex; align-items: center; gap: 6px; min-width: 0; }
+  .plan-title-row b { flex: 1; min-width: 0; }
+  .plan-overdue-tag { flex: none; padding: 3px 7px; border-radius: 999px; background: #C0533A; color: #FFF9F4; font-size: 10px; font-weight: 600; line-height: 1; letter-spacing: 0.3px; white-space: nowrap; }
+  .plan-period { display: block; margin-top: 2px; font-size: 11px; line-height: 1.35; color: var(--ink3); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-variant-numeric: tabular-nums; }
+  /* 时间段到了还没达成：顺延显示并整张卡标红 */
+  .plan-card.overdue { border-color: #E5A99C; background: #FFF7F4; box-shadow: 0 3px 12px rgba(192, 83, 58, 0.10); }
+  .plan-card.overdue .plan-title b { color: #B23A2A; }
+  .plan-card.overdue .plan-title small { color: #A87463; }
+  .plan-card.overdue .plan-period { color: #B23A2A; }
+  .plan-card.overdue .plan-ring .ring-bg { stroke: #F3D6CE; }
+  .plan-card.overdue .plan-ring b { color: #B23A2A; }
+  .plan-card.overdue .plan-meta { color: #8C6558; }
   .plan-ring { position: relative; flex: none; width: 46px; height: 46px; }
   .plan-ring svg { width: 46px; height: 46px; display: block; transform: rotate(-90deg); }
   .plan-ring circle { fill: none; stroke-width: 4; }
@@ -1667,6 +1679,10 @@
   .plan-goal-input::placeholder { color: var(--ink3); font-weight: 400; font-size: 13px; }
   .plan-goal-input::-webkit-outer-spin-button, .plan-goal-input::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
   .plan-goal-input[type="number"] { -moz-appearance: textfield; appearance: textfield; }
+  .plan-period-row { display: flex; align-items: center; gap: 8px; margin-top: 8px; }
+  .plan-date-input { flex: 1; min-width: 0; height: 38px; padding: 0 10px; border-radius: 11px; border: 1px solid var(--line); background: #FFFDF9; outline: none; font-family: inherit; font-size: 13.5px; color: var(--ink); font-variant-numeric: tabular-nums; }
+  .plan-date-input:focus { border-color: var(--accent); }
+  .plan-period-sep { flex: none; font-size: 12.5px; color: var(--ink3); }
   .plan-wd-row { display: flex; gap: 7px; justify-content: space-between; }
   .plan-wd { flex: 1; height: 38px; border-radius: 12px; background: #FFFDF9; border: 1px solid var(--line2); color: var(--ink2); font-size: 13px; }
   .plan-wd.on { background: var(--accent); color: #FFF9F4; border-color: var(--accent); font-weight: 600; }
@@ -2099,7 +2115,7 @@
               <span class="row-main"><b>动图只支持 GIF</b><small>日记图片、心情图、头像都能用 GIF 动图；手机拍的「实况/动态照片」请先在相册里「导出 GIF」再导入。普通 GIF 直接选入即可，不会再弹动态照片识别提示</small></span>
             </div>
           </div>
-          <p class="ver">日迹 · v0.1.78</p>
+          <p class="ver">日迹 · v0.1.79</p>
           </div>
         </div>
 
@@ -8031,6 +8047,13 @@
       }
       planMetaDirty = true;
     }
+    // 时间段：要么开始/结束日期都合法且开始不晚于结束，要么都不留（周计划不设时间段）
+    if (pp.startDate !== undefined || pp.endDate !== undefined) {
+      var okPeriod = typeof pp.startDate === 'string' && typeof pp.endDate === 'string' &&
+        /^\d{4}-\d{2}-\d{2}$/.test(pp.startDate) && /^\d{4}-\d{2}-\d{2}$/.test(pp.endDate) &&
+        pp.startDate <= pp.endDate && pp.freq !== 'weekplan';
+      if (!okPeriod) { delete pp.startDate; delete pp.endDate; planMetaDirty = true; }
+    }
     if (typeof pp.color !== 'string' || !/^#[0-9A-Fa-f]{6}$/.test(pp.color)) pp.color = PLAN_COLORS[0];
     if (!planIconKind(pp.icon)) pp.icon = PLAN_ICON_LEGACY[pp.icon] || PLAN_ICONS[0].id;
     if (pp.freq === 'weekplan') {
@@ -8169,10 +8192,35 @@
     for (var i = 0; i < keys.length; i++) { n++; if (n >= goal) return keys[i]; }
     return keys.length ? keys[keys.length - 1] : todayKey;
   }
-  // 创建日之前完全不显示；达成目标后今天/未来不占位置（收进「完成任务」），但从创建到达成之间的历史日子仍显示
+  // 指定的时间段（startDate–endDate），没设或不合法/周计划返回 null
+  function planPeriod(p) {
+    if (!p || p.freq === 'weekplan') return null;
+    var s = p.startDate, e = p.endDate;
+    if (typeof s !== 'string' || typeof e !== 'string') return null;
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(s) || !/^\d{4}-\d{2}-\d{2}$/.test(e) || s > e) return null;
+    return { start: s, end: e };
+  }
+  function planPeriodStart(p) { var per = planPeriod(p); return per ? per.start : ''; }
+  // 时间段已过、仍没达成目标：继续往下顺延（照常显示、可以打卡），并标红
+  function planOverdue(p) {
+    var per = planPeriod(p);
+    if (!per || planGoalDone(p)) return false;
+    return todayKey > per.end;
+  }
+  function planPeriodLabel(p) {
+    var per = planPeriod(p);
+    if (!per) return '';
+    var a = parseKey(per.start), b = parseKey(per.end);
+    var withYear = a.getFullYear() !== b.getFullYear();
+    var fmt = function (d) { return (withYear ? d.getFullYear() + '年' : '') + (d.getMonth() + 1) + '月' + d.getDate() + '日'; };
+    return fmt(a) + '–' + fmt(b);
+  }
+  // 创建日与时间段开始日之前完全不显示；达成目标后今天/未来不占位置（收进「完成任务」），但从开始到达成之间的历史日子仍显示
   function planVisibleOn(p, key) {
     var cd = planCreatedDate(p);
     if (cd && key < cd) return false;
+    var per = planPeriod(p);
+    if (per && key < per.start) return false;
     if (planGoalDone(p)) { var dd = planDoneDate(p); return key < todayKey && key <= dd; }
     return true;
   }
@@ -8385,6 +8433,8 @@
   function planCardHTML(p) {
     if (p.freq === 'weekplan') return weekPlanCardHTML(p);
     var total = planTotal(p, sel), goal = p.goal || 30, pct = Math.round(Math.min(1, total / goal) * 100);
+    var overdue = planOverdue(p), periodTxt = planPeriodLabel(p);
+    var ringColor = overdue ? '#C0533A' : p.color;
     var streak = planCurrentStreak(p, sel), longest = planLongestStreak(p, sel);
     var kind = planKindOn(p, sel);
     var doneToday = !!kind;
@@ -8400,7 +8450,7 @@
     if (doneToday) { mainBtnCls += ' done'; mainBtnTxt = sel === todayKey ? '✓ 今日已打卡' : (kind === 'makeup' ? '✓ 已补卡' : '✓ 已打卡'); }
     else if (isFuture) { mainBtnCls += ' notyet'; mainBtnTxt = '未到时间不能打卡'; }
     else if (isPast) { mainBtnCls += ' makeup-btn'; mainBtnTxt = '补卡'; mainMkAttr = ' data-makeup-btn="1"'; }
-    else { mainBtnStyle = ' style="background:' + esc(p.color) + ';color:' + planBtnTextColor(p.color) + '"'; }
+    else { mainBtnStyle = ' style="background:' + esc(ringColor) + ';color:' + planBtnTextColor(ringColor) + '"'; }
     var meta = '<div class="plan-meta plan-meta-bar">' +
       '<span>' + (weekly ? '连续达标 ' + streak + ' 周' : '连续 ' + streak + ' 天') + '</span>' +
       '<span>' + (weekly ? '最长 ' + longest + ' 周' : '最长 ' + longest + ' 天') + '</span>' +
@@ -8408,11 +8458,15 @@
       reGoalBtn +
       '<button class="' + mainBtnCls + '" type="button" data-plan-check="' + esc(p.id) + '"' + mainMkAttr + mainBtnStyle + ' aria-pressed="' + (doneToday ? 'true' : 'false') + '">' + mainBtnTxt + '</button>' +
     '</div>';
-    return '<div class="plan-card" data-plan-id="' + esc(p.id) + '">' +
+    return '<div class="plan-card' + (overdue ? ' overdue' : '') + '" data-plan-id="' + esc(p.id) + '">' +
       '<div class="plan-top">' +
-        '<div class="plan-title"><b>' + esc(p.name) + '</b><small>' + esc(sub) + '</small></div>' +
+        '<div class="plan-title">' +
+          '<div class="plan-title-row"><b>' + esc(p.name) + '</b>' + (overdue ? '<span class="plan-overdue-tag">超期顺延</span>' : '') + '</div>' +
+          '<small>' + esc(sub) + '</small>' +
+          (periodTxt ? '<span class="plan-period">' + esc(periodTxt) + '</span>' : '') +
+        '</div>' +
         '<div class="plan-ring" title="累计 ' + total + ' / ' + goal + ' 次">' +
-          '<svg viewBox="0 0 44 44"><circle class="ring-bg" cx="22" cy="22" r="18"/><circle class="ring-fg" cx="22" cy="22" r="18" style="stroke:' + esc(p.color) + '" stroke="' + esc(p.color) + '" stroke-dasharray="' + circ + '" stroke-dashoffset="' + off.toFixed(1) + '"/></svg>' +
+          '<svg viewBox="0 0 44 44"><circle class="ring-bg" cx="22" cy="22" r="18"/><circle class="ring-fg" cx="22" cy="22" r="18" style="stroke:' + esc(ringColor) + '" stroke="' + esc(ringColor) + '" stroke-dasharray="' + circ + '" stroke-dashoffset="' + off.toFixed(1) + '"/></svg>' +
           '<b>' + pct + '%</b>' +
         '</div>' +
       '</div>' + meta +
@@ -8451,8 +8505,9 @@
       return;
     }
     var allGoalDone = plans.every(function (p) { return planGoalDone(p); });
+    var hasUpcoming = plans.some(function (p) { var per = planPeriod(p); return per && todayKey < per.start; });
     listEl.innerHTML = activePlans.length ? activePlans.map(planCardHTML).join('') :
-      '<div class="plan-empty"><b>' + (allGoalDone ? '计划都达成目标啦' : '这一天还没有长期计划') + '</b></div>';
+      '<div class="plan-empty"><b>' + (allGoalDone ? '计划都达成目标啦' : (hasUpcoming ? '还没有到时间的计划' : '这一天还没有长期计划')) + '</b></div>';
   }
 
   // 顶栏「补卡 ×N」：先选哪个计划（周计划再选哪一项），再选补哪一天
@@ -8531,6 +8586,8 @@
     var it = itemId ? wpItemById(p, itemId) : null;
     if (itemId && !it) return;
     var cd = planCreatedDate(p) || todayKey;
+    var ps = planPeriodStart(p);
+    if (ps && ps > cd) cd = ps;
     var rows = [], cur = addDays(todayKey, -1), guard = 0;
     while (cur >= cd && guard++ < 180 && rows.length < 80) {
       var done = it ? !!wpKind(p, it.id, planWeekKey(cur)) : planDone(p, cur);
@@ -8581,6 +8638,8 @@
   function planMakeupDayOn(p, key) {
     var cd = planCreatedDate(p);
     if (cd && key < cd) { toast('还没建这个计划，这一天不能补卡'); return false; }
+    var ps = planPeriodStart(p);
+    if (ps && key < ps) { toast('还没到这个计划的时间段，这一天不能补卡'); return false; }
     if (planDone(p, key)) { toast('这一天已经打过卡啦'); return false; }
     if (!planScheduledOn(p, key)) { toast('这一天本来不用打卡，不用补卡'); return false; }
     planRefreshMakeup(true);
@@ -8601,6 +8660,8 @@
     var p = planById(id);
     if (!p || p.freq === 'weekplan') return false;
     if (key > todayKey) { toast('未到时间不能打卡'); return false; }
+    var ps = planPeriodStart(p);
+    if (ps && key < ps) { toast('还没到这个计划的时间段'); return false; }
     var had = planKindOn(p, key);
     if (!had && key < todayKey) return planMakeupDayOn(p, key);
     if (!planLog[id]) planLog[id] = {};
@@ -8716,8 +8777,9 @@
       name: p.name, icon: p.icon, color: p.color, freq: p.freq,
       weeklyTarget: p.weeklyTarget || 3, weekdays: (p.weekdays || [1, 2, 3, 4, 5]).slice(),
       goal: p.goal || 30,
+      periodOn: !!planPeriod(p), startDate: (p && typeof p.startDate === 'string') ? p.startDate : '', endDate: (p && typeof p.endDate === 'string') ? p.endDate : '',
       items: (p.freq === 'weekplan' ? wpItems(p) : []).map(function (it) { return { id: it.id, name: it.name, days: (it.days || []).slice() }; })
-    } : { name: '', icon: PLAN_ICONS[0].id, color: PLAN_COLORS[0], freq: 'daily', weeklyTarget: 3, weekdays: [1, 2, 3, 4, 5], goal: 30, items: [newDraftItem()] };
+    } : { name: '', icon: PLAN_ICONS[0].id, color: PLAN_COLORS[0], freq: 'daily', weeklyTarget: 3, weekdays: [1, 2, 3, 4, 5], goal: 30, periodOn: false, startDate: '', endDate: '', items: [newDraftItem()] };
     if (!planDraft.items || !planDraft.items.length) planDraft.items = [newDraftItem()];
     var title = document.getElementById('planEditTitle');
     if (title) title.textContent = p ? '编辑计划' : '新建计划';
@@ -8776,6 +8838,21 @@
         '<div class="plan-items" id="planItems">' + rows + '</div>' +
         '<button class="plan-item-add" id="planItemAdd" type="button">＋ 再加一项</button></div>';
     }
+    var periodField = '';
+    if (d.freq !== 'weekplan') {
+      var pBtns = [['none', '不限时间'], ['range', '指定时间段']].map(function (o) {
+        var on = (o[0] === 'range') === !!d.periodOn;
+        return '<button class="seg-btn' + (on ? ' active' : '') + '" type="button" data-pperiod="' + o[0] + '">' + o[1] + '</button>';
+      }).join('');
+      periodField = '<div class="plan-field" id="planPeriodField"><span class="plan-label">计划时间段</span>' +
+        '<div class="seg plan-seg" id="planPeriodSeg">' + pBtns + '</div>' +
+        (d.periodOn ? '<div class="plan-period-row" id="planPeriodRow">' +
+          '<input class="plan-date-input" id="planStartInput" type="date" aria-label="开始日期" value="' + esc(d.startDate || '') + '">' +
+          '<span class="plan-period-sep">至</span>' +
+          '<input class="plan-date-input" id="planEndInput" type="date" aria-label="结束日期" value="' + esc(d.endDate || '') + '">' +
+        '</div>' : '') +
+      '</div>';
+    }
     box.innerHTML =
       '<div class="plan-field"><label class="plan-label" for="planNameInput">计划名称</label>' +
         '<input class="plan-name-input" id="planNameInput" type="text" maxlength="16" placeholder="比如：每天喝八杯水" autocomplete="off" value="' + esc(d.name) + '"></div>' +
@@ -8786,6 +8863,7 @@
       itemsHtml +
       (d.freq !== 'weekplan' ? '<div class="plan-field"><span class="plan-label">总目标（累计打卡次数）</span><div class="seg plan-seg" id="planGoalSeg">' + goalBtns + '</div>' +
         '<div class="plan-goal-custom"><span>自定义</span><input class="plan-goal-input" id="planGoalCustom" type="number" inputmode="numeric" min="1" max="9999" step="1" placeholder="次数" aria-label="自定义总目标次数" value="' + (PLAN_GOALS.indexOf(d.goal) >= 0 ? '' : esc(String(d.goal || ''))) + '"><span>次</span></div></div>' : '') +
+      periodField +
       '<div class="plan-edit-actions">' +
         '<button class="btn ghost" id="planEditCancel" type="button">取消</button>' +
         '<button class="btn primary" id="planEditSave" type="button">保存</button>' +
@@ -8801,6 +8879,8 @@
       var t = e.target;
       if (!t) return;
       if (t.id === 'planNameInput') { planDraft.name = t.value; return; }
+      if (t.id === 'planStartInput') { planDraft.startDate = t.value || ''; return; }
+      if (t.id === 'planEndInput') { planDraft.endDate = t.value || ''; return; }
       if (t.id === 'planGoalCustom') {
         var gn = parseInt(t.value, 10);
         planDraft.goal = (isFinite(gn) && gn >= 1) ? Math.min(9999, gn) : 0;
@@ -8831,6 +8911,15 @@
       }
       if (t.hasAttribute('data-pwt')) { planDraft.weeklyTarget = Number(t.getAttribute('data-pwt')); renderPlanEditor(); return; }
       if (t.hasAttribute('data-pgoal')) { planDraft.goal = Number(t.getAttribute('data-pgoal')); renderPlanEditor(); return; }
+      if (t.hasAttribute('data-pperiod')) {
+        if (t.getAttribute('data-pperiod') === 'range') {
+          planDraft.periodOn = true;
+          if (!/^\d{4}-\d{2}-\d{2}$/.test(planDraft.startDate || '')) planDraft.startDate = todayKey;
+          if (!/^\d{4}-\d{2}-\d{2}$/.test(planDraft.endDate || '') || planDraft.endDate < planDraft.startDate) planDraft.endDate = addDays(planDraft.startDate, 29);
+        } else planDraft.periodOn = false;
+        renderPlanEditor();
+        return;
+      }
       if (t.hasAttribute('data-pwd')) {
         var n = Number(t.getAttribute('data-pwd'));
         var i = planDraft.weekdays.indexOf(n);
@@ -8901,6 +8990,15 @@
     var goal = Math.floor(Number(planDraft.goal));
     if (!isFinite(goal) || goal < 1) { toast('总目标写个 1–9999 的次数'); return; }
     if (goal > 9999) goal = 9999;
+    var periodOn = planDraft.freq !== 'weekplan' && !!planDraft.periodOn;
+    var startDate = '', endDate = '';
+    if (periodOn) {
+      var sEl = document.getElementById('planStartInput'), eEl = document.getElementById('planEndInput');
+      startDate = sEl ? sEl.value : (planDraft.startDate || '');
+      endDate = eEl ? eEl.value : (planDraft.endDate || '');
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(startDate) || !/^\d{4}-\d{2}-\d{2}$/.test(endDate)) { toast('把开始和结束日期都选上'); return; }
+      if (startDate > endDate) { toast('结束日期不能早于开始日期'); return; }
+    }
     var oldPlan = planEditId ? planById(planEditId) : null;
     var icon = (oldPlan && oldPlan.icon) ? String(oldPlan.icon) : PLAN_ICONS[0].id;
     var data = {
@@ -8910,10 +9008,12 @@
       goal: goal
     };
     if (items) data.items = items;
+    if (periodOn) { data.startDate = startDate; data.endDate = endDate; }
     if (planEditId) {
       var p = planById(planEditId);
       if (p) {
         for (var k in data) p[k] = data[k];
+        if (!periodOn) { delete p.startDate; delete p.endDate; }
         if (p.freq !== 'weekplan') delete p.items;
         // 清理不再存在的项 / 非周计划留下的周记录
         if (weekLog[p.id]) {
