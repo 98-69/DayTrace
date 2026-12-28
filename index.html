@@ -202,11 +202,14 @@
   .hl-sw { display: inline-block; width: 11px; height: 11px; border-radius: 50%; }
   .cal-actions { gap: 3px; flex: none; margin-left: 8px; }
   .cal-top-btn { font-size: 12px; padding: 4px 9px; white-space: nowrap; }
-  #calToday { margin-right: 4px; }
+  #calToday { margin-right: 0; }
+  .makeup-top-btn { color: #8A6A2B; background: #FFF7E8; border-color: #F0DFC0; font-weight: 600; }
+  .makeup-top-btn:active { background: #F5E6C8; }
   @media (max-width: 380px) {
     #view-cal .brand { font-size: 18px; }
-    .cal-actions { gap: 2px; margin-left: 6px; }
-    .cal-top-btn { font-size: 11.5px; padding: 4px 7px; }
+    .cal-actions { gap: 3px; margin-left: 6px; }
+    .cal-top-btn { font-size: 11px; padding: 4px 7px; }
+    .cal-actions .cal-top-btn { padding: 4px 6px; }
   }
   .hl-sw.hl-d { background: #DCEBE5; }
   .hl-sw.hl-r { background: #DFE6F2; }
@@ -851,6 +854,23 @@
   .mood-bar-track { height: 7px; border-radius: 999px; background: #EFE8DD; overflow: hidden; }
   .mood-bar-track i { display: block; height: 100%; border-radius: 999px; }
   .mood-dist-empty { padding: 12px 2px 8px; text-align: center; font-size: 12.5px; color: var(--ink3); }
+  .mood-stack {
+    position: relative; touch-action: none; -webkit-user-select: none; user-select: none; margin-top: 20px; margin-bottom: 16px;
+    box-shadow: 0 -5px 0 -2px #F3ECE2, 0 -6px 0 -1px #E3D9C8, 0 5px 0 -1px #F4EDE3, 0 6px 0 0 #E2D8C7, 0 10px 0 -2px #ECE4D7, 0 11px 0 -1px #D9CFBF;
+    transition: box-shadow 0.24s ease;
+  }
+  .mood-stack-top { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
+  .mood-stack-top b { font-size: 13.5px; color: var(--ink2); font-weight: 600; }
+  .mood-stack-top span { font-size: 11.5px; color: var(--ink3); font-variant-numeric: tabular-nums; }
+  .mood-stack-bar { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 6px; margin-bottom: 6px; }
+  .mood-stack-tabs { display: inline-flex; gap: 4px; }
+  .mood-stack-tabs button { font-family: inherit; font-size: 10.5px; padding: 2px 8px; border-radius: 999px; color: var(--ink3); background: #F5EFE6; border: 1px solid transparent; }
+  .mood-stack-tabs button.on { color: #8A6A2B; background: #FBF0DA; border-color: #EEDBB4; font-weight: 600; }
+  .mood-stack-hint { font-size: 10px; color: var(--ink3); white-space: nowrap; }
+  .mood-stack-body.anim-y { animation: moodLayerY 0.26s cubic-bezier(0.2, 0.8, 0.3, 1); }
+  .mood-stack-body.anim-x { animation: moodLayerX 0.26s cubic-bezier(0.2, 0.8, 0.3, 1); }
+  @keyframes moodLayerY { 0% { opacity: 0.2; transform: translateY(var(--stack-enter-y, 26px)) scale(0.95); } 100% { opacity: 1; transform: none; } }
+  @keyframes moodLayerX { 0% { opacity: 0.2; transform: translateX(var(--stack-enter-x, 24px)) scale(0.95); } 100% { opacity: 1; transform: none; } }
   #dstatGrid.dstat-mood-cal { row-gap: 5px; }
   #dstatGrid.dstat-mood-cal .dstat-day { min-height: 50px; padding: 4px 2px 3px; border-radius: 12px; justify-content: center; gap: 1px; }
   #dstatGrid.dstat-mood-cal .dstat-day .num { width: auto; height: auto; background: none; box-shadow: none; font-size: 10.5px; line-height: 13px; color: var(--ink3); font-weight: 500; }
@@ -1570,8 +1590,8 @@
   .plan-home-title { min-width: 0; }
   .plan-home-title h2 { margin: 0; font-family: var(--serif); font-size: 17.5px; font-weight: 600; letter-spacing: 0.5px; color: var(--ink); line-height: 1.25; }
   .plan-home-sub { display: flex; align-items: center; justify-content: flex-end; flex-wrap: nowrap; gap: 6px; margin-top: 0; min-width: 0; }
-  .plan-sum-line { display: flex; align-items: center; justify-content: center; flex-wrap: nowrap; gap: 8px; margin-top: 8px; padding: 7px 8px; background: var(--card); border: 1px solid var(--line2); border-radius: 11px; font-size: 12px; color: var(--ink3); white-space: nowrap; }
-  .plan-sum-line b { color: var(--accent-deep); font-size: 14px; font-weight: 600; font-variant-numeric: tabular-nums; }
+  .plan-sum-inline { font-size: 11.5px; color: var(--ink3); white-space: nowrap; font-variant-numeric: tabular-nums; }
+  .plan-sum-inline b { color: var(--accent-deep); font-weight: 600; font-size: 12.5px; }
   .plan-list { display: flex; flex-direction: column; gap: 8px; margin-top: 8px; }
   .plan-empty { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 10px 12px; background: #FFFDF9; border: 1px solid var(--line2); border-radius: 14px; }
   .plan-empty b { font-size: 13.5px; font-weight: 600; color: var(--ink); }
@@ -1604,6 +1624,16 @@
   .plan-check.ghost-mk.full { flex: 1; width: 100%; }
   .plan-check.ghost-mk:active { background: #F5E6C8; }
   .plan-goal-re { font-size: 11px; color: var(--teal); background: var(--teal-soft); border-radius: 999px; padding: 2px 8px; }
+  .plan-meta-bar { flex-wrap: nowrap; gap: 5px 9px; margin-top: 9px; font-size: 11.5px; }
+  .plan-check-inline { flex: none; margin-left: auto; width: auto; min-width: 0; height: 30px; padding: 0 10px; border-radius: 999px; font-size: 12px; font-weight: 600; white-space: nowrap; }
+  .plan-check-inline.notyet { font-size: 11px; padding: 0 8px; }
+  .plan-day-empty { padding: 10px 4px 4px; }
+  @media (max-width: 380px) {
+    .plan-meta-bar { gap: 6px; font-size: 11px; }
+    .plan-meta-bar .plan-stars { display: none; }
+    .plan-check-inline { height: 28px; padding: 0 8px; font-size: 11.5px; }
+    .plan-check-inline.notyet { font-size: 10.5px; padding: 0 6px; }
+  }
   .mk-sub { font-size: 12px; color: var(--ink3); margin: 2px 0 8px; }
   .mk-list { display: flex; flex-direction: column; gap: 6px; max-height: 44vh; overflow-y: auto; }
   .mk-day-row { display: flex; align-items: center; justify-content: space-between; width: 100%; padding: 10px 12px; border-radius: 12px; border: 1px solid var(--line2); background: #FFFDF9; font-size: 14px; color: var(--ink); text-align: left; font-family: inherit; }
@@ -1756,6 +1786,7 @@
         <div class="brand">日迹</div>
         <div class="brand-actions cal-actions">
           <button class="pill-btn cal-top-btn" id="calToday" type="button">回到今天</button>
+          <button class="pill-btn cal-top-btn makeup-top-btn" id="planMakeupBadge" type="button" aria-label="补卡，选择补哪一天" title="点我选漏打的日子补卡">补卡 ×0</button>
           <button class="pill-btn cal-top-btn" id="quickNew" type="button" aria-label="新建">新建</button>
           <button class="pill-btn cal-top-btn" id="quickEdit" type="button" aria-label="编辑">编辑</button>
         </div>
@@ -1786,11 +1817,9 @@
         <div class="plan-home-head">
           <div class="plan-home-title"><h2>长期计划</h2></div>
           <div class="plan-home-sub">
-            <span class="plan-cards" id="planMakeupBadge">补卡 ×0</span>
-            <span class="plan-makeup-next" id="planMakeupNext"></span>
+            <span class="plan-sum-inline hidden" id="planSum"></span>
           </div>
         </div>
-        <div class="plan-sum-line" id="planSum"></div>
         <div class="plan-list" id="planList"></div>
       </section>
 
@@ -2036,7 +2065,8 @@
                   <p><span class="dot">·</span>长日记自动分页，可设纯色或照片当背景壁纸</p>
                   <p><span class="dot">·</span>点「图片」先选中再拖动，防误触</p>
                   <p><span class="dot">·</span>长期计划：每天 / 每周几次 / 指定星期 / 周计划</p>
-                  <p><span class="dot">·</span>点过去的日子可补卡；达成总目标的计划会收起</p>
+                  <p><span class="dot">·</span>点顶栏「补卡 ×N」选漏打的日子补；达成目标的计划收进「完成任务」</p>
+                  <p id="aboutMakeupRule"><span class="dot">·</span>补卡说明：连续打卡满 7 天送 1 张（最多攒 3 张），同一天不重复送；点补卡可自选补哪一天，建计划前与不用打卡的日子不能补</p>
                   <p><span class="dot">·</span>长期待办：不限日期，也可指定某一天；完成算打卡</p>
                   <p><span class="dot">·</span>「我的」三格点开：日记/打卡热力图，心情看分布与心情月历</p>
                 </div></div>
@@ -2083,7 +2113,7 @@
               <span class="row-main"><b>动图只支持 GIF</b><small>日记图片、心情图、头像都能用 GIF 动图；手机拍的「实况/动态照片」请先在相册里「导出 GIF」再导入。普通 GIF 直接选入即可，不会再弹动态照片识别提示</small></span>
             </div>
           </div>
-          <p class="ver">日迹 · v0.1.75</p>
+          <p class="ver">日迹 · v0.1.76</p>
           </div>
         </div>
 
@@ -2246,7 +2276,7 @@
         </div>
       </div>
       <div class="dstat-summary" id="dstatSummary"></div>
-      <div class="mood-dist hidden" id="dstatMoodDist"></div>
+      <div class="mood-dist mood-stack hidden" id="dstatMoodDist"></div>
       <div class="dstat-month">
         <button class="icon-btn" id="dstatPrev" type="button" aria-label="上个月">
           <svg class="ic" viewBox="0 0 24 24"><path d="m14.5 6-6 6 6 6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
@@ -4539,19 +4569,63 @@
     renderDiaryStatsSummary();
     renderDiaryStatsCalendar();
   }
-  function renderDstatMoodDist() {
+  // 心情分布叠层当前所在层：month（本月）/ year1（近一年）/ year（当年）
+  var moodDistLayer = 'month';
+  var diaryBackStats = null;   // 从统计面板（心情统计）点进某天日记后，返回键回面板用的上下文
+  function moodRangeBreakdown(startK, endK) {
+    var byId = {}, total = 0;
+    Object.keys(diary).forEach(function (k) {
+      if (k < startK || k > endK) return;
+      var mo = diary[k] && getMood(diary[k].mood);
+      if (!mo) return;
+      byId[mo.id] = (byId[mo.id] || 0) + 1;
+      total++;
+    });
+    var list = MOODS.filter(function (mo) { return byId[mo.id]; }).map(function (mo) { return { mood: mo, n: byId[mo.id] }; });
+    list.sort(function (a, b) { return b.n - a.n; });
+    return { list: list, total: total, top: list.length ? list[0].mood : null, topN: list.length ? list[0].n : 0 };
+  }
+  function moodLayerData() {
+    if (moodDistLayer === 'year1') return { title: '近一年心情分布', emptyTxt: '近一年还没有记下心情', bd: moodRangeBreakdown(addDays(todayKey, -364), todayKey) };
+    if (moodDistLayer === 'year') {
+      var yy = parseKey(todayKey).getFullYear();
+      return { title: yy + '年心情分布', emptyTxt: '今年还没有记下心情', bd: moodRangeBreakdown(yy + '-01-01', yy + '-12-31') };
+    }
+    return { title: (dstatMonth.m + 1) + '月心情分布', emptyTxt: '这个月还没有记下心情', bd: moodMonthBreakdown(dstatMonth.y, dstatMonth.m) };
+  }
+  function switchMoodDistLayer(target, axis, enterPx) {
+    if (target !== 'month' && target !== 'year1' && target !== 'year') return false;
+    moodDistLayer = target;
+    renderDstatMoodDist(axis || (target === 'year' ? 'x' : 'y'), enterPx);
+    return true;
+  }
+  function handleMoodStackSwipe(dx, dy) {
+    var ax = Math.abs(dx), ay = Math.abs(dy);
+    if (Math.max(ax, ay) < 32) return false;
+    if (ay >= ax) {
+      // 往上滑或往下滑：在本月与「近一年心情分布」之间翻层；新卡按滑动方向从下方顶入或从上方落入
+      var vTarget = moodDistLayer === 'year1' ? 'month' : 'year1';
+      return switchMoodDistLayer(vTarget, 'y', dy < 0 ? 26 : -26);
+    }
+    // 往左滑或往右滑：切到「当年心情分布」（已在当年则切回本月）；左滑新卡从右进、右滑从左进
+    var hTarget = moodDistLayer === 'year' ? 'month' : 'year';
+    return switchMoodDistLayer(hTarget, 'x', dx < 0 ? 24 : -24);
+  }
+  function renderDstatMoodDist(animAxis, enterPx) {
     var box = document.getElementById('dstatMoodDist');
     if (!box) return;
     if (dstatMode !== 'mood') { box.classList.add('hidden'); box.innerHTML = ''; return; }
     box.classList.remove('hidden');
-    var bd = moodMonthBreakdown(dstatMonth.y, dstatMonth.m);
+    var d = moodLayerData(), bd = d.bd;
     var maxN = bd.list.length ? bd.list[0].n : 1;
-    var head = '<div class="mood-dist-head"><b>' + (dstatMonth.m + 1) + '月心情分布</b><span>' + (bd.total ? ('共 ' + bd.total + ' 天') : '') + '</span></div>';
-    if (!bd.list.length) {
-      box.innerHTML = head + '<div class="mood-dist-empty">这个月还没有记下心情</div>';
-      return;
+    function tabBtn(key, label) {
+      return '<button type="button" data-mood-layer="' + key + '" class="' + (moodDistLayer === key ? 'on' : '') + '" aria-pressed="' + (moodDistLayer === key ? 'true' : 'false') + '">' + label + '</button>';
     }
-    box.innerHTML = head + bd.list.map(function (it) {
+    var head = '<div class="mood-stack-top"><b>' + esc(d.title) + '</b><span>' + (bd.total ? ('共 ' + bd.total + ' 天') : '') + '</span></div>' +
+      '<div class="mood-stack-bar"><div class="mood-stack-tabs">' +
+        tabBtn('month', '本月') + tabBtn('year1', '近一年') + tabBtn('year', '当年') +
+      '</div><span class="mood-stack-hint">上下滑近一年 · 左右滑当年</span></div>';
+    var body = !bd.list.length ? '<div class="mood-dist-empty">' + esc(d.emptyTxt) + '</div>' : bd.list.map(function (it) {
       var pct = Math.round(it.n / bd.total * 100);
       var w = Math.max(6, Math.round(it.n / maxN * 100));
       return '<div class="mood-bar-row" data-mood-bar="' + esc(it.mood.id) + '">' +
@@ -4559,6 +4633,13 @@
         '<div class="mood-bar-body"><div class="mood-bar-top"><b>' + esc(it.mood.name) + '</b><span>' + it.n + ' 天 · ' + pct + '%</span></div>' +
         '<div class="mood-bar-track"><i style="width:' + w + '%;background:' + it.mood.color + '"></i></div></div></div>';
     }).join('');
+    box.innerHTML = head + '<div class="mood-stack-body">' + body + '</div>';
+    if (animAxis) {
+      var prop = animAxis === 'x' ? '--stack-enter-x' : '--stack-enter-y';
+      if (typeof enterPx === 'number') box.style.setProperty(prop, enterPx + 'px'); else box.style.removeProperty(prop);
+      var bEl = box.querySelector('.mood-stack-body');
+      if (bEl) bEl.classList.add(animAxis === 'x' ? 'anim-x' : 'anim-y');
+    }
   }
   function renderDiaryStatsSummary() {
     var sumEl = document.getElementById('dstatSummary');
@@ -4687,14 +4768,15 @@
     }
     grid.innerHTML = html;
   }
-  function openDiaryStats(mode) {
+  function openDiaryStats(mode, ym) {
     dstatMode = (mode === 'mood' || mode === 'checkin') ? mode : 'diary';
     var conf = DSTAT_MODES[dstatMode];
     flushDiary();
-    // 日记/打卡停到选中日期月份；心情统计默认打开本月
+    moodDistLayer = 'month';
+    // 日记/打卡停到选中日期月份；心情统计默认打开本月（返回时可指定恢复月份）
     var baseKey = dstatMode === 'mood' ? todayKey : sel;
-    dstatMonth.y = parseKey(baseKey).getFullYear();
-    dstatMonth.m = parseKey(baseKey).getMonth();
+    dstatMonth.y = (ym && typeof ym.y === 'number') ? ym.y : parseKey(baseKey).getFullYear();
+    dstatMonth.m = (ym && typeof ym.m === 'number') ? ym.m : parseKey(baseKey).getMonth();
     var titleEl = document.getElementById('diaryStatsTitle');
     if (titleEl) titleEl.textContent = conf.title;
     var tipEl = document.getElementById('dstatTip');
@@ -4760,12 +4842,47 @@
       renderDiaryStatsCalendar();
       renderDiaryStatsSummary();
     });
+    var mkStack = document.getElementById('dstatMoodDist');
+    if (mkStack) {
+      mkStack.addEventListener('click', function (e) {
+        var tb = e.target.closest ? e.target.closest('[data-mood-layer]') : null;
+        if (!tb) return;
+        switchMoodDistLayer(tb.getAttribute('data-mood-layer'));
+      });
+      var mSwipe = { down: false, x: 0, y: 0 };
+      mkStack.addEventListener('pointerdown', function (e) {
+        if (e.target.closest && e.target.closest('[data-mood-layer]')) { mSwipe.down = false; return; }
+        mSwipe.down = true; mSwipe.x = e.clientX; mSwipe.y = e.clientY;
+        try { mkStack.setPointerCapture(e.pointerId); } catch (err) {}
+      });
+      mkStack.addEventListener('pointermove', function (e) {
+        if (!mSwipe.down) return;
+        var b = mkStack.querySelector('.mood-stack-body');
+        if (!b) return;
+        var dx = (e.clientX - mSwipe.x) * 0.18, dy = (e.clientY - mSwipe.y) * 0.18;
+        b.style.transform = 'translate(' + Math.round(dx) + 'px, ' + Math.round(dy) + 'px)';
+        b.style.opacity = '0.92';
+      });
+      mkStack.addEventListener('pointerup', function (e) {
+        if (!mSwipe.down) return;
+        mSwipe.down = false;
+        handleMoodStackSwipe(e.clientX - mSwipe.x, e.clientY - mSwipe.y);
+      });
+      mkStack.addEventListener('pointercancel', function () {
+        mSwipe.down = false;
+        var b = mkStack.querySelector('.mood-stack-body');
+        if (b) { b.style.transform = ''; b.style.opacity = ''; }
+      });
+    }
     var grid = document.getElementById('dstatGrid');
     if (grid) grid.addEventListener('click', function (e) {
       var day = e.target.closest ? e.target.closest('[data-skey]') : null;
       if (!day || day.disabled) return;
+      var jumpKey = day.getAttribute('data-skey');
+      if (dstatMode === 'mood') diaryBackStats = { mode: 'mood', y: dstatMonth.y, m: dstatMonth.m };
+      else diaryBackStats = null;
       closeDiaryStats();
-      openDiaryOnDate(day.getAttribute('data-skey'));
+      openDiaryOnDate(jumpKey);
     });
     // 日历弹窗内的搜索：复用 diarySearchRows，结果点击跳转到那天
     var dInp = document.getElementById('dstatSearchInput');
@@ -4984,6 +5101,7 @@
 
   /* ================= 标签页切换 ================= */
   function switchTab(name, keepSel) {
+    if (!keepSel && typeof diaryBackStats !== 'undefined' && diaryBackStats) diaryBackStats = null;
     if (name !== tab && typeof clearReturnToPicker !== 'undefined' && clearReturnToPicker) {
       clearReturnToPicker = false;
       if (typeof syncClearReturnBar === 'function') syncClearReturnBar();
@@ -5088,6 +5206,12 @@
       if (isRecording()) { cancelRec(); return true; }
       if (tab === 'data' && isMineDetailOpen()) { mineGoHome(); return true; }
       if (typeof clearReturnToPicker !== 'undefined' && clearReturnToPicker && tab === 'diary') { returnToClearPicker(); return true; }
+      if (typeof diaryBackStats !== 'undefined' && diaryBackStats && tab === 'diary') {
+        var bSt = diaryBackStats; diaryBackStats = null;
+        if (tab !== 'data') switchTab('data');
+        openDiaryStats(bSt.mode, { y: bSt.y, m: bSt.m });
+        return true;
+      }
     } catch (e) {}
     var nowBack = Date.now();
     if (nowBack - lastRootBackAt < 2000) { lastRootBackAt = 0; return false; }
@@ -6252,8 +6376,8 @@
         clearCalYM = { y: dk2.getFullYear(), m: dk2.getMonth() };
         openDiaryOnDate(k);
         clearReturnToPicker = true;
+        diaryBackStats = null;
         syncClearReturnBar();
-        toast('核对这一天，按返回键或点上方按钮回清除数据');
         return;
       }
       var prevSel = !!clearSelDays[k];
@@ -8074,11 +8198,11 @@
 
   function planKindOn(p, key) { var l = planLog[p.id]; return l ? (l[key] || '') : ''; }
   function planDone(p, key) { return !!planKindOn(p, key); }
-  function planTotal(p) {
+  function planTotal(p, until) {
     if (p.freq === 'weekplan') return wpTotalCompletions(p);
     var l = planLog[p.id]; if (!l) return 0;
     var n = 0;
-    for (var k in l) if (Object.prototype.hasOwnProperty.call(l, k) && l[k]) n++;
+    for (var k in l) if (Object.prototype.hasOwnProperty.call(l, k) && l[k] && (!until || k <= until)) n++;
     return n;
   }
   function planGoalDone(p) { return !!p && p.freq !== 'weekplan' && !p.goalOff && planTotal(p) >= (p.goal || 30); }
@@ -8119,17 +8243,18 @@
     for (var i = 0; i < 7; i++) if (l[addDays(start, i)]) n++;
     return n;
   }
-  function planCurrentStreak(p) {
+  function planCurrentStreak(p, until) {
+    until = until || todayKey;
     if (p.freq === 'weekly' || p.freq === 'weekplan') {
       var target = planWeekTarget(p);
-      var wk = planWeekKey(todayKey);
-      if (planWeekCount(p, todayKey) < target) wk = addDays(wk, -7);
+      var wk = planWeekKey(until);
+      if (planWeekCount(p, until) < target) wk = addDays(wk, -7);
       var n = 0, guard = 0;
       while (guard++ < 520 && planWeekCount(p, wk) >= target) { n++; wk = addDays(wk, -7); }
       return n;
     }
-    var d = todayKey;
-    // 今天还没过完：今天没打不算断，从昨天接着数
+    var d = until;
+    // 截止日还没过完：当天没打不算断，从前一天接着数
     if (!planScheduledOn(p, d) || !planDone(p, d)) d = addDays(d, -1);
     var c = 0, g = 0;
     while (g++ < 3000) {
@@ -8139,7 +8264,8 @@
     }
     return c;
   }
-  function planLongestStreak(p) {
+  function planLongestStreak(p, until) {
+    until = until || todayKey;
     if (p.freq === 'weekly' || p.freq === 'weekplan') {
       var target = planWeekTarget(p), weeks = {};
       if (p.freq === 'weekplan') {
@@ -8153,7 +8279,8 @@
         var dl = Object.keys(lw).filter(function (k) { return !!lw[k]; }).sort();
         dl.forEach(function (k) { var w2 = planWeekKey(k); weeks[w2] = (weeks[w2] || 0) + 1; });
       }
-      var wks = Object.keys(weeks).sort(), best = 0, run = 0, prev = '';
+      var wkCut = planWeekKey(until);
+      var wks = Object.keys(weeks).filter(function (w3) { return w3 <= wkCut; }).sort(), best = 0, run = 0, prev = '';
       wks.forEach(function (w3) {
         if (weeks[w3] < target) return;
         run = (prev && addDays(prev, 7) === w3) ? run + 1 : 1;
@@ -8162,10 +8289,10 @@
       return best;
     }
     var l = planLog[p.id]; if (!l) return 0;
-    var dates = Object.keys(l).filter(function (k) { return !!l[k]; }).sort();
+    var dates = Object.keys(l).filter(function (k) { return !!l[k] && k <= until; }).sort();
     if (!dates.length) return 0;
     var bestD = 0, runD = 0, cur = dates[0], guard = 0;
-    while (cur <= todayKey && guard++ < 4000) {
+    while (cur <= until && guard++ < 4000) {
       if (planScheduledOn(p, cur)) {
         if (l[cur]) { runD++; if (runD > bestD) bestD = runD; } else runD = 0;
       }
@@ -8173,10 +8300,25 @@
     }
     return bestD;
   }
-  function planStars(p) {
-    var t = planTotal(p), n = 0;
+  function planStars(p, until) {
+    var t = planTotal(p, until), n = 0;
     for (var i = 0; i < PLAN_MILESTONES.length; i++) if (t >= PLAN_MILESTONES[i]) n++;
     return n;
+  }
+  // 截至某日（含当天）的全局累计打卡天数与历史最长连续天数（计划 + 待办，随选中日期变）
+  function planGlobalStatsUntil(key) {
+    var days = {};
+    for (var id in planLog) {
+      if (!Object.prototype.hasOwnProperty.call(planLog, id) || !planLog[id]) continue;
+      for (var k in planLog[id]) if (Object.prototype.hasOwnProperty.call(planLog[id], k) && planLog[id][k] && k <= key) days[k] = 1;
+    }
+    if (typeof todoDoneDayMap === 'function') {
+      var tm = todoDoneDayMap();
+      for (var tk in tm) if (tk <= key) days[tk] = 1;
+    }
+    var keys = Object.keys(days).sort(), best = 0, run = 0, prev = '';
+    keys.forEach(function (k) { run = (prev && addDays(prev, 1) === k) ? run + 1 : 1; if (run > best) best = run; prev = k; });
+    return { days: keys.length, best: best };
   }
   function planGlobalStats() {
     var days = {};
@@ -8203,8 +8345,8 @@
   }
 
   /* ---- 渲染 ---- */
-  function planStarText(p) {
-    var stars = planStars(p), starTxt = '';
+  function planStarText(p, until) {
+    var stars = planStars(p, until), starTxt = '';
     for (var i = 0; i < Math.min(stars, 6); i++) starTxt += '★';
     if (stars < 6) starTxt += '☆';
     return starTxt;
@@ -8213,7 +8355,7 @@
     var items = wpItems(p), totalItems = items.length;
     var wk = planWeekKey(sel), doneCount = wpWeekDoneCount(p, wk);
     var pct = totalItems ? Math.round(doneCount / totalItems * 100) : 0;
-    var streak = planCurrentStreak(p), longest = planLongestStreak(p);
+    var streak = planCurrentStreak(p, sel), longest = planLongestStreak(p, sel);
     var circ = 113.1, off = circ * (1 - pct / 100);
     var wkLabel = wk === planWeekKey(todayKey) ? '本周' : '该周';
     var sub = '周计划 · 每周 ' + totalItems + ' 项 · ' + wkLabel + ' ' + doneCount + '/' + totalItems;
@@ -8233,7 +8375,7 @@
     var meta = '<div class="plan-meta">' +
       '<span>连续达标 ' + streak + ' 周</span>' +
       '<span>最长 ' + longest + ' 周</span>' +
-      '<span class="plan-stars" title="里程碑：1 / 7 / 21 / 30 / 60 / 100 次">' + planStarText(p) + '</span>' +
+      '<span class="plan-stars" title="里程碑：1 / 7 / 21 / 30 / 60 / 100 次">' + planStarText(p, sel) + '</span>' +
     '</div>';
     return '<div class="plan-card" data-plan-id="' + esc(p.id) + '">' +
       '<div class="plan-top">' +
@@ -8244,7 +8386,6 @@
         '</div>' +
       '</div>' + meta +
       '<div class="wp-list">' + itemsHtml + '</div>' +
-      '<div class="plan-actions"><button class="plan-check ghost-mk full" type="button" data-makeup-open="' + esc(p.id) + '">补卡</button></div>' +
     '</div>';
   }
   function openQuickNewDialog() {
@@ -8281,8 +8422,8 @@
 
   function planCardHTML(p) {
     if (p.freq === 'weekplan') return weekPlanCardHTML(p);
-    var total = planTotal(p), goal = p.goal || 30, pct = Math.round(Math.min(1, total / goal) * 100);
-    var streak = planCurrentStreak(p), longest = planLongestStreak(p);
+    var total = planTotal(p, sel), goal = p.goal || 30, pct = Math.round(Math.min(1, total / goal) * 100);
+    var streak = planCurrentStreak(p, sel), longest = planLongestStreak(p, sel);
     var kind = planKindOn(p, sel);
     var doneToday = !!kind;
     var isPast = sel < todayKey;
@@ -8292,18 +8433,18 @@
     var circ = 113.1, off = circ * (1 - pct / 100);
     var wkLabel = planWeekKey(sel) === planWeekKey(todayKey) ? '本周' : '该周';
     var sub = planFreqLabel(p) + ' · 累计 ' + total + '/' + goal + ' 次' + (weekly ? ' · ' + wkLabel + ' ' + wkCount + '/' + wkTarget : '');
-    var reGoalBtn = (p.goalOff && total >= goal) ? '<button class="plan-goal-re" type="button" data-plan-redone="' + esc(p.id) + '">标为达成</button>' : '';
-    var meta = '<div class="plan-meta">' +
-      '<span>' + (weekly ? '连续达标 ' + streak + ' 周' : '连续 ' + streak + ' 天') + '</span>' +
-      '<span>' + (weekly ? '最长 ' + longest + ' 周' : '最长 ' + longest + ' 天') + '</span>' +
-      '<span class="plan-stars" title="里程碑：1 / 7 / 21 / 30 / 60 / 100 次">' + planStarText(p) + '</span>' +
-      (total >= goal && !p.goalOff ? '<span class="plan-goal-done">已达成目标</span>' : '') + reGoalBtn +
-    '</div>';
-    var mainBtnCls = 'plan-check', mainBtnTxt = '今日打卡', mainMkAttr = '';
+    var reGoalBtn = (p.goalOff && planTotal(p) >= goal) ? '<button class="plan-goal-re" type="button" data-plan-redone="' + esc(p.id) + '">标为达成</button>' : '';
+    var mainBtnCls = 'plan-check plan-check-inline', mainBtnTxt = '今日打卡', mainMkAttr = '';
     if (doneToday) { mainBtnCls += ' done'; mainBtnTxt = sel === todayKey ? '✓ 今日已打卡' : (kind === 'makeup' ? '✓ 已补卡' : '✓ 已打卡'); }
     else if (isFuture) { mainBtnCls += ' notyet'; mainBtnTxt = '未到时间不能打卡'; }
     else if (isPast) { mainBtnCls += ' makeup-btn'; mainBtnTxt = '补卡'; mainMkAttr = ' data-makeup-btn="1"'; }
-    var sideMk = (sel >= todayKey && !doneToday) ? '<button class="plan-check ghost-mk" type="button" data-makeup-open="' + esc(p.id) + '">补卡</button>' : '';
+    var meta = '<div class="plan-meta plan-meta-bar">' +
+      '<span>' + (weekly ? '连续达标 ' + streak + ' 周' : '连续 ' + streak + ' 天') + '</span>' +
+      '<span>' + (weekly ? '最长 ' + longest + ' 周' : '最长 ' + longest + ' 天') + '</span>' +
+      '<span class="plan-stars" title="里程碑：1 / 7 / 21 / 30 / 60 / 100 次">' + planStarText(p, sel) + '</span>' +
+      reGoalBtn +
+      '<button class="' + mainBtnCls + '" type="button" data-plan-check="' + esc(p.id) + '"' + mainMkAttr + ' aria-pressed="' + (doneToday ? 'true' : 'false') + '">' + mainBtnTxt + '</button>' +
+    '</div>';
     return '<div class="plan-card" data-plan-id="' + esc(p.id) + '">' +
       '<div class="plan-top">' +
         '<div class="plan-title"><b>' + esc(p.name) + '</b><small>' + esc(sub) + '</small></div>' +
@@ -8312,9 +8453,6 @@
           '<b>' + pct + '%</b>' +
         '</div>' +
       '</div>' + meta +
-      '<div class="plan-actions">' +
-        '<button class="' + mainBtnCls + '" type="button" data-plan-check="' + esc(p.id) + '"' + mainMkAttr + ' aria-pressed="' + (doneToday ? 'true' : 'false') + '">' + mainBtnTxt + '</button>' + sideMk +
-      '</div>' +
     '</div>';
   }
 
@@ -8323,31 +8461,54 @@
     var listEl = document.getElementById('planList');
     var sumEl = document.getElementById('planSum');
     var badge = document.getElementById('planMakeupBadge');
-    var nextEl = document.getElementById('planMakeupNext');
     if (badge) badge.textContent = '补卡 ×' + (planMakeup.left || 0);
-    if (nextEl) {
-      nextEl.textContent = (planMakeup.left || 0) >= PLAN_MAKEUP_MAX
-        ? '已攒满 ' + PLAN_MAKEUP_MAX + ' 张'
-        : ('再连续 ' + planMakeupRemain() + ' 天送 1 张');
-    }
+    // 标题右侧放「累计 / 最长」（跟随选中日期累计到那天；选中的那天没打卡就不显示，不再放「当前连续」）
     if (sumEl) {
-      var gs = planGlobalStats();
-      sumEl.innerHTML = '<span>累计 <b>' + gs.days + '</b> 天</span> · <span>当前连续 <b>' + gs.cur + '</b> 天</span> · <span>最长 <b>' + gs.best + '</b> 天</span>';
+      if (dstatHasCheckin(sel)) {
+        var gs = planGlobalStatsUntil(sel);
+        sumEl.innerHTML = '累计 <b>' + gs.days + '</b> 天 · 最长 <b>' + gs.best + '</b> 天';
+        sumEl.classList.remove('hidden');
+      } else {
+        sumEl.innerHTML = '';
+        sumEl.classList.add('hidden');
+      }
     }
     if (!listEl) return;
     var gcdTop = document.getElementById('stGoalDone');
     if (gcdTop) gcdTop.textContent = String(donePlanCount() + (typeof doneTodoCount === 'function' ? doneTodoCount() : 0));
+    var activePlans = plans.filter(function (p) { return planVisibleOn(p, sel); });
+    // 选中过去日期没有可见计划时只给一句「这一天没有计划」，不摆新建按钮
+    if (sel < todayKey && !activePlans.length) {
+      listEl.innerHTML = '<div class="todo-empty plan-day-empty">这一天没有计划</div>';
+      return;
+    }
     if (!plans.length) {
       listEl.innerHTML = '<div class="plan-empty"><b>还没有长期计划</b>' +
         '<button class="plan-empty-add" type="button" data-plan-new>＋ 新建第一个计划</button></div>';
       return;
     }
-    var activePlans = plans.filter(function (p) { return planVisibleOn(p, sel); });
     var allGoalDone = plans.every(function (p) { return planGoalDone(p); });
     listEl.innerHTML = activePlans.length ? activePlans.map(planCardHTML).join('') :
-      '<div class="plan-empty"><b>' + (allGoalDone ? '计划都达成目标啦' : '这一天还没有长期计划') + '</b><button class="plan-empty-add" type="button" data-plan-new>＋ 新建计划</button></div>';
-    var gcd = document.getElementById('stGoalDone');
-    if (gcd) gcd.textContent = String(donePlanCount() + (typeof doneTodoCount === 'function' ? doneTodoCount() : 0));
+      '<div class="plan-empty"><b>' + (allGoalDone ? '计划都达成目标啦' : '这一天还没有长期计划') + '</b></div>';
+  }
+
+  // 顶栏「补卡 ×N」：先选哪个计划（周计划再选哪一项），再选补哪一天
+  function openGlobalMakeupPicker() {
+    if (!plans.length) { toast('还没有长期计划，先新建一个吧'); return; }
+    var rows = plans.map(function (p) {
+      return '<button class="pick-row" type="button" data-gm-plan="' + esc(p.id) + '"><b>' + esc(p.name) + '</b><small>' + esc(planFreqLabel(p)) + '</small></button>';
+    }).join('');
+    var body = '<div class="mk-sub">可用补卡 ×' + (planMakeup.left || 0) + ' · 先选补哪个计划，再选补哪一天</div><div class="pick-list">' + rows + '</div>';
+    var ctl = openDialog({ title: '补卡 · 选计划', body: body, hideCancel: true, okText: '取消' });
+    Array.prototype.forEach.call(el.dlg.querySelectorAll('[data-gm-plan]'), function (b) {
+      b.addEventListener('click', function () {
+        var pid = b.getAttribute('data-gm-plan');
+        var p = planById(pid);
+        ctl.close();
+        if (!p) return;
+        if (p.freq === 'weekplan') openWeekMakeupItemPicker(pid); else openMakeupDates(p, '');
+      });
+    });
   }
 
   /* ---- 打卡反馈：透明 WebM 小狗视频原样播放 + 星星/光晕/尘土/文案氛围（v0.1.68） ---- */
@@ -8839,6 +9000,8 @@
   }
 
   (function bindPlanUI() {
+    var mkBadgeBtn = document.getElementById('planMakeupBadge');
+    if (mkBadgeBtn) mkBadgeBtn.addEventListener('click', openGlobalMakeupPicker);
     var list = document.getElementById('planList');
     if (list) list.addEventListener('click', function (e) {
       var t = e.target.closest ? e.target.closest('button') : null;
@@ -8847,12 +9010,6 @@
       if (t.hasAttribute('data-wp-check')) {
         var card = t.closest ? t.closest('.plan-card') : null;
         if (card) toggleWeekItem(card.getAttribute('data-plan-id'), t.getAttribute('data-wp-check'));
-        return;
-      }
-      if (t.hasAttribute('data-makeup-open')) {
-        var mkPid = t.getAttribute('data-makeup-open');
-        var mkP = planById(mkPid);
-        if (mkP) { if (mkP.freq === 'weekplan') openWeekMakeupItemPicker(mkPid); else openMakeupDates(mkP, ''); }
         return;
       }
       if (t.hasAttribute('data-plan-redone')) {
@@ -9204,6 +9361,13 @@
     if (tdL2 && tdL2.classList.contains('open')) { e.preventDefault(); closeTodoEditor(); return; }
     if (tab === 'data' && isMineDetailOpen()) { e.preventDefault(); mineGoHome(); return; }
     if (typeof clearReturnToPicker !== 'undefined' && clearReturnToPicker && tab === 'diary') { e.preventDefault(); returnToClearPicker(); return; }
+    if (typeof diaryBackStats !== 'undefined' && diaryBackStats && tab === 'diary') {
+      e.preventDefault();
+      var bSt2 = diaryBackStats; diaryBackStats = null;
+      if (tab !== 'data') switchTab('data');
+      openDiaryStats(bSt2.mode, { y: bSt2.y, m: bSt2.m });
+      return;
+    }
   });
   if (!storageOK) document.getElementById('storageWarn').classList.remove('hidden');
   if (!window.AndroidBridge && (/(^|\.)workbuddy\.host$/i.test(location.hostname) || location.hostname === '98-69.github.io')) {
