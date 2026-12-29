@@ -2157,7 +2157,7 @@
               <span class="row-main"><b>动图只支持 GIF</b><small>日记图片、心情图、头像都能用 GIF 动图；手机拍的「实况/动态照片」请先在相册里「导出 GIF」再导入。普通 GIF 直接选入即可，不会再弹动态照片识别提示</small></span>
             </div>
           </div>
-          <p class="ver">日迹 · v0.1.81</p>
+  <p class="ver">日迹 · v0.1.82</p>
           </div>
         </div>
 
@@ -6455,6 +6455,12 @@
   /* ================= 检查更新 ================= */
   var UPDATE_VERSION_URL = 'https://98-69.github.io/DayTrace/version.json';
   var updateChecking = false;
+  var updateOpenedVersion = '';      // 本次页面会话已自动弹过的新版本（避免每次切回都重复打扰）
+  var updatePending = null;          // 检测到新版但当时界面正忙：先存着，等空闲再弹
+  var updatePendingTimer = null;
+  var updateRetryTimer = null;
+  var updateRetryCount = 0;
+  var UPDATE_RETRY_DELAYS = [8000, 20000, 45000];   // 启动时网络失败/清单尚未刷新时的有限重试
 
   function getAppVersion() {
     // 优先读 Android 系统真实安装版本（versionName），避免 .ver 文字被 WebView 缓存或打包差异误导
@@ -6530,6 +6536,66 @@
     return out;
   }
 
+  function updateUiBusy() {
+    if (el.dlg && el.dlg.open) return true;
+    if (document.querySelector('.sheet-layer.open')) return true;
+    var peOpen = document.getElementById('planEditLayer'), tdOpen = document.getElementById('todoEditLayer');
+    if ((peOpen && peOpen.classList.contains('open')) || (tdOpen && tdOpen.classList.contains('open'))) return true;
+    return false;
+  }
+
+  function cancelUpdateRetries() {
+    if (updateRetryTimer) { clearTimeout(updateRetryTimer); updateRetryTimer = null; }
+  }
+
+  function runAutoUpdateCheck() {
+    if (updateChecking) { setTimeout(runAutoUpdateCheck, 500); return; }
+    checkUpdate(true);
+  }
+
+  function scheduleUpdateRetry() {
+    if (updateRetryTimer || updateRetryCount >= UPDATE_RETRY_DELAYS.length) return;
+    var delay = UPDATE_RETRY_DELAYS[updateRetryCount++];
+    updateRetryTimer = setTimeout(function () { updateRetryTimer = null; runAutoUpdateCheck(); }, delay);
+  }
+
+  function schedulePendingUpdate() {
+    if (updatePendingTimer) return;
+    updatePendingTimer = setTimeout(function () {
+      updatePendingTimer = null;
+      if (!updatePending) return;
+      if (updateUiBusy()) { schedulePendingUpdate(); return; }
+      var p = updatePending;
+      updatePending = null;
+      showUpdateDialog(p.data, p.cur);
+    }, 600);
+  }
+
+  function showUpdateDialog(data, cur) {
+    updateOpenedVersion = String(data.version);
+    var inApk = !!(window.AndroidBridge && typeof window.AndroidBridge.openExternal === 'function');
+    var notes = buildUpdateNotes(data, cur);
+    var body = '当前 v' + esc(cur) + '，线上已更新到 <b>v' + esc(String(data.version)) + '</b>。' +
+               (notes.trim() ? '<br><br>' + formatUpdateNotes(notes) : '') +
+               (inApk
+                 ? '<br><br>点“去下载”会在浏览器里打开新版安装包，下载后点开安装即可覆盖升级，日记都不会丢。'
+                 : '<br><br>点“立即更新”会重新载入新版页面。');
+    openDialog({
+      title: '发现新版本 v' + esc(String(data.version)),
+      body: body,
+      okText: inApk ? '去下载' : '立即更新',
+      onOk: function () {
+        if (inApk) {
+          var apkUrl = data.apk || UPDATE_VERSION_URL.replace('version.json', 'download/riji.apk');
+          try { window.AndroidBridge.openExternal(apkUrl); } catch (e) {}
+        } else {
+          var sep = location.search ? location.search + '&' : '?';
+          location.replace(location.pathname + sep + 't=' + Date.now());
+        }
+      }
+    });
+  }
+
   function checkUpdate(isAuto) {
     isAuto = isAuto === true;
     if (updateChecking) return;
@@ -6541,38 +6607,31 @@
       updateChecking = false;
       if (sub && !isAuto) sub.textContent = oldSub;
       if (err === 'local') { if (!isAuto) toast('当前是本地文件版，打开线上链接才能检查更新'); return; }
-      if (err || !data || !data.version) { if (!isAuto) toast('检查更新失败，请检查网络后再试'); return; }
-      var cur = getAppVersion();
-      if (cmpVer(data.version, cur) <= 0) { if (!isAuto) toast('已是最新版本 v' + cur); return; }
-      if (isAuto) {
-        // 已有弹窗/面板开着时不打扰，不打断当前操作
-        if (el.dlg && el.dlg.open) return;
-        if (document.querySelector('.sheet-layer.open')) return;
-        var peOpen = document.getElementById('planEditLayer'), tdOpen = document.getElementById('todoEditLayer');
-        if ((peOpen && peOpen.classList.contains('open')) || (tdOpen && tdOpen.classList.contains('open'))) return;
+      if (err || !data || !data.version) {
+        if (!isAuto) toast('检查更新失败，请检查网络后再试'); else scheduleUpdateRetry();
+        return;
       }
-
-      var inApk = !!(window.AndroidBridge && typeof window.AndroidBridge.openExternal === 'function');
-      var notes = buildUpdateNotes(data, cur);
-      var body = '当前 v' + esc(cur) + '，线上已更新到 <b>v' + esc(String(data.version)) + '</b>。' +
-                 (notes.trim() ? '<br><br>' + formatUpdateNotes(notes) : '') +
-                 (inApk
-                   ? '<br><br>点“去下载”会在浏览器里打开新版安装包，下载后点开安装即可覆盖升级，日记都不会丢。'
-                   : '<br><br>点“立即更新”会重新载入新版页面。');
-      openDialog({
-        title: '发现新版本 v' + esc(String(data.version)),
-        body: body,
-        okText: inApk ? '去下载' : '立即更新',
-        onOk: function () {
-          if (inApk) {
-            var apkUrl = data.apk || UPDATE_VERSION_URL.replace('version.json', 'download/riji.apk');
-            try { window.AndroidBridge.openExternal(apkUrl); } catch (e) {}
-          } else {
-            var sep = location.search ? location.search + '&' : '?';
-            location.replace(location.pathname + sep + 't=' + Date.now());
-          }
+      var cur = getAppVersion();
+      if (cmpVer(data.version, cur) <= 0) {
+        if (!isAuto) toast('已是最新版本 v' + cur); else scheduleUpdateRetry();
+        return;
+      }
+      if (isAuto) {
+        // 同一版本本次打开已提醒过就不重复弹；检测到新版先记着，界面忙完再提醒，不再直接丢弃
+        if (updateOpenedVersion && cmpVer(String(data.version), updateOpenedVersion) <= 0) return;
+        cancelUpdateRetries();
+        if (updateUiBusy()) {
+          updatePending = { data: data, cur: cur };
+          schedulePendingUpdate();
+          return;
         }
-      });
+        updatePending = null;
+        showUpdateDialog(data, cur);
+        return;
+      }
+      cancelUpdateRetries();
+      updatePending = null;
+      showUpdateDialog(data, cur);
     });
   }
   $('#btnUpdate').addEventListener('click', function () { checkUpdate(false); });
@@ -6583,6 +6642,18 @@
     checkUpdate(true);
   }
   setTimeout(autoCheckUpdateOnLaunch, 1600);
+  /* 从后台切回日迹 / 重新回到页面时再检测一次（不重载页面也能看到新版本） */
+  function updateCheckOnResume() {
+    if (!launchUpdateDone) return;
+    updateRetryCount = 0;
+    cancelUpdateRetries();
+    runAutoUpdateCheck();
+  }
+  window.__onAppResume = updateCheckOnResume;
+  document.addEventListener('visibilitychange', function () {
+    if (document.visibilityState === 'visible') updateCheckOnResume();
+  });
+  window.addEventListener('pageshow', function (e) { if (e.persisted) updateCheckOnResume(); });
 
   /* ================= 心情 ================= */
   var MOODS = [
