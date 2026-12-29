@@ -1171,6 +1171,15 @@ public class MainActivity extends Activity {
     /* ---------------- 灵动岛：权限与状态 ---------------- */
 
     @Override
+    protected void onResume() {
+        super.onResume();
+        // 从后台切回日迹时让页面再查一次更新（不重载页面，1.6 秒启动检测只在首次加载时跑）
+        if (web != null) {
+            web.evaluateJavascript("(function(){try{if(window.__onAppResume)window.__onAppResume();}catch(e){}})();", null);
+        }
+    }
+
+    @Override
     protected void onDestroy() {
         cancelSpeechListening();
         cancelClickSpeech();
