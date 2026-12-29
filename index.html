@@ -321,10 +321,15 @@
     display: block; width: 11px; height: 11px; border-right: 2.2px solid currentColor; border-bottom: 2.2px solid currentColor;
     border-radius: 0 0 3px 0; filter: drop-shadow(0 1px 1px rgba(0, 0, 0, 0.45));
   }
-  /* 录音不再悬浮在正文上：统一排在正文下方的音频区，占满一行、左对齐，不再撑出大块留白 */
-  .diary-audios { display: flex; flex-direction: column; gap: 7px; margin-top: 10px; position: relative; z-index: 3; clear: both; }
+  /* 录音（v0.1.83）：默认排在正文下方的音频区里，可按住拖动到任意位置；绝不计入文字绕排，不会再挤窄正文或撑出大块留白 */
+  .diary-audios { position: relative; z-index: 3; margin-top: 10px; clear: both; pointer-events: none; }
   .diary-audios:empty { display: none; }
-  .diary-audios .audio-pill { width: 100%; box-sizing: border-box; background: rgba(255, 253, 249, 0.92); box-shadow: 0 2px 8px rgba(60, 40, 20, 0.06); }
+  .diary-audio-float { position: absolute; left: 0; top: 0; pointer-events: auto; touch-action: none; cursor: grab; z-index: 2; -webkit-user-select: none; user-select: none; }
+  .diary-audio-float .audio-pill { width: 100%; height: 100%; box-sizing: border-box; background: rgba(255, 253, 249, 0.95); box-shadow: 0 2px 8px rgba(60, 40, 20, 0.08); }
+  .diary-audio-float.dragging { z-index: 6; cursor: grabbing; }
+  .diary-audio-float.dragging .audio-pill { box-shadow: 0 8px 22px rgba(60, 40, 20, 0.25); }
+  .audio-grip { flex: none; width: 12px; height: 20px; display: flex; align-items: center; justify-content: center; color: var(--ink3); opacity: 0.65; }
+  .audio-grip svg { width: 10px; height: 16px; display: block; }
   @media (pointer: coarse) {
     .diary-img-resize { width: 36px; height: 36px; padding: 5px; }
     .diary-img-resize i { width: 13px; height: 13px; }
@@ -1583,23 +1588,19 @@
   .pov-chip.st-overdue { background: #FDEBE4; color: #A8402A; }
   .pov-chip.st-active { background: #EAF3EE; color: #2E6B55; }
   .pov-chip.st-upcoming { background: #EEF2F8; color: #506480; }
-  .pov-chip.st-done { background: #E3EFEA; color: #2E6B55; }
   .pov-list { display: flex; flex-direction: column; gap: 8px; margin-top: 10px; }
   .pov-row { width: 100%; display: flex; align-items: center; gap: 10px; padding: 10px 11px; text-align: left; background: #FFFDF9; border: 1px solid var(--line2); border-radius: 14px; box-shadow: 0 2px 8px rgba(80, 55, 30, 0.04); cursor: pointer; font: inherit; color: var(--ink); }
   .pov-row:active { background: #FAF4EA; }
   .pov-row.st-overdue { background: #FDF0EA; border-color: #E8B3A0; box-shadow: 0 2px 10px rgba(192, 83, 58, 0.12); }
-  .pov-row.st-done { background: #FAF9F4; }
   .pov-dot { flex: none; width: 5px; align-self: stretch; min-height: 40px; border-radius: 999px; opacity: 0.92; }
   .pov-main { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
   .pov-line { display: flex; align-items: center; gap: 7px; min-width: 0; }
   .pov-name { font-size: 14.5px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .pov-row.st-overdue .pov-name { color: #A8402A; }
-  .pov-row.st-done .pov-name { color: var(--ink3); }
   .pov-status { flex: none; font-style: normal; font-size: 10.5px; font-weight: 600; padding: 1px 7px; border-radius: 999px; background: #FFF7E8; color: #8A6A2B; white-space: nowrap; }
   .pov-row.st-overdue .pov-status { background: #C0533A; color: #FFF9F4; }
   .pov-row.st-active .pov-status { background: #EAF3EE; color: #2E6B55; }
   .pov-row.st-upcoming .pov-status { background: #EEF2F8; color: #506480; }
-  .pov-row.st-done .pov-status { background: #E3EFEA; color: #2E6B55; }
   .pov-meta { font-size: 11.5px; color: var(--ink3); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .pov-note.red { color: #A8402A; font-weight: 600; }
   .pov-pct { flex: none; font-family: var(--serif); font-size: 15px; font-weight: 600; color: var(--ink); font-variant-numeric: tabular-nums; }
@@ -2157,7 +2158,7 @@
               <span class="row-main"><b>动图只支持 GIF</b><small>日记图片、心情图、头像都能用 GIF 动图；手机拍的「实况/动态照片」请先在相册里「导出 GIF」再导入。普通 GIF 直接选入即可，不会再弹动态照片识别提示</small></span>
             </div>
           </div>
-  <p class="ver">日迹 · v0.1.82</p>
+  <p class="ver">日迹 · v0.1.83</p>
           </div>
         </div>
 
@@ -3107,11 +3108,55 @@
     }
     return { x: x, y: y };
   }
-  /** 只有图片参与浮动绕排；音频固定排在正文下方的独立行里，不再占据绕排形状 */
+  /** 只有图片参与浮动绕排；录音是独立的可拖动浮层，绝不参与 shape-outside 绕排 */
   function prepareDiaryFloats(W) {
     var imgs = diaryImageList(), changed = false;
     for (var i = 0; i < imgs.length; i++) { if (ensureDiaryImageRects(imgs[i], W)) changed = true; }
     return { imgs: imgs, all: imgs, changed: changed };
+  }
+  var DIARY_AUD_H = 46, DIARY_AUD_GAP = 7;
+  function diaryAudioWidth(W) { return Math.max(120, Math.min(236, W - 4)); }
+  /** 录音浮层可活动范围：相对音频区顶部定位，y 最小可到正文顶部，最大不超出编辑区底部 */
+  function diaryAudioBounds(W, g) {
+    var flow = g.flow, host = document.getElementById('diaryAudios');
+    // 空容器时 CSS `.diary-audios:empty { display:none }` 会让 rect 全为 0（重载后首次渲染会把录音位置夹回默认）；
+    // 量尺寸前先把空容器临时当作已显示（高度由调用方设好），量完恢复，让 :empty 规则继续决定显示。
+    var wasEmpty = host && !host.firstChild;
+    var oldDisplay = host ? host.style.display : '';
+    if (wasEmpty) host.style.display = 'block';
+    var padB = parseFloat(getComputedStyle(flow).paddingBottom) || 0;
+    var flowRect = flow.getBoundingClientRect();
+    var baseY = host ? (host.getBoundingClientRect().top - flowRect.top - (flow.clientTop || 0) - g.padT) : 0;
+    if (!(baseY >= 0)) baseY = 0;
+    var contentBottom = flow.clientHeight - padB - g.padT;
+    if (wasEmpty) host.style.display = oldDisplay;
+    return {
+      baseY: Math.round(baseY),
+      maxX: Math.max(0, W - diaryAudioWidth(W)),
+      maxDy: function (slotTop, h) {
+        var m = contentBottom - baseY - slotTop - h;
+        return m > 0 ? Math.floor(m) : 0;
+      }
+    };
+  }
+  function diaryAudioGeom(meta) {
+    var g = diaryFlowGeom();
+    if (!g) return null;
+    var host = document.getElementById('diaryAudios');
+    if (!host) return null;
+    var auds = diaryAudioList(), idx = -1;
+    for (var i = 0; i < auds.length; i++) if (auds[i] && auds[i].id === meta.id) { idx = i; break; }
+    if (idx < 0) return null;
+    var w = diaryAudioWidth(g.w), h = DIARY_AUD_H, slotTop = idx * (DIARY_AUD_H + DIARY_AUD_GAP);
+    var b = diaryAudioBounds(g.w, g);
+    var ox = (typeof meta.ox === 'number' && isFinite(meta.ox)) ? meta.ox : 0;
+    var oy = (typeof meta.oy === 'number' && isFinite(meta.oy)) ? meta.oy : 0;
+    var yMin = -(b.baseY + slotTop), yMax = b.maxDy(slotTop, h);
+    return {
+      g: g, w: w, h: h, slotTop: slotTop, baseY: b.baseY,
+      xMin: 0, xMax: b.maxX, yMin: yMin, yMax: yMax,
+      x: Math.max(0, Math.min(b.maxX, ox)), y: Math.max(yMin, Math.min(yMax, oy))
+    };
   }
   /** 选一条从顶部贯穿到底的分界线 S：浮动附件被分到左半（文字绕到右边）或右半（文字绕到左边），尽量不切开附件 */
   function diarySplitForRects(rects, W) {
@@ -3186,9 +3231,10 @@
       if (cards[i].getAttribute('data-iid') === id) cards[i].classList.add('selected');
     }
   }
+  var IC_GRIP = '<span class="audio-grip" aria-hidden="true"><svg viewBox="0 0 10 16"><circle cx="3" cy="3" r="1.3" fill="currentColor"/><circle cx="7" cy="3" r="1.3" fill="currentColor"/><circle cx="3" cy="8" r="1.3" fill="currentColor"/><circle cx="7" cy="8" r="1.3" fill="currentColor"/><circle cx="3" cy="13" r="1.3" fill="currentColor"/><circle cx="7" cy="13" r="1.3" fill="currentColor"/></svg></span>';
   function audioPillInnerHTML(m) {
     var on = !!(curAudioId === m.id && curAudio && !curAudio.paused && !curAudio.ended);
-    return '<div class="audio-pill">' +
+    return '<div class="audio-pill">' + IC_GRIP +
       '<button class="audio-play" type="button" data-play="' + esc(m.id) + '" aria-label="' + (on ? '暂停' : '播放') + '">' + (on ? IC_PAUSE : IC_PLAY) + '</button>' +
       '<button class="audio-name" type="button" data-rename="' + esc(m.id) + '" title="点名字重命名" aria-label="重命名音频：' + esc(m.name || '音频') + '">' +
         '<span class="audio-name-txt">' + esc(m.name || '音频') + '</span>' +
@@ -3220,7 +3266,17 @@
     var aLayer = document.getElementById('diaryAudios');
     if (aLayer) {
       var aHtml = '', auds = diaryAudioList();
-      for (var k = 0; k < auds.length; k++) aHtml += audioPillInnerHTML(auds[k]);
+      var audW = diaryAudioWidth(W);
+      aLayer.style.height = auds.length ? (auds.length * DIARY_AUD_H + (auds.length - 1) * DIARY_AUD_GAP) + 'px' : '';
+      var ab = diaryAudioBounds(W, g);
+      for (var k = 0; k < auds.length; k++) {
+        var au = auds[k], slotTop = k * (DIARY_AUD_H + DIARY_AUD_GAP);
+        var ax = (typeof au.ox === 'number' && isFinite(au.ox)) ? au.ox : 0;
+        var ay = (typeof au.oy === 'number' && isFinite(au.oy)) ? au.oy : 0;
+        ax = Math.max(0, Math.min(ab.maxX, ax));
+        ay = Math.max(-(ab.baseY + slotTop), Math.min(ab.maxDy(slotTop, DIARY_AUD_H), ay));
+        aHtml += '<div class="diary-audio-float" data-aid="' + esc(au.id) + '" style="width:' + Math.round(audW) + 'px;height:' + DIARY_AUD_H + 'px;transform:translate(' + Math.round(ax) + 'px,' + Math.round(slotTop + ay) + 'px)">' + audioPillInnerHTML(au) + '</div>';
+      }
       aLayer.innerHTML = aHtml;
     }
     layoutDiaryImageWrap();
@@ -3310,6 +3366,63 @@
       cleanup();
       clearDiaryImgSelection();
       ed.meta.x = ed.ox; ed.meta.y = ed.oy; ed.meta.w = ed.ow; ed.meta.h = ed.oh;
+      renderDiaryImages();
+    }
+    window.addEventListener('pointermove', onMove);
+    window.addEventListener('pointerup', onUp);
+    window.addEventListener('pointercancel', onCancel);
+  }
+  var audioDrag = null;
+  // 录音浮层：按住胶囊非按钮区域自由拖动；拖动只改 transform，不触发任何文字绕排/重排，松手保存位置
+  function onDiaryAudioPointerDown(e) {
+    if (e.pointerType === 'mouse' && e.button !== 0) return;
+    var t = e.target;
+    if (!t || !t.closest) return;
+    var card = t.closest('.diary-audio-float');
+    if (!card) return;
+    if (t.closest('button')) return;
+    var meta = findDiaryImageMeta(card.getAttribute('data-aid'));
+    if (!meta) return;
+    var geo = diaryAudioGeom(meta);
+    if (!geo) return;
+    e.preventDefault();
+    e.stopPropagation();
+    try { card.setPointerCapture(e.pointerId); } catch (err) {}
+    var ed = { id: meta.id, card: card, meta: meta, geo: geo, pid: e.pointerId, sx: e.clientX, sy: e.clientY, ox: geo.x, oy: geo.y, moved: false };
+    audioDrag = ed;
+    card.classList.add('dragging');
+    function onMove(ev) {
+      if (audioDrag !== ed || ev.pointerId !== ed.pid) return;
+      var dx = ev.clientX - ed.sx, dy = ev.clientY - ed.sy;
+      if (!ed.moved && Math.abs(dx) + Math.abs(dy) < 4) return;
+      ed.moved = true;
+      ed.geo.x = Math.max(ed.geo.xMin, Math.min(ed.geo.xMax, Math.round(ed.ox + dx)));
+      ed.geo.y = Math.max(ed.geo.yMin, Math.min(ed.geo.yMax, Math.round(ed.oy + dy)));
+      ed.card.style.transform = 'translate(' + Math.round(ed.geo.x) + 'px,' + Math.round(ed.geo.slotTop + ed.geo.y) + 'px)';
+    }
+    function cleanup() {
+      card.classList.remove('dragging');
+      window.removeEventListener('pointermove', onMove);
+      window.removeEventListener('pointerup', onUp);
+      window.removeEventListener('pointercancel', onCancel);
+      if (audioDrag === ed) audioDrag = null;
+    }
+    function onUp(ev) {
+      if (audioDrag !== ed || ev.pointerId !== ed.pid) return;
+      cleanup();
+      if (!ed.moved) return;
+      flushDiary();
+      ed.meta.ox = ed.geo.x;
+      ed.meta.oy = ed.geo.y;
+      ed.meta.updatedAt = Date.now();
+      var rec = diary[sel];
+      if (rec) { rec.updatedAt = Date.now(); persistDiary(); }
+      renderDiaryImages();
+      if (typeof updateWallFit === 'function') updateWallFit();
+    }
+    function onCancel(ev) {
+      if (audioDrag !== ed || ev.pointerId !== ed.pid) return;
+      cleanup();
       renderDiaryImages();
     }
     window.addEventListener('pointermove', onMove);
@@ -3773,6 +3886,7 @@
       var playEl = e.target.closest ? e.target.closest('[data-play]') : null;
       if (playEl) { toggleAudio(playEl.getAttribute('data-play')); return; }
     });
+    if (audHost) audHost.addEventListener('pointerdown', onDiaryAudioPointerDown);
     var imgLayer = document.getElementById('diaryImgs');
     if (imgLayer) {
       imgLayer.addEventListener('pointerdown', onDiaryImgPointerDown);
@@ -8694,7 +8808,7 @@
   }
   function planVibrate() { try { if (navigator && typeof navigator.vibrate === 'function') navigator.vibrate(14); } catch (e) {} }
 
-  /* ---- 长期计划一览（v0.1.81）：列出建立过的全部计划（含未开始/已完成）及各自状态，点一行可进编辑 ---- */
+  /* ---- 长期计划一览（v0.1.83）：只列未完成的长期计划（超期顺延 / 进行中 / 未开始），已完成的自动收起；点一行可进编辑 ---- */
   function planOverviewStatus(p) {
     if (planGoalDone(p)) return 'done';
     var per = planPeriod(p);
@@ -8711,18 +8825,16 @@
       listEl.innerHTML = '<div class="plan-empty pov-empty"><b>还没有长期计划</b><span>回到日历页新建一个，这里会列出它的进度和状态。</span></div>';
       return;
     }
-    var LABEL = { overdue: '超期顺延', active: '进行中', upcoming: '未开始', done: '已完成' };
-    var ORDER = { overdue: 0, active: 1, upcoming: 2, done: 3 };
-    var counts = { overdue: 0, active: 0, upcoming: 0, done: 0 };
-    var items = plans.map(function (p, idx) {
+    var LABEL = { overdue: '超期顺延', active: '进行中', upcoming: '未开始' };
+    var ORDER = { overdue: 0, active: 1, upcoming: 2 };
+    var counts = { overdue: 0, active: 0, upcoming: 0 };
+    var items = [];
+    plans.forEach(function (p, idx) {
       var st = planOverviewStatus(p);
+      if (st === 'done') return; // 已完成的计划不再出现在计划一览
       counts[st]++;
       var per = planPeriod(p), note = '', total = 0, goal = p.goal || 30;
-      if (st === 'done') {
-        var dd = planDoneDate(p);
-        note = dd ? '达成于 ' + planDayLabel(dd) : '已达成目标';
-        total = planTotal(p);
-      } else if (st === 'upcoming') {
+      if (st === 'upcoming') {
         note = '还有 ' + Math.max(1, Math.round((parseKey(per.start) - parseKey(todayKey)) / 86400000)) + ' 天开始';
       } else if (st === 'overdue') {
         note = '已超期 ' + Math.max(1, Math.round((parseKey(todayKey) - parseKey(per.end)) / 86400000)) + ' 天，仍可打卡';
@@ -8754,15 +8866,20 @@
         '</span>' +
         '<span class="pov-pct' + (st === 'overdue' ? ' red' : '') + '">' + pct + '%</span>' +
       '</button>';
-      return { html: html, order: ORDER[st], idx: idx };
+      items.push({ html: html, order: ORDER[st], idx: idx });
     });
+    if (!items.length) {
+      if (sumEl) sumEl.innerHTML = '';
+      listEl.innerHTML = '<div class="plan-empty pov-empty"><b>还没有未完成的长期计划</b><span>已完成的计划会自动收起，不再显示在这里。</span></div>';
+      return;
+    }
     items.sort(function (a, b) { return (a.order - b.order) || (a.idx - b.idx); });
     if (sumEl) {
       var chips = '';
-      ['overdue', 'active', 'upcoming', 'done'].forEach(function (k) {
+      ['overdue', 'active', 'upcoming'].forEach(function (k) {
         if (counts[k]) chips += '<span class="pov-chip st-' + k + '">' + LABEL[k] + ' <b>' + counts[k] + '</b></span>';
       });
-      sumEl.innerHTML = '<div class="pov-total">共 <b>' + plans.length + '</b> 个长期计划</div><div class="pov-chips">' + chips + '</div>';
+      sumEl.innerHTML = '<div class="pov-total">共 <b>' + items.length + '</b> 个未完成的长期计划</div><div class="pov-chips">' + chips + '</div>';
     }
     listEl.innerHTML = items.map(function (x) { return x.html; }).join('');
   }
