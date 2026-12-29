@@ -291,6 +291,7 @@
     box-shadow: 0 6px 20px rgba(80, 55, 30, 0.05);
   }
   .diary-flow { position: relative; display: block; padding: 18px 20px 10px; min-height: 46vh; }
+  .diary-flow::after { content: ''; display: block; clear: both; }
   .diary-wrap { display: contents; }
   .diary-float { float: left; margin: 0; padding: 0; border: 0; pointer-events: none; }
   .diary-editor {
@@ -320,6 +321,12 @@
     display: block; width: 11px; height: 11px; border-right: 2.2px solid currentColor; border-bottom: 2.2px solid currentColor;
     border-radius: 0 0 3px 0; filter: drop-shadow(0 1px 1px rgba(0, 0, 0, 0.45));
   }
+  .diary-audio-float { position: absolute; left: 0; top: 0; pointer-events: auto; touch-action: none; cursor: grab; z-index: 2; -webkit-user-select: none; user-select: none; }
+  .diary-audio-float .audio-pill { width: 100%; height: 100%; box-sizing: border-box; background: rgba(255, 253, 249, 0.96); box-shadow: 0 3px 12px rgba(60, 40, 20, 0.14); }
+  .diary-audio-float.dragging { z-index: 5; cursor: grabbing; }
+  .diary-audio-float.dragging .audio-pill { box-shadow: 0 8px 22px rgba(60, 40, 20, 0.25); }
+  .audio-grip { flex: none; width: 12px; height: 20px; display: flex; align-items: center; justify-content: center; color: var(--ink3); opacity: 0.65; }
+  .audio-grip svg { width: 10px; height: 16px; display: block; }
   @media (pointer: coarse) {
     .diary-img-resize { width: 36px; height: 36px; padding: 5px; }
     .diary-img-resize i { width: 13px; height: 13px; }
@@ -1584,7 +1591,7 @@
   .plan-empty b { font-size: 13.5px; font-weight: 600; color: var(--ink); }
   .plan-empty-add { flex: none; display: inline-flex; align-items: center; padding: 7px 12px; border-radius: 999px; background: var(--accent); color: #FFF9F4; font-size: 12px; font-weight: 600; }
   .plan-empty-add:active { background: var(--accent-deep); }
-  .plan-card { background: #FFFDF9; border: 1px solid var(--line2); border-radius: 16px; padding: 11px 12px 10px; box-shadow: 0 3px 12px rgba(80, 55, 30, 0.04); }
+  .plan-card { cursor: pointer; background: #FFFDF9; border: 1px solid var(--line2); border-radius: 16px; padding: 11px 12px 10px; box-shadow: 0 3px 12px rgba(80, 55, 30, 0.04); }
   .plan-top { display: flex; align-items: center; gap: 10px; }
   .plan-title { flex: 1; min-width: 0; }
   .plan-title b { display: block; font-size: 15px; font-weight: 600; color: var(--ink); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -1790,7 +1797,6 @@
           <button class="pill-btn cal-top-btn" id="calToday" type="button">回到今天</button>
           <button class="pill-btn cal-top-btn makeup-top-btn" id="planMakeupBadge" type="button" aria-label="补卡，选择补哪一天" title="点我选漏打的日子补卡">补卡 ×0</button>
           <button class="pill-btn cal-top-btn" id="quickNew" type="button" aria-label="新建">新建</button>
-          <button class="pill-btn cal-top-btn" id="quickEdit" type="button" aria-label="编辑">编辑</button>
         </div>
       </div>
       <div class="month-row">
@@ -2063,10 +2069,11 @@
                 </button>
                 <div class="about-acc-body"><div class="about-acc-in">
                   <p><span class="dot">·</span>日记可长可短，可配心情、天气</p>
-                  <p><span class="dot">·</span>图片、音频、录音都能加进日记</p>
+                  <p><span class="dot">·</span>音频也能在正文里自由拖动，松手后文字自动绕开</p>
                   <p><span class="dot">·</span>长日记自动分页，可设纯色或照片当背景壁纸</p>
                   <p><span class="dot">·</span>点「图片」先选中再拖动，防误触</p>
                   <p><span class="dot">·</span>长期计划：每天 / 每周几次 / 指定星期 / 周计划</p>
+                  <p><span class="dot">·</span>点计划卡片或待办整行直接编辑；时间段天数不能少于总目标次数</p>
                   <p><span class="dot">·</span>点顶栏「补卡 ×N」选漏打的日子补；达成目标的计划收进「完成任务」</p>
                   <p id="aboutMakeupRule"><span class="dot">·</span>补卡说明：连续打卡满 7 天送 1 张（最多攒 3 张），同一天不重复送；点补卡可自选补哪一天，建计划前与不用打卡的日子不能补</p>
                   <p><span class="dot">·</span>长期待办：不限日期，也可指定某一天；完成算打卡</p>
@@ -2115,7 +2122,7 @@
               <span class="row-main"><b>动图只支持 GIF</b><small>日记图片、心情图、头像都能用 GIF 动图；手机拍的「实况/动态照片」请先在相册里「导出 GIF」再导入。普通 GIF 直接选入即可，不会再弹动态照片识别提示</small></span>
             </div>
           </div>
-          <p class="ver">日迹 · v0.1.79</p>
+          <p class="ver">日迹 · v0.1.80</p>
           </div>
         </div>
 
@@ -2890,7 +2897,7 @@
     var tracking = false, pid = null, sx = 0, sy = 0, swiping = false;
     function skipTarget(target, pointerType) {
       if (!target || !target.closest) return false;
-      if (target.closest('button, a, input, select, .audio-pill')) return true;
+      if (target.closest('button, a, input, select, .audio-pill, .diary-audio-float')) return true;
       // 只有「已选中」的图片才拦下滑动（交给拖拽）；未选中的图片上滑过照常翻页
       var img = target.closest('.diary-img');
       if (img && img.classList.contains('selected')) return true;
@@ -2997,6 +3004,17 @@
     }
     return out;
   }
+  function diaryAudioList() {
+    var rec = diary[sel];
+    var out = [];
+    if (rec && rec.media) {
+      for (var i = 0; i < rec.media.length; i++) {
+        var m = rec.media[i];
+        if (m && m.type === 'audio' && m.id && mediaData[m.id]) out.push(m);
+      }
+    }
+    return out;
+  }
   function findDiaryImageMeta(id) {
     var rec = diary[sel];
     if (!rec || !rec.media) return null;
@@ -3020,7 +3038,15 @@
     if (changed) m.fw = W;
     return changed;
   }
-  /** 新加的图片：默认靠右往下排，避开已有图片 */
+  var DIARY_AUD_H = 46;
+  function diaryAudioWidth(W) { return Math.max(160, Math.min(228, W - 8)); }
+  function ensureDiaryAudioSize(m, W) {
+    var changed = false, dw = diaryAudioWidth(W);
+    if (!(m.w > 0) || m.w > W - 4) { m.w = dw; changed = true; }
+    if (!(m.h > 0)) { m.h = DIARY_AUD_H; changed = true; }
+    return changed;
+  }
+  /** 新加的图片：默认靠右往下排，避开已有浮动附件 */
   function diaryDefaultImagePos(m, W, existing) {
     var x = Math.max(0, W - m.w - 8);
     var y = 10, guard = 0;
@@ -3039,7 +3065,34 @@
     }
     return { x: x, y: y };
   }
-  /** 选一条从顶部贯穿到底的分界线 S：图片被分到左半（文字绕到右边）或右半（文字绕到左边），尽量不切开图片 */
+  function diaryDefaultAudioPos(m, W, existing) {
+    var x = 6, y = 10, guard = 0;
+    while (guard++ < 80) {
+      var hit = false;
+      for (var i = 0; i < existing.length; i++) {
+        var o = existing[i];
+        if (!o || !(o.w > 0) || !(o.h > 0)) continue;
+        var ox = typeof o.x === 'number' ? o.x : 0, oy = typeof o.y === 'number' ? o.y : 10;
+        if (x < ox + o.w + 6 && x + m.w + 6 > ox && y < oy + o.h + 8 && y + m.h + 8 > oy) { y = Math.round(oy + o.h + 10); hit = true; break; }
+      }
+      if (!hit) break;
+    }
+    return { x: x, y: y };
+  }
+  function prepareDiaryFloats(W) {
+    var imgs = diaryImageList(), auds = diaryAudioList(), changed = false, placed = [];
+    for (var i = 0; i < imgs.length; i++) { if (ensureDiaryImageRects(imgs[i], W)) changed = true; placed.push(imgs[i]); }
+    for (var j = 0; j < auds.length; j++) {
+      var a = auds[j];
+      var needPos = !(typeof a.x === 'number' && !isNaN(a.x) && a.x >= 0 && typeof a.y === 'number' && !isNaN(a.y) && a.y >= 0);
+      if (ensureDiaryAudioSize(a, W)) changed = true;
+      if (needPos) { var pos = diaryDefaultAudioPos(a, W, placed); a.x = pos.x; a.y = pos.y; changed = true; }
+      if (a.x + a.w > W) { a.x = Math.max(0, W - a.w); changed = true; }
+      placed.push(a);
+    }
+    return { imgs: imgs, auds: auds, all: imgs.concat(auds), changed: changed };
+  }
+  /** 选一条从顶部贯穿到底的分界线 S：浮动附件被分到左半（文字绕到右边）或右半（文字绕到左边），尽量不切开附件 */
   function diarySplitForRects(rects, W) {
     var lo = Math.round(W * 0.22), hi = Math.round(W * 0.78), target = W / 2;
     var best = -1, bestD = 1e9;
@@ -3055,12 +3108,12 @@
     }
     return best > 0 ? best : Math.round(target);
   }
-  /** 把图片位置换算成两个不可见的浮动形状：左浮动的形状挡住文字行首，右浮动的形状挡住行尾，于是文字自动绕开图片 */
+  /** 把图片与音频浮层的位置换算成左右两个不可见浮动形状：文字自动绕开所有附件 */
   function layoutDiaryImageWrap() {
     var wrap = document.getElementById('diaryWrap');
     var g = diaryFlowGeom();
     if (!wrap || !g) return;
-    var rects = diaryImageList();
+    var rects = prepareDiaryFloats(g.w).all;
     if (!rects.length) { wrap.innerHTML = ''; return; }
     var W = g.w;
     var S = diarySplitForRects(rects, W);
@@ -3071,7 +3124,6 @@
       if (rx + r.w <= S + 0.5) left.push({ x: rx, y: r.y, w: r.w, h: r.h });
       else if (rx >= S - 0.5) right.push({ x: rx, y: r.y, w: r.w, h: r.h });
       else {
-        // 横跨中线的图片：左右两半各占一块，这一段文字被整个挤到图片下面
         left.push({ x: rx, y: r.y, w: Math.max(1, S - rx), h: r.h });
         right.push({ x: S, y: r.y, w: Math.max(1, rx + r.w - S), h: r.h });
       }
@@ -3113,31 +3165,45 @@
       if (cards[i].getAttribute('data-iid') === id) cards[i].classList.add('selected');
     }
   }
+  var IC_GRIP = '<span class="audio-grip" aria-hidden="true"><svg viewBox="0 0 10 16"><circle cx="3" cy="3" r="1.3" fill="currentColor"/><circle cx="7" cy="3" r="1.3" fill="currentColor"/><circle cx="3" cy="8" r="1.3" fill="currentColor"/><circle cx="7" cy="8" r="1.3" fill="currentColor"/><circle cx="3" cy="13" r="1.3" fill="currentColor"/><circle cx="7" cy="13" r="1.3" fill="currentColor"/></svg></span>';
+  function audioPillInnerHTML(m) {
+    var on = !!(curAudioId === m.id && curAudio && !curAudio.paused && !curAudio.ended);
+    return '<div class="audio-pill">' + IC_GRIP +
+      '<button class="audio-play" type="button" data-play="' + esc(m.id) + '" aria-label="' + (on ? '暂停' : '播放') + '">' + (on ? IC_PAUSE : IC_PLAY) + '</button>' +
+      '<button class="audio-name" type="button" data-rename="' + esc(m.id) + '" title="点名字重命名" aria-label="重命名音频：' + esc(m.name || '音频') + '">' +
+        '<span class="audio-name-txt">' + esc(m.name || '音频') + '</span>' +
+        '<svg class="audio-edit" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4.2L19 9.2 14.8 5 4 15.8V20zM12.6 7.2l4.2 4.2" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>' +
+      '</button>' +
+      (m.dur ? '<span class="audio-dur">' + fmtDur(m.dur) + '</span>' : '') +
+      '<button class="audio-x" type="button" data-del="' + esc(m.id) + '" aria-label="删除音频">' + IC_X + '</button>' +
+    '</div>';
+  }
   function renderDiaryImages() {
     var layer = document.getElementById('diaryImgs');
     var g = diaryFlowGeom();
     if (!layer || !g || !g.flow.clientWidth) return;
-    var list = diaryImageList();
-    var W = g.w, changed = false;
+    var W = g.w, prep = prepareDiaryFloats(W);
     if (imgSelId) {
       var selAlive = false;
-      for (var s = 0; s < list.length; s++) if (list[s] && list[s].id === imgSelId) { selAlive = true; break; }
+      for (var s = 0; s < prep.imgs.length; s++) if (prep.imgs[s] && prep.imgs[s].id === imgSelId) { selAlive = true; break; }
       if (!selAlive) imgSelId = null;
     }
-    for (var i = 0; i < list.length; i++) {
-      if (ensureDiaryImageRects(list[i], W)) changed = true;
-    }
     var html = '';
-    for (var j = 0; j < list.length; j++) {
-      var m = list[j];
+    for (var j = 0; j < prep.imgs.length; j++) {
+      var m = prep.imgs[j];
       html += '<div class="diary-img' + (m.id === imgSelId ? ' selected' : '') + '" data-iid="' + esc(m.id) + '" style="left:0;top:0;transform:translate(' + Math.round(g.padL + m.x) + 'px,' + Math.round(g.padT + m.y) + 'px);width:' + Math.round(m.w) + 'px;height:' + Math.round(m.h) + 'px">' +
         '<img src="' + mediaData[m.id] + '" alt="" draggable="false">' +
         '<span class="diary-img-resize" data-imgresize="' + esc(m.id) + '" role="button" aria-label="拖动调整图片大小"><i></i></span>' +
       '</div>';
     }
+    for (var k = 0; k < prep.auds.length; k++) {
+      var a = prep.auds[k];
+      html += '<div class="diary-audio-float" data-aid="' + esc(a.id) + '" style="transform:translate(' + Math.round(g.padL + a.x) + 'px,' + Math.round(g.padT + a.y) + 'px);width:' + Math.round(a.w) + 'px;height:' + Math.round(a.h) + 'px">' +
+        audioPillInnerHTML(a) + '</div>';
+    }
     layer.innerHTML = html;
     layoutDiaryImageWrap();
-    if (changed) { try { persistDiary(); } catch (e) {} }
+    if (prep.changed) { try { persistDiary(); } catch (e) {} }
     if (typeof updateWallFit === 'function') updateWallFit();
   }
   function onDiaryImgPointerDown(e) {
@@ -3154,8 +3220,6 @@
     var isResize = !!t.closest('[data-imgresize]');
     // 未选中时：这一下只负责「选中」，不进入拖动。选中后再按住拖动才能移动，
     // 避免滑动日记翻页时手指落在图片上就把图片拖走。
-    // 注意不 stopPropagation，让日记页的左右滑动翻页仍能收到这次按下、正常翻页；
-    // 翻页（切换日期）后选中会随重渲染自然清除。
     if (imgSelId !== id) {
       clearDiaryImgSelection();
       selectDiaryImg(id);
@@ -3171,9 +3235,6 @@
     imgEdit = ed;
     card.classList.add('dragging');
     function applyLive() {
-      // 移动只改 transform（合成器线程，不触发布局）；调整尺寸才改 width/height（频率低）。
-      // 文字绕排（layoutDiaryImageWrap 里的 shape-outside 重算是性能杀手）不在这里每帧重算，
-      // 等松手 onUp 时一次性重算，移动过程才不卡。
       ed.card.style.transform = 'translate(' + Math.round(ed.g.padL + ed.meta.x) + 'px,' + Math.round(ed.g.padT + ed.meta.y) + 'px)';
       if (ed.mode === 'resize') {
         ed.card.style.width = Math.round(ed.meta.w) + 'px';
@@ -3208,7 +3269,6 @@
       if (imgEdit !== ed || ev.pointerId !== ed.pid) return;
       cleanup();
       if (!ed.moved) {
-        // 已选中状态下再点一下（没拖动）：收起选中并打开大图（resize 手柄上的点按也一样收起）
         clearDiaryImgSelection();
         if (ed.mode === 'move') {
           var src = mediaData[ed.meta.id];
@@ -3235,38 +3295,66 @@
     window.addEventListener('pointerup', onUp);
     window.addEventListener('pointercancel', onCancel);
   }
+  var audioDrag = null;
+  // 音频浮层：按住非按钮区域直接拖，移动过程只改 transform，绝不算绕排；松手停下后一次性挤开文字
+  function onDiaryAudioPointerDown(e) {
+    if (e.pointerType === 'mouse' && e.button !== 0) return;
+    var t = e.target;
+    if (!t || !t.closest) return;
+    var card = t.closest('.diary-audio-float');
+    if (!card) return;
+    if (t.closest('button')) return;
+    var meta = findDiaryImageMeta(card.getAttribute('data-aid'));
+    var g = diaryFlowGeom();
+    if (!meta || !g) return;
+    ensureDiaryAudioSize(meta, g.w);
+    e.preventDefault();
+    e.stopPropagation();
+    try { card.setPointerCapture(e.pointerId); } catch (err) {}
+    var ed = { id: meta.id, card: card, meta: meta, g: g, pid: e.pointerId, sx: e.clientX, sy: e.clientY, ox: meta.x, oy: meta.y, moved: false };
+    audioDrag = ed;
+    card.classList.add('dragging');
+    function onMove(ev) {
+      if (audioDrag !== ed || ev.pointerId !== ed.pid) return;
+      var dx = ev.clientX - ed.sx, dy = ev.clientY - ed.sy;
+      if (!ed.moved && Math.abs(dx) + Math.abs(dy) < 4) return;
+      ed.moved = true;
+      meta.x = Math.max(0, Math.min(Math.max(0, ed.g.w - meta.w), Math.round(ed.ox + dx)));
+      meta.y = Math.max(0, Math.round(ed.oy + dy));
+      meta.fw = ed.g.w;
+      ed.card.style.transform = 'translate(' + Math.round(ed.g.padL + meta.x) + 'px,' + Math.round(ed.g.padT + meta.y) + 'px)';
+    }
+    function cleanup() {
+      card.classList.remove('dragging');
+      window.removeEventListener('pointermove', onMove);
+      window.removeEventListener('pointerup', onUp);
+      window.removeEventListener('pointercancel', onCancel);
+      if (audioDrag === ed) audioDrag = null;
+    }
+    function onUp(ev) {
+      if (audioDrag !== ed || ev.pointerId !== ed.pid) return;
+      cleanup();
+      if (!ed.moved) return;
+      clearDiaryImgSelection();
+      meta.updatedAt = Date.now();
+      var rec = diary[sel];
+      if (rec) { rec.updatedAt = Date.now(); persistDiary(); }
+      layoutDiaryImageWrap();
+      if (typeof updateWallFit === 'function') updateWallFit();
+    }
+    function onCancel(ev) {
+      if (audioDrag !== ed || ev.pointerId !== ed.pid) return;
+      cleanup();
+      meta.x = ed.ox; meta.y = ed.oy;
+      renderDiaryImages();
+    }
+    window.addEventListener('pointermove', onMove);
+    window.addEventListener('pointerup', onUp);
+    window.addEventListener('pointercancel', onCancel);
+  }
   function renderDiaryMedia() {
     var box = document.getElementById('diaryMedia');
-    if (box) {
-      var rec = diary[sel];
-      var list = (rec && rec.media) ? rec.media : [];
-      var audios = [];
-      for (var i = 0; i < list.length; i++) {
-        var m = list[i];
-        if (m && m.id && mediaData[m.id] && m.type === 'audio') audios.push(m);
-      }
-      if (!audios.length) {
-        box.innerHTML = '';
-        box.classList.add('hidden');
-      } else {
-        box.innerHTML = '<div class="media-audios">' + audios.map(function (m) {
-          var on = !!(curAudioId === m.id && curAudio && !curAudio.paused && !curAudio.ended);
-          return '<div class="audio-pill">' +
-            '<button class="audio-play" type="button" data-play="' + esc(m.id) + '" aria-label="' + (on ? '暂停' : '播放') + '">' + (on ? IC_PAUSE : IC_PLAY) + '</button>' +
-            (function () {
-              var nm = m.name || '音频';
-              return '<button class="audio-name" type="button" data-rename="' + esc(m.id) + '" title="点名字重命名" aria-label="重命名音频：' + esc(nm) + '">' +
-                '<span class="audio-name-txt">' + esc(nm) + '</span>' +
-                '<svg class="audio-edit" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4.2L19 9.2 14.8 5 4 15.8V20zM12.6 7.2l4.2 4.2" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>' +
-              '</button>';
-            })() +
-            (m.dur ? '<span class="audio-dur">' + fmtDur(m.dur) + '</span>' : '') +
-            '<button class="audio-x" type="button" data-del="' + esc(m.id) + '" aria-label="删除音频">' + IC_X + '</button>' +
-          '</div>';
-        }).join('') + '</div>';
-        box.classList.remove('hidden');
-      }
-    }
+    if (box) { box.innerHTML = ''; box.classList.add('hidden'); }
     renderDiaryImages();
     if (typeof updateWallFit === 'function') updateWallFit();
   }
@@ -3343,7 +3431,7 @@
     var dh = Math.max(DIARY_IMG_MIN, Math.min(420, Math.round(dw * ratio)));
     if (dw > W) dw = W;
     var meta = { id: 'm_' + uid(), type: 'image', mime: mime || 'image/gif', name: name || '图片', size: (dataUrl || '').length, createdAt: Date.now(), w: dw, h: dh, x: 0, y: 0, fw: W };
-    var pos = diaryDefaultImagePos(meta, W, diaryImageList());
+    var pos = diaryDefaultImagePos(meta, W, prepareDiaryFloats(W).all);
     meta.x = pos.x; meta.y = pos.y;
     AttachStore.put(meta.id, dataUrl).then(function (ok) {
       if (!ok) { toast('图片保存失败：本机空间不足'); return; }
@@ -3712,8 +3800,8 @@
     });
     var recCancel = document.getElementById('recCancel');
     if (recCancel) recCancel.addEventListener('click', cancelRec);
-    var box = document.getElementById('diaryMedia');
-    if (box) box.addEventListener('click', function (e) {
+    var audHost = document.getElementById('diaryImgs');
+    if (audHost) audHost.addEventListener('click', function (e) {
       var delEl = e.target.closest ? e.target.closest('[data-del]') : null;
       if (delEl) { e.stopPropagation(); deleteDiaryMedia(delEl.getAttribute('data-del')); return; }
       var renameEl = e.target.closest ? e.target.closest('[data-rename]') : null;
@@ -3724,6 +3812,7 @@
     var imgLayer = document.getElementById('diaryImgs');
     if (imgLayer) {
       imgLayer.addEventListener('pointerdown', onDiaryImgPointerDown);
+      imgLayer.addEventListener('pointerdown', onDiaryAudioPointerDown);
     }
     document.addEventListener('pointerdown', function (e) {
       if (!imgSelId) return;
@@ -8073,11 +8162,12 @@
   function planPurgeBeforeCreate() {
     var logDirty = false, wkDirty = false;
     for (var i = 0; i < plans.length; i++) {
-      var p = plans[i], cd = planCreatedDate(p);
-      if (!cd) continue;
+      var p = plans[i], cd = planCreatedDate(p), ps = planPeriodStart(p), cut = cd;
+      if (ps && (!cut || ps > cut)) cut = ps;
+      if (!cut) continue;
       var l = planLog[p.id];
       if (l) {
-        for (var k in l) if (Object.prototype.hasOwnProperty.call(l, k) && k < cd) { delete l[k]; logDirty = true; }
+        for (var k in l) if (Object.prototype.hasOwnProperty.call(l, k) && k < cut) { delete l[k]; logDirty = true; }
         if (!Object.keys(l).length) { delete planLog[p.id]; logDirty = true; }
       }
       var w = weekLog[p.id];
@@ -8412,24 +8502,6 @@
       });
     });
   }
-  function openQuickEditDialog() {
-    if (!plans.length && !todos.length) { toast('还没有计划或待办，先新建一个吧'); return; }
-    var rows = plans.map(function (p) {
-      var sub = '计划 · ' + planFreqLabel(p) + (planGoalDone(p) ? ' · 已达成' : '');
-      return '<button class="pick-row" type="button" data-edit-plan="' + esc(p.id) + '"><b>' + esc(p.name) + '</b><small>' + esc(sub) + '</small></button>';
-    }).join('') + todos.map(function (t) {
-      var sub = '待办 · ' + (t.date ? ((parseKey(t.date).getMonth() + 1) + '月' + parseKey(t.date).getDate() + '日') : '长期') + (t.done ? ' · 已完成' : '');
-      return '<button class="pick-row" type="button" data-edit-todo="' + esc(t.id) + '"><b>' + esc(t.name) + '</b><small>' + esc(sub) + '</small></button>';
-    }).join('');
-    var ctl = openDialog({ title: '编辑', body: '<div class="pick-list">' + rows + '</div>', hideCancel: true, okText: '取消' });
-    Array.prototype.forEach.call(el.dlg.querySelectorAll('[data-edit-plan]'), function (b) {
-      b.addEventListener('click', function () { var id = b.getAttribute('data-edit-plan'); ctl.close(); openPlanEditor(id); });
-    });
-    Array.prototype.forEach.call(el.dlg.querySelectorAll('[data-edit-todo]'), function (b) {
-      b.addEventListener('click', function () { var id = b.getAttribute('data-edit-todo'); ctl.close(); openTodoEditor(id); });
-    });
-  }
-
   function planCardHTML(p) {
     if (p.freq === 'weekplan') return weekPlanCardHTML(p);
     var total = planTotal(p, sel), goal = p.goal || 30, pct = Math.round(Math.min(1, total / goal) * 100);
@@ -8998,6 +9070,8 @@
       endDate = eEl ? eEl.value : (planDraft.endDate || '');
       if (!/^\d{4}-\d{2}-\d{2}$/.test(startDate) || !/^\d{4}-\d{2}-\d{2}$/.test(endDate)) { toast('把开始和结束日期都选上'); return; }
       if (startDate > endDate) { toast('结束日期不能早于开始日期'); return; }
+      var spanDays = Math.round((parseKey(endDate) - parseKey(startDate)) / 86400000) + 1;
+      if (spanDays < goal) { toast('打卡次数大于指定时间天数，无法创建'); return; }
     }
     var oldPlan = planEditId ? planById(planEditId) : null;
     var icon = (oldPlan && oldPlan.icon) ? String(oldPlan.icon) : PLAN_ICONS[0].id;
@@ -9009,11 +9083,24 @@
     };
     if (items) data.items = items;
     if (periodOn) { data.startDate = startDate; data.endDate = endDate; }
+    var removedBefore = 0;
     if (planEditId) {
       var p = planById(planEditId);
       if (p) {
         for (var k in data) p[k] = data[k];
         if (!periodOn) { delete p.startDate; delete p.endDate; }
+        else {
+          var lg = planLog[p.id], mkRefund = 0;
+          if (lg) {
+            for (var dk in lg) if (Object.prototype.hasOwnProperty.call(lg, dk) && dk < startDate && lg[dk]) {
+              if (lg[dk] === 'makeup') mkRefund++;
+              delete lg[dk]; removedBefore++;
+            }
+            if (!Object.keys(lg).length) delete planLog[p.id];
+            if (removedBefore) savePlanLog();
+          }
+          if (mkRefund > 0) { planMakeup.left = Math.min(PLAN_MAKEUP_MAX, (planMakeup.left || 0) + mkRefund); saveMakeup(); }
+        }
         if (p.freq !== 'weekplan') delete p.items;
         // 清理不再存在的项 / 非周计划留下的周记录
         if (weekLog[p.id]) {
@@ -9027,7 +9114,8 @@
             if (changed) saveWeekLog();
           }
         }
-        toast('已保存');
+        if (removedBefore > 0) toast('已保存，已清除开始日期前的 ' + removedBefore + ' 天打卡');
+        else toast('已保存');
       }
     } else {
       data.id = uid();
@@ -9068,7 +9156,11 @@
     var list = document.getElementById('planList');
     if (list) list.addEventListener('click', function (e) {
       var t = e.target.closest ? e.target.closest('button') : null;
-      if (!t) return;
+      if (!t) {
+        var editCard = e.target.closest ? e.target.closest('.plan-card[data-plan-id]') : null;
+        if (editCard) openPlanEditor(editCard.getAttribute('data-plan-id'));
+        return;
+      }
       if (t.hasAttribute('data-plan-new')) { openPlanEditor(''); return; }
       if (t.hasAttribute('data-wp-check')) {
         var card = t.closest ? t.closest('.plan-card') : null;
@@ -9159,9 +9251,9 @@
     listEl.innerHTML = show.map(function (t) {
       var dateTxt = '长期';
       if (t.date) { var td = parseKey(t.date); dateTxt = (td.getMonth() + 1) + '月' + td.getDate() + '日'; }
-      return '<div class="todo-row' + (t.done ? ' done' : '') + '" data-todo-id="' + esc(t.id) + '">' +
+      return '<div class="todo-row' + (t.done ? ' done' : '') + '" data-todo-id="' + esc(t.id) + '" data-todo-edit="' + esc(t.id) + '">' +
         '<button class="todo-tick" type="button" data-todo-check="' + esc(t.id) + '" aria-pressed="' + (t.done ? 'true' : 'false') + '" aria-label="' + (t.done ? '取消完成' : '完成') + esc(t.name) + '">' + (t.done ? '✓' : '') + '</button>' +
-        '<button class="todo-name" type="button" data-todo-edit="' + esc(t.id) + '" aria-label="编辑 ' + esc(t.name) + '">' + esc(t.name) + '</button>' +
+        '<span class="todo-name">' + esc(t.name) + '</span>' +
         '<span class="todo-date">' + esc(dateTxt) + '</span>' +
       '</div>';
     }).join('');
@@ -9281,14 +9373,12 @@
   (function bindTodoUI() {
     var quickNew = document.getElementById('quickNew');
     if (quickNew) quickNew.addEventListener('click', openQuickNewDialog);
-    var quickEdit = document.getElementById('quickEdit');
-    if (quickEdit) quickEdit.addEventListener('click', openQuickEditDialog);
     var list = document.getElementById('todoList');
     if (list) list.addEventListener('click', function (e) {
       var t = e.target.closest ? e.target.closest('button') : null;
-      if (!t) return;
-      if (t.hasAttribute('data-todo-check')) toggleTodo(t.getAttribute('data-todo-check'));
-      else if (t.hasAttribute('data-todo-edit')) openTodoEditor(t.getAttribute('data-todo-edit'));
+      if (t && t.hasAttribute('data-todo-check')) { toggleTodo(t.getAttribute('data-todo-check')); return; }
+      var row = e.target.closest ? e.target.closest('.todo-row[data-todo-edit]') : null;
+      if (row) openTodoEditor(row.getAttribute('data-todo-edit'));
     });
     var layer = document.getElementById('todoEditLayer');
     if (layer) layer.addEventListener('click', function (e) { if (e.target === layer) closeTodoEditor(); });
