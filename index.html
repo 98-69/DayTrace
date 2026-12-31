@@ -290,13 +290,13 @@
     display: flex; flex-direction: column; overflow: hidden;
     box-shadow: 0 6px 20px rgba(80, 55, 30, 0.05);
   }
-  .diary-flow { position: relative; display: block; padding: 18px 20px 10px; min-height: 46vh; }
+  .diary-flow { position: relative; display: block; padding: calc(18px + var(--pg-top, 0px)) 20px 10px; min-height: 46vh; }
   .diary-flow::after { content: ''; display: block; clear: both; }
   .diary-wrap { display: contents; }
   .diary-float { float: left; margin: 0; padding: 0; border: 0; pointer-events: none; }
   .diary-editor {
-    min-height: calc(46vh - 28px); outline: none; white-space: pre-wrap; word-break: break-word; overflow-wrap: anywhere;
-    font-family: var(--serif); font-size: 16.5px; line-height: 1.95;
+    min-height: calc(46vh - 28px - var(--pg-top, 0px)); outline: none; white-space: pre-wrap; word-break: break-word; overflow-wrap: anywhere;
+    font-family: var(--serif); font-size: 16.5px; line-height: var(--diary-lh, 1.95);
     letter-spacing: 0.2px; color: var(--diary-ink, var(--ink)); font-weight: var(--diary-fw, 400);
     -webkit-text-stroke: var(--diary-stroke, 0px) var(--diary-ink, currentColor);
     -webkit-user-select: text; user-select: text;
@@ -321,13 +321,17 @@
     display: block; width: 11px; height: 11px; border-right: 2.2px solid currentColor; border-bottom: 2.2px solid currentColor;
     border-radius: 0 0 3px 0; filter: drop-shadow(0 1px 1px rgba(0, 0, 0, 0.45));
   }
-  /* 录音（v0.1.83）：默认排在正文下方的音频区里，可按住拖动到任意位置；绝不计入文字绕排，不会再挤窄正文或撑出大块留白 */
-  .diary-audios { position: relative; z-index: 3; margin-top: 10px; clear: both; pointer-events: none; }
+  /* 录音（v0.1.84）：和图片一样是正文里的浮动附件——绝对定位叠在正文层上，位置 x/y/w/h 与图片同一套坐标，
+     通过 #diaryWrap 的 shape-outside 形状把正文挤开，文字会自动绕到录音旁边；可按住拖动，松手后重排绕排 */
+  .diary-audios { position: absolute; left: 0; top: 0; right: 0; bottom: 0; z-index: 3; pointer-events: none; }
   .diary-audios:empty { display: none; }
   .diary-audio-float { position: absolute; left: 0; top: 0; pointer-events: auto; touch-action: none; cursor: grab; z-index: 2; -webkit-user-select: none; user-select: none; }
-  .diary-audio-float .audio-pill { width: 100%; height: 100%; box-sizing: border-box; background: rgba(255, 253, 249, 0.95); box-shadow: 0 2px 8px rgba(60, 40, 20, 0.08); }
+  .diary-audio-float .audio-pill { width: 100%; height: 100%; box-sizing: border-box; padding: 5px 4px; gap: 5px; background: rgba(255, 253, 249, 0.95); box-shadow: 0 2px 8px rgba(60, 40, 20, 0.08); }
   .diary-audio-float.dragging { z-index: 6; cursor: grabbing; }
   .diary-audio-float.dragging .audio-pill { box-shadow: 0 8px 22px rgba(60, 40, 20, 0.25); }
+  .diary-audio-float .audio-play { width: 29px; height: 29px; }
+  .diary-audio-float .audio-x { width: 24px; height: 24px; }
+  .diary-audio-float .audio-name { gap: 3px; font-size: 12.5px; }
   .audio-grip { flex: none; width: 12px; height: 20px; display: flex; align-items: center; justify-content: center; color: var(--ink3); opacity: 0.65; }
   .audio-grip svg { width: 10px; height: 16px; display: block; }
   @media (pointer: coarse) {
@@ -691,6 +695,9 @@
   .day-row-go { flex: none; font-size: 12.5px; color: var(--accent-deep); background: var(--accent-soft); border-radius: 8px; padding: 4px 10px; font-weight: 500; }
   .day-row-acts { flex: none; display: flex; align-items: center; gap: 6px; }
   .day-row-pdf { font-size: 12px; color: var(--teal); background: var(--teal-soft); border-radius: 8px; padding: 4px 8px; font-weight: 600; }
+  .export-all-row { display: flex; gap: 10px; margin: 4px 0 2px; }
+  .export-all-row .btn { flex: 1; padding: 10px 8px; font-size: 14px; }
+  .export-all-tip { margin: 8px 0 2px; font-size: 12.5px; line-height: 1.6; color: var(--ink3); }
 
   /* ---------- 一句话：跳日期 / 记待办或日程 ---------- */
   dialog.quick { width: min(420px, calc(100vw - 32px)); }
@@ -1046,8 +1053,8 @@
   .diary-page-marks { position: absolute; left: 0; right: 0; top: 0; bottom: 0; z-index: 1; pointer-events: none; }
   .diary-page-sep { position: absolute; left: 0; right: 0; height: 0; border-top: 1px dashed rgba(43, 37, 32, 0.3); }
   .diary-page-no {
-    position: absolute; right: 12px; padding: 2px 7px; border-radius: 7px;
-    background: rgba(253, 250, 245, 0.78); font-size: 11px; line-height: 1.3; letter-spacing: 0.5px;
+    position: absolute; right: 6px; padding: 0 3px; border-radius: 4px; height: 9px; line-height: 9px;
+    background: rgba(253, 250, 245, 0.94); font-size: 9px; letter-spacing: 0.1px;
     color: rgba(43, 37, 32, 0.55); font-variant-numeric: tabular-nums;
   }
   /* 多页时把卡片补齐到整页高度：最后一页的壁纸、天气和页码要和 PDF 一样完整显示 */
@@ -1058,7 +1065,7 @@
   /* 自定义照片壁纸：不给整张图盖白纱（保留原图颜色、不模糊背景），只在文字区垫一层轻薄纸色 */
   .diary-card.wall-photo .wall-layer::after { content: none; }
   .diary-card.wall-photo .diary-flow {
-    margin: 8px 12px 0; padding: 15px 14px 10px;
+    margin: 8px 12px 0; padding: calc(15px + var(--pg-top, 0px)) 14px 10px;
     background: rgba(253, 250, 245, 0.5);
     border-radius: 16px;
     box-shadow: 0 2px 12px rgba(60, 40, 20, 0.05);
@@ -2039,7 +2046,7 @@
               <span class="row-ic acc">
                 <svg class="ic" viewBox="0 0 24 24"><path d="M12 4v11m0 0 4.2-4.2M12 15l-4.2-4.2M5 19.5h14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
               </span>
-              <span class="row-main"><b>导出日记（按天）</b><small>每天一个 txt，只导日记</small></span>
+              <span class="row-main"><b>导出日记</b><small>全部导出（合成 PDF/TXT，每天新起一页）或按天导出</small></span>
               <span class="row-arrow">
                 <svg class="ic" viewBox="0 0 24 24"><path d="m9.5 6 6 6-6 6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
               </span>
@@ -2083,7 +2090,7 @@
               <span class="row-arrow"><svg class="ic" viewBox="0 0 24 24"><path d="m9.5 6 6 6-6 6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
             </button>
           </div>
-          <p class="mine-pane-note">导出：每天一个 txt（图片、音频不导）。导入：按天合并，旧版 json 整机覆盖。更新：只查线上版本号。</p>
+          <p class="mine-pane-note">导出：全部导出（PDF 每天另起一页、页码连续）或按天导出 txt / PDF；图片、音频不导。导入：按天合并，旧版 json 整机覆盖。更新：只查线上版本号。</p>
         </div>
 
         <!-- 说明 -->
@@ -2143,11 +2150,12 @@
               <div class="about-acc-item">
                 <button class="about-acc-head" type="button">
                   <span class="about-acc-ic" style="--acc-bg:#F4EDF9;--acc-fg:#8A63B5"><svg viewBox="0 0 24 24"><path d="M12 4v11m0 0 4.2-4.2M12 15l-4.2-4.2M5 19.5h14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
-                  <span class="about-acc-t"><b>备份与换机</b><small>导出 txt，随时带走</small></span>
+                  <span class="about-acc-t"><b>备份与换机</b><small>导出 txt / PDF，随时带走</small></span>
                   <svg class="about-acc-arrow" viewBox="0 0 24 24"><path d="m9.5 6 6 6-6 6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
                 </button>
                 <div class="about-acc-body"><div class="about-acc-in">
                   <p><span class="dot">·</span>换设备前先导出 txt 备份</p>
+                  <p><span class="dot">·</span>全部导出 PDF：每天另起一页、页码连续，方便做成书</p>
                   <p><span class="dot">·</span>图片、音频、壁纸不随 txt 导出</p>
                 </div></div>
               </div>
@@ -2158,7 +2166,7 @@
               <span class="row-main"><b>动图只支持 GIF</b><small>日记图片、心情图、头像都能用 GIF 动图；手机拍的「实况/动态照片」请先在相册里「导出 GIF」再导入。普通 GIF 直接选入即可，不会再弹动态照片识别提示</small></span>
             </div>
           </div>
-  <p class="ver">日迹 · v0.1.83</p>
+  <p class="ver">日迹 · v0.1.84</p>
           </div>
         </div>
 
@@ -2585,6 +2593,11 @@
   var view = { y: parseKey(sel).getFullYear(), m: parseKey(sel).getMonth() };
   var diaryTimer = null;
   var diaryDirty = false;
+  var DIARY_RECENT_MS = 60000;
+  var lastDiaryActAt = 0;
+  var lastDiaryDay = sel;
+  function markDiaryActive() { lastDiaryActAt = Date.now(); lastDiaryDay = sel; }
+  function diaryIsRecent() { return lastDiaryActAt > 0 && (Date.now() - lastDiaryActAt) < DIARY_RECENT_MS; }
 
   var el = {
     content: $('#content'), grid: $('#calGrid'), monthTitle: $('#monthTitle'),
@@ -2680,12 +2693,13 @@
     view.y = d.getFullYear();
     view.m = d.getMonth();
     renderCalendar();
-    if (tab === 'diary') openDiaryFor(key);
+    if (tab === 'diary') { markDiaryActive(); openDiaryFor(key); }
   }
   // 明确要去某一天的日记（双击日历某天 / 搜索结果 / 统计月历 / 清除核对），绕过「日记 tab 默认进今天」
   function openDiaryOnDate(key) {
     selectDate(key);
     if (tab !== 'diary') switchTab('diary', true);
+    markDiaryActive();
   }
 
   /* ---- 月份切换：按钮 + 日历区左右滑动（鼠标拖动也行） ---- */
@@ -2896,6 +2910,7 @@
 
   el.diaryText.addEventListener('input', function () {
     diaryDirty = true;
+    markDiaryActive();
     updateDiaryMeta();
     if (typeof layoutDiaryImageWrap === 'function') layoutDiaryImageWrap();
     if (typeof updateWallFit === 'function') updateWallFit();
@@ -2911,7 +2926,40 @@
       if (txt && document.execCommand) document.execCommand('insertText', false, txt);
     } catch (err) {}
   });
-  el.diaryText.addEventListener('focus', function () { updateDiaryMeta(); });
+  // 连点两次空格 → 判定为新的自然段：第二个空格到来时，把前一个空格换成段落换行（不会多留空格）
+  el.diaryText.addEventListener('beforeinput', function (e) {
+    if (!e || e.inputType !== 'insertText') return;
+    if (e.data !== ' ' && e.data !== '\u00a0') return;
+    var selObj = window.getSelection ? window.getSelection() : null;
+    if (!selObj || !selObj.rangeCount || !selObj.isCollapsed) return;
+    var rg = selObj.getRangeAt(0);
+    if (!el.diaryText.contains(rg.startContainer)) return;
+    var prevNode = null, prevOff = 0;
+    if (rg.startContainer.nodeType === 3 && rg.startOffset > 0) {
+      prevNode = rg.startContainer; prevOff = rg.startOffset;
+    } else if (rg.startContainer.nodeType === 1 && rg.startOffset > 0) {
+      var ch = rg.startContainer.childNodes[rg.startOffset - 1];
+      if (ch && ch.nodeType === 3 && ch.data.length) { prevNode = ch; prevOff = ch.data.length; }
+    }
+    if (!prevNode) return;
+    if (prevOff <= 0 || prevNode.data.charAt(prevOff - 1) !== ' ') return;
+    e.preventDefault();
+    markDiaryActive();
+    try {
+      var pr = document.createRange();
+      pr.setStart(prevNode, prevOff - 1);
+      pr.setEnd(prevNode, prevOff);
+      pr.deleteContents();
+      document.execCommand('insertText', false, '\n');
+    } catch (err) {}
+    diaryDirty = true;
+    updateDiaryMeta();
+    if (typeof layoutDiaryImageWrap === 'function') layoutDiaryImageWrap();
+    if (typeof updateWallFit === 'function') updateWallFit();
+    if (diaryTimer) clearTimeout(diaryTimer);
+    diaryTimer = setTimeout(saveDiaryNow, 500);
+  });
+  el.diaryText.addEventListener('focus', function () { markDiaryActive(); updateDiaryMeta(); });
   el.diaryText.addEventListener('blur', function () { flushDiary(); updateDiaryMeta(true); });
   window.addEventListener('pagehide', flushDiary);
   document.addEventListener('visibilitychange', function () { if (document.hidden) flushDiary(); });
@@ -3108,55 +3156,29 @@
     }
     return { x: x, y: y };
   }
-  /** 只有图片参与浮动绕排；录音是独立的可拖动浮层，绝不参与 shape-outside 绕排 */
+  /** 图片和录音都参与浮动绕排：录音和图片共用同一套坐标（x/y/w/h，相对正文内容区），一起交给 shape-outside 把正文挤开 */
   function prepareDiaryFloats(W) {
-    var imgs = diaryImageList(), changed = false;
-    for (var i = 0; i < imgs.length; i++) { if (ensureDiaryImageRects(imgs[i], W)) changed = true; }
-    return { imgs: imgs, all: imgs, changed: changed };
+    var imgs = diaryImageList(), changed = false, all = [];
+    for (var i = 0; i < imgs.length; i++) { if (ensureDiaryImageRects(imgs[i], W)) changed = true; all.push(imgs[i]); }
+    var auds = diaryAudioList();
+    for (var a = 0; a < auds.length; a++) { if (ensureDiaryAudioRects(auds[a], W, all)) changed = true; all.push(auds[a]); }
+    return { imgs: imgs, auds: auds, all: all, changed: changed };
   }
-  var DIARY_AUD_H = 46, DIARY_AUD_GAP = 7;
-  function diaryAudioWidth(W) { return Math.max(120, Math.min(236, W - 4)); }
-  /** 录音浮层可活动范围：相对音频区顶部定位，y 最小可到正文顶部，最大不超出编辑区底部 */
-  function diaryAudioBounds(W, g) {
-    var flow = g.flow, host = document.getElementById('diaryAudios');
-    // 空容器时 CSS `.diary-audios:empty { display:none }` 会让 rect 全为 0（重载后首次渲染会把录音位置夹回默认）；
-    // 量尺寸前先把空容器临时当作已显示（高度由调用方设好），量完恢复，让 :empty 规则继续决定显示。
-    var wasEmpty = host && !host.firstChild;
-    var oldDisplay = host ? host.style.display : '';
-    if (wasEmpty) host.style.display = 'block';
-    var padB = parseFloat(getComputedStyle(flow).paddingBottom) || 0;
-    var flowRect = flow.getBoundingClientRect();
-    var baseY = host ? (host.getBoundingClientRect().top - flowRect.top - (flow.clientTop || 0) - g.padT) : 0;
-    if (!(baseY >= 0)) baseY = 0;
-    var contentBottom = flow.clientHeight - padB - g.padT;
-    if (wasEmpty) host.style.display = oldDisplay;
-    return {
-      baseY: Math.round(baseY),
-      maxX: Math.max(0, W - diaryAudioWidth(W)),
-      maxDy: function (slotTop, h) {
-        var m = contentBottom - baseY - slotTop - h;
-        return m > 0 ? Math.floor(m) : 0;
-      }
-    };
-  }
-  function diaryAudioGeom(meta) {
-    var g = diaryFlowGeom();
-    if (!g) return null;
-    var host = document.getElementById('diaryAudios');
-    if (!host) return null;
-    var auds = diaryAudioList(), idx = -1;
-    for (var i = 0; i < auds.length; i++) if (auds[i] && auds[i].id === meta.id) { idx = i; break; }
-    if (idx < 0) return null;
-    var w = diaryAudioWidth(g.w), h = DIARY_AUD_H, slotTop = idx * (DIARY_AUD_H + DIARY_AUD_GAP);
-    var b = diaryAudioBounds(g.w, g);
-    var ox = (typeof meta.ox === 'number' && isFinite(meta.ox)) ? meta.ox : 0;
-    var oy = (typeof meta.oy === 'number' && isFinite(meta.oy)) ? meta.oy : 0;
-    var yMin = -(b.baseY + slotTop), yMax = b.maxDy(slotTop, h);
-    return {
-      g: g, w: w, h: h, slotTop: slotTop, baseY: b.baseY,
-      xMin: 0, xMax: b.maxX, yMin: yMin, yMax: yMax,
-      x: Math.max(0, Math.min(b.maxX, ox)), y: Math.max(yMin, Math.min(yMax, oy))
-    };
+  var DIARY_AUD_H = 46;
+  function diaryAudioWidth(W) { return Math.max(136, Math.min(188, Math.round(W * 0.6))); }
+  /** 录音胶囊的默认位置/尺寸：和图片一样用相对正文内容区的 x/y/w/h，缺位置时自动排到右侧并避开已有浮动附件 */
+  function ensureDiaryAudioRects(m, W, existing) {
+    var changed = false;
+    var w = diaryAudioWidth(W), h = DIARY_AUD_H;
+    if (m.w !== w || m.h !== h) { m.w = w; m.h = h; changed = true; }
+    if (m.fw !== W) { m.fw = W; changed = true; }
+    if (typeof m.x !== 'number' || isNaN(m.x) || m.x < 0 || typeof m.y !== 'number' || isNaN(m.y) || m.y < 0) {
+      var pos = diaryDefaultImagePos(m, W, existing || []);
+      m.x = pos.x; m.y = pos.y; changed = true;
+    }
+    if (m.x + w > W) { m.x = Math.max(0, W - w); changed = true; }
+    if (m.y > 1600) { m.y = 1600; changed = true; }
+    return changed;
   }
   /** 选一条从顶部贯穿到底的分界线 S：浮动附件被分到左半（文字绕到右边）或右半（文字绕到左边），尽量不切开附件 */
   function diarySplitForRects(rects, W) {
@@ -3265,17 +3287,10 @@
     layer.innerHTML = html;
     var aLayer = document.getElementById('diaryAudios');
     if (aLayer) {
-      var aHtml = '', auds = diaryAudioList();
-      var audW = diaryAudioWidth(W);
-      aLayer.style.height = auds.length ? (auds.length * DIARY_AUD_H + (auds.length - 1) * DIARY_AUD_GAP) + 'px' : '';
-      var ab = diaryAudioBounds(W, g);
+      var aHtml = '', auds = prep.auds;
       for (var k = 0; k < auds.length; k++) {
-        var au = auds[k], slotTop = k * (DIARY_AUD_H + DIARY_AUD_GAP);
-        var ax = (typeof au.ox === 'number' && isFinite(au.ox)) ? au.ox : 0;
-        var ay = (typeof au.oy === 'number' && isFinite(au.oy)) ? au.oy : 0;
-        ax = Math.max(0, Math.min(ab.maxX, ax));
-        ay = Math.max(-(ab.baseY + slotTop), Math.min(ab.maxDy(slotTop, DIARY_AUD_H), ay));
-        aHtml += '<div class="diary-audio-float" data-aid="' + esc(au.id) + '" style="width:' + Math.round(audW) + 'px;height:' + DIARY_AUD_H + 'px;transform:translate(' + Math.round(ax) + 'px,' + Math.round(slotTop + ay) + 'px)">' + audioPillInnerHTML(au) + '</div>';
+        var au = auds[k];
+        aHtml += '<div class="diary-audio-float" data-aid="' + esc(au.id) + '" style="width:' + Math.round(au.w) + 'px;height:' + Math.round(au.h) + 'px;transform:translate(' + Math.round(g.padL + au.x) + 'px,' + Math.round(g.padT + au.y) + 'px)">' + audioPillInnerHTML(au) + '</div>';
       }
       aLayer.innerHTML = aHtml;
     }
@@ -3373,7 +3388,7 @@
     window.addEventListener('pointercancel', onCancel);
   }
   var audioDrag = null;
-  // 录音浮层：按住胶囊非按钮区域自由拖动；拖动只改 transform，不触发任何文字绕排/重排，松手保存位置
+  // 录音浮层：和图片同一套拖动逻辑（移动中只改 transform，松手后一次性重排文字绕排并保存位置）
   function onDiaryAudioPointerDown(e) {
     if (e.pointerType === 'mouse' && e.button !== 0) return;
     var t = e.target;
@@ -3382,13 +3397,13 @@
     if (!card) return;
     if (t.closest('button')) return;
     var meta = findDiaryImageMeta(card.getAttribute('data-aid'));
-    if (!meta) return;
-    var geo = diaryAudioGeom(meta);
-    if (!geo) return;
+    var g = diaryFlowGeom();
+    if (!meta || !g) return;
+    ensureDiaryAudioRects(meta, g.w, []);
     e.preventDefault();
     e.stopPropagation();
     try { card.setPointerCapture(e.pointerId); } catch (err) {}
-    var ed = { id: meta.id, card: card, meta: meta, geo: geo, pid: e.pointerId, sx: e.clientX, sy: e.clientY, ox: geo.x, oy: geo.y, moved: false };
+    var ed = { id: meta.id, card: card, meta: meta, g: g, pid: e.pointerId, sx: e.clientX, sy: e.clientY, ox: meta.x, oy: meta.y, moved: false };
     audioDrag = ed;
     card.classList.add('dragging');
     function onMove(ev) {
@@ -3396,9 +3411,10 @@
       var dx = ev.clientX - ed.sx, dy = ev.clientY - ed.sy;
       if (!ed.moved && Math.abs(dx) + Math.abs(dy) < 4) return;
       ed.moved = true;
-      ed.geo.x = Math.max(ed.geo.xMin, Math.min(ed.geo.xMax, Math.round(ed.ox + dx)));
-      ed.geo.y = Math.max(ed.geo.yMin, Math.min(ed.geo.yMax, Math.round(ed.oy + dy)));
-      ed.card.style.transform = 'translate(' + Math.round(ed.geo.x) + 'px,' + Math.round(ed.geo.slotTop + ed.geo.y) + 'px)';
+      ed.meta.x = Math.max(0, Math.min(ed.g.w - ed.meta.w, Math.round(ed.ox + dx)));
+      ed.meta.y = Math.max(0, Math.min(1600, Math.round(ed.oy + dy)));
+      ed.meta.fw = ed.g.w;
+      ed.card.style.transform = 'translate(' + Math.round(ed.g.padL + ed.meta.x) + 'px,' + Math.round(ed.g.padT + ed.meta.y) + 'px)';
     }
     function cleanup() {
       card.classList.remove('dragging');
@@ -3412,17 +3428,16 @@
       cleanup();
       if (!ed.moved) return;
       flushDiary();
-      ed.meta.ox = ed.geo.x;
-      ed.meta.oy = ed.geo.y;
       ed.meta.updatedAt = Date.now();
       var rec = diary[sel];
       if (rec) { rec.updatedAt = Date.now(); persistDiary(); }
-      renderDiaryImages();
+      layoutDiaryImageWrap();
       if (typeof updateWallFit === 'function') updateWallFit();
     }
     function onCancel(ev) {
       if (audioDrag !== ed || ev.pointerId !== ed.pid) return;
       cleanup();
+      ed.meta.x = ed.ox; ed.meta.y = ed.oy;
       renderDiaryImages();
     }
     window.addEventListener('pointermove', onMove);
@@ -4038,7 +4053,7 @@
       var html = '';
       if (total > 1) {
         for (var p = 1; p < total; p++) html += '<i class="diary-page-sep" style="top:' + (p * h) + 'px"></i>';
-        for (var q = 0; q < total; q++) html += '<span class="diary-page-no" style="top:' + ((q + 1) * h - 19) + 'px">' + (q + 1) + ' / ' + total + '</span>';
+        for (var q = 0; q < total; q++) html += '<span class="diary-page-no" style="top:' + ((q + 1) * h - 4.5) + 'px">' + (q + 1) + ' / ' + total + '</span>';
       }
       marks.innerHTML = html;
       marks.setAttribute('data-sig', sig);
@@ -4135,13 +4150,70 @@
     }
     return Math.max(200, Math.round(h));
   }
+  var pgGridMoved = false;
+  function repositionDiaryFloats() {
+    var g = diaryFlowGeom();
+    if (!g) return;
+    var nodes = document.querySelectorAll('#diaryImgs .diary-img');
+    for (var i = 0; i < nodes.length; i++) {
+      var m = findDiaryImageMeta(nodes[i].getAttribute('data-iid'));
+      if (m) nodes[i].style.transform = 'translate(' + Math.round(g.padL + m.x) + 'px,' + Math.round(g.padT + m.y) + 'px)';
+    }
+    nodes = document.querySelectorAll('#diaryAudios .diary-audio-float');
+    for (var j = 0; j < nodes.length; j++) {
+      var a = findDiaryImageMeta(nodes[j].getAttribute('data-aid'));
+      if (a) nodes[j].style.transform = 'translate(' + Math.round(g.padL + a.x) + 'px,' + Math.round(g.padT + a.y) + 'px)';
+    }
+  }
+  /** 让每页的分界正好落在两行之间的行距里：页高 = 整数行，正文首行也对齐到行网格。
+     这样分页虚线和页码不会切到或压到文字（页高保持原值，只微调行高和正文顶部对齐 <= 一行）。 */
+  function syncDiaryPageGrid() {
+    var card = document.getElementById('diaryCard'), ed = el.diaryText, flow = document.getElementById('diaryFlow');
+    if (!card || !ed || !flow || !card.offsetWidth || tab !== 'diary') return false;
+    var H = wallBaseHeight();
+    if (!(H > 220)) return false;
+    var cs = getComputedStyle(ed);
+    var fs = parseFloat(cs.fontSize) || 16.5;
+    var L0 = fs * 1.95;
+    var curAdj = parseFloat(card.style.getPropertyValue('--pg-top')) || 0;
+    var T0 = ed.getBoundingClientRect().top - card.getBoundingClientRect().top - curAdj;
+    if (!(T0 > 0)) return false;
+    var M0 = Math.max(3, Math.round(H / L0));
+    var best = null, bestScore = 1e9;
+    for (var dm = -2; dm <= 2; dm++) {
+      var M = M0 + dm;
+      if (M < 3) continue;
+      var L = H / M;
+      if (Math.abs(L - L0) > 1.25) continue;
+      var c = Math.max(1, Math.ceil(T0 / L - 1e-6));
+      var adj = c * L - T0;
+      if (adj < 0) adj = 0;
+      var score = adj + Math.abs(L - L0) * 4;
+      if (score < bestScore) { bestScore = score; best = { L: L, adj: adj, M: M }; }
+    }
+    if (!best) best = { L: H / M0, adj: 0, M: M0 };
+    var newLh = Math.round(best.L * 1000) / 1000;
+    var newTop = Math.round(best.adj * 100) / 100;
+    var curLh = parseFloat(card.style.getPropertyValue('--diary-lh')) || 0;
+    var moved = Math.abs(newLh - curLh) > 0.002 || Math.abs(newTop - curAdj) > 0.02;
+    if (moved) {
+      card.style.setProperty('--diary-lh', newLh + 'px');
+      card.style.setProperty('--pg-top', newTop + 'px');
+    }
+    card.setAttribute('data-page-lines', String(best.M));
+    card.setAttribute('data-page-lh', newLh + 'px');
+    card.setAttribute('data-page-top', newTop + 'px');
+    return moved;
+  }
   function updateWallFit() {
     var card = document.getElementById('diaryCard');
     if (!card) return;
+    var moved = syncDiaryPageGrid();
     // 一页的高度始终按当前卡片重新量；没有壁纸时也写上，分页标记和壁纸层用同一个值
     var h = wallBaseHeight();
     if (h) card.style.setProperty('--wall-h', h + 'px');
     card.classList.remove('wall-fade');
+    if (moved) repositionDiaryFloats();
     syncWallPages();
     // 文字变长/变短会改变页数：天气层也按页复制，每页的雨丝、云、雪都各自铺满本页
     if (typeof syncWxScenes === 'function') syncWxScenes();
@@ -5228,7 +5300,7 @@
       if (typeof syncClearReturnBar === 'function') syncClearReturnBar();
     }
     if (name === tab) {
-      if (name === 'diary' && !keepSel && sel !== todayKey) selectDate(todayKey);
+      if (name === 'diary' && !keepSel && sel !== todayKey && !diaryIsRecent()) selectDate(todayKey);
       return;
     }
     if (tab === 'diary') flushDiary();
@@ -5239,8 +5311,10 @@
     el.content.scrollTop = 0;
     if (name === 'diary') {
       if (!keepSel) {
-        sel = todayKey;
-        var td = parseKey(todayKey);
+        // 默认回到今天；但 1 分钟内还在编辑或滑动的那一天优先保留，方便接着写
+        var target = diaryIsRecent() ? (lastDiaryDay || sel) : todayKey;
+        sel = target;
+        var td = parseKey(sel);
         view.y = td.getFullYear(); view.m = td.getMonth();
         renderCalendar();
       }
@@ -5490,13 +5564,7 @@
     el.dlg.showModal();
   }
 
-  function exportDiaryDay(key) {
-    var text = buildDayDiaryText(key);
-    if (!text) { toast('这一天没有可导出的文字、心情或天气'); return; }
-    var name = '日迹-' + key + '.txt';
-    var content = '\uFEFF' + text; // 带 BOM，Windows 记事本打开不乱码
-    if (el.dlg.open) el.dlg.close();
-
+  function deliverTextFile(name, content) {
     if (window.AndroidBridge && typeof window.AndroidBridge.saveBackup === 'function') {
       var where = '';
       try { where = window.AndroidBridge.saveBackup(name, content); } catch (e) { where = ''; }
@@ -5529,6 +5597,29 @@
     // 电脑浏览器：直接下载
     if (downloadTextFile(name, content)) toast('已开始下载：' + name);
     else openExportFallback(name, content);
+  }
+
+  function exportDiaryDay(key) {
+    var text = buildDayDiaryText(key);
+    if (!text) { toast('这一天没有可导出的文字、心情或天气'); return; }
+    var name = '日迹-' + key + '.txt';
+    var content = '\uFEFF' + text; // 带 BOM，Windows 记事本打开不乱码
+    if (el.dlg.open) el.dlg.close();
+    deliverTextFile(name, content);
+  }
+  // 全部导出 TXT：按日期从早到晚合成一个文件，每天仍带日期标题
+  function exportAllDiaryTxt() {
+    var keys = diaryDaysList().slice().reverse();
+    var parts = [];
+    for (var i = 0; i < keys.length; i++) {
+      var t = buildDayDiaryText(keys[i]);
+      if (t) parts.push(t);
+    }
+    if (!parts.length) { toast('还没有可以导出的日记'); return; }
+    var name = '日迹-全部日记.txt';
+    var content = '\uFEFF' + parts.join('\n');
+    if (el.dlg.open) el.dlg.close();
+    deliverTextFile(name, content);
   }
 
   /* ================= 日记导出 PDF（本机生成，带背景壁纸 / 图片） ================= */
@@ -5756,7 +5847,7 @@
     }
     return false;
   }
-  async function buildDiaryPdf(key) {
+  async function buildDiaryPdf(key, opts) {
     var rec = diary[key] || {};
     var m = getMood(rec.mood), w = getWeather(rec.weather);
     var text = String(rec.text || '').replace(/\r\n?/g, '\n').replace(/^\n+|\n+$/g, '');
@@ -5947,21 +6038,62 @@
       fpCtx.restore();
     }
     var total = pages.length;
-    for (var pi = 0; pi < total; pi++) {
-      var pc = pages[pi].ctx;
-      pc.textBaseline = 'top';
-      pc.textAlign = 'left';
-      pc.font = '400 22px ' + PDF_FONT_SANS;
-      pc.fillStyle = '#A79C8E';
-      if (total > 1) {
-        pc.textAlign = 'right';
-        pc.fillText((pi + 1) + ' / ' + total, X + CW, PDF_H - 110);
+    if (!(opts && opts.skipNumbers)) {
+      for (var pi = 0; pi < total; pi++) {
+        var pc = pages[pi].ctx;
+        pc.textBaseline = 'top';
         pc.textAlign = 'left';
+        pc.font = '400 22px ' + PDF_FONT_SANS;
+        pc.fillStyle = '#A79C8E';
+        if (total > 1) {
+          pc.textAlign = 'right';
+          pc.fillText((pi + 1) + ' / ' + total, X + CW, PDF_H - 110);
+          pc.textAlign = 'left';
+        }
       }
     }
+    if (opts && opts.rawPages) return { pages: pages, pageCount: total };
     var jpegs = [];
     for (var pj = 0; pj < pages.length; pj++) jpegs.push(pdfCanvasJpeg(pages[pj].canvas));
     return { bytes: pdfBuildBytes(jpegs, PDF_W, PDF_H), pageCount: pages.length };
+  }
+  // 全部导出 PDF（出书用）：按日期从早到晚，每天一定另起一页，页码跨全本连续编号
+  async function buildDiaryBookPdf(keys) {
+    var firstPass = [];
+    for (var d = 0; d < keys.length; d++) {
+      var part = await buildDiaryPdf(keys[d], { skipNumbers: true, rawPages: true });
+      for (var i = 0; i < part.pages.length; i++) {
+        var cv = part.pages[i].canvas;
+        firstPass.push(pdfCanvasJpeg(cv));
+        cv.width = 1; cv.height = 1;
+      }
+    }
+    var total = firstPass.length;
+    var outCv = document.createElement('canvas');
+    outCv.width = PDF_W; outCv.height = PDF_H;
+    var octx = outCv.getContext('2d');
+    var jpegs = [];
+    for (var k = 0; k < total; k++) {
+      var blobUrl = '';
+      var img = null;
+      try {
+        blobUrl = URL.createObjectURL(new Blob([firstPass[k]], { type: 'image/jpeg' }));
+        img = await pdfLoadImage(blobUrl);
+      } catch (e) { img = null; }
+      if (blobUrl) { try { URL.revokeObjectURL(blobUrl); } catch (e2) {} }
+      octx.fillStyle = '#FBF8F2'; octx.fillRect(0, 0, PDF_W, PDF_H);
+      if (img && img.naturalWidth) octx.drawImage(img, 0, 0, PDF_W, PDF_H);
+      if (total > 1) {
+        octx.textBaseline = 'top';
+        octx.textAlign = 'right';
+        octx.font = '400 22px ' + PDF_FONT_SANS;
+        octx.fillStyle = '#A79C8E';
+        octx.fillText((k + 1) + ' / ' + total, PDF_W - 120, PDF_H - 110);
+        octx.textAlign = 'left';
+      }
+      jpegs.push(pdfCanvasJpeg(outCv));
+    }
+    return { bytes: pdfBuildBytes(jpegs, PDF_W, PDF_H), pageCount: total, dayCount: keys.length };
   }
   function downloadBlob(blob, name) {
     try {
@@ -5975,6 +6107,31 @@
       return true;
     } catch (e) { return false; }
   }
+  async function deliverPdf(name, bytes) {
+    if (window.AndroidBridge && typeof window.AndroidBridge.saveBinaryBackup === 'function') {
+      var where = '';
+      try { where = String(window.AndroidBridge.saveBinaryBackup(name, 'application/pdf', pdfBytesToBase64(bytes)) || ''); } catch (e) { where = ''; }
+      if (where) toast(where.indexOf('Download/') === 0 ? '已保存到「下载」文件夹：' + name : '已保存到：' + where);
+      else toast('保存失败，请稍后重试');
+      return;
+    }
+    var blob = new Blob([bytes], { type: 'application/pdf' });
+    if (isMobileDevice()) {
+      try {
+        if (navigator.canShare && typeof File === 'function') {
+          var file = new File([blob], name, { type: 'application/pdf' });
+          if (navigator.canShare({ files: [file] })) {
+            await navigator.share({ files: [file], title: name });
+            return;
+          }
+        }
+      } catch (e) {
+        if (e && e.name === 'AbortError') return;
+      }
+    }
+    if (downloadBlob(blob, name)) toast('已开始下载：' + name);
+    else toast('PDF 生成好了，但当前浏览器不能直接下载');
+  }
   async function exportDiaryPdf(key) {
     if (pdfBusy) { toast('正在生成 PDF，稍等'); return; }
     if (key === sel) flushDiary();
@@ -5984,30 +6141,25 @@
     try {
       toast('正在生成 PDF…');
       var res = await buildDiaryPdf(key);
-      var bytes = res.bytes;
-      if (window.AndroidBridge && typeof window.AndroidBridge.saveBinaryBackup === 'function') {
-        var where = '';
-        try { where = String(window.AndroidBridge.saveBinaryBackup(name, 'application/pdf', pdfBytesToBase64(bytes)) || ''); } catch (e) { where = ''; }
-        if (where) toast(where.indexOf('Download/') === 0 ? '已保存到「下载」文件夹：' + name : '已保存到：' + where);
-        else toast('保存失败，请稍后重试');
-        return;
-      }
-      var blob = new Blob([bytes], { type: 'application/pdf' });
-      if (isMobileDevice()) {
-        try {
-          if (navigator.canShare && typeof File === 'function') {
-            var file = new File([blob], name, { type: 'application/pdf' });
-            if (navigator.canShare({ files: [file] })) {
-              await navigator.share({ files: [file], title: name });
-              return;
-            }
-          }
-        } catch (e) {
-          if (e && e.name === 'AbortError') return;
-        }
-      }
-      if (downloadBlob(blob, name)) toast('已开始下载：' + name);
-      else toast('PDF 生成好了，但当前浏览器不能直接下载');
+      await deliverPdf(name, res.bytes);
+    } catch (e) {
+      toast('PDF 生成失败，请重试');
+    } finally {
+      pdfBusy = false;
+    }
+  }
+  // 全部导出 PDF：所有有内容的天按日期从早到晚合并，每天另起一页，页码全本连续
+  async function exportAllDiaryPdf() {
+    if (pdfBusy) { toast('正在生成 PDF，稍等'); return; }
+    flushDiary();
+    var keys = Object.keys(diary).filter(pdfHasContent).sort();
+    if (!keys.length) { toast('还没有可以导出的日记'); return; }
+    pdfBusy = true;
+    var name = '日迹-全部日记.pdf';
+    try {
+      toast('正在生成全部日记 PDF（共 ' + keys.length + ' 天）…');
+      var res = await buildDiaryBookPdf(keys);
+      await deliverPdf(name, res.bytes);
     } catch (e) {
       toast('PDF 生成失败，请重试');
     } finally {
@@ -6034,12 +6186,20 @@
              '</button>';
     }).join('');
     el.dlg.innerHTML =
-      '<div class="dlg-body"><h3>导出日记（按天）</h3>' +
-      '<div class="dlg-text">点一天导出 TXT；点「PDF」连背景壁纸和图片一起排版导出。</div>' +
+      '<div class="dlg-body"><h3>导出日记</h3>' +
+      '<div class="export-all-row">' +
+        '<button type="button" class="btn primary" id="exportAllPdf">全部导出 PDF</button>' +
+        '<button type="button" class="btn ghost" id="exportAllTxt">全部导出 TXT</button>' +
+      '</div>' +
+      '<div class="export-all-tip">全部导出：按日期从早到晚合成一个文件，<b>每天另起一页、页码连续</b>，方便打印成书。下面也可以按天单独导出。</div>' +
       '<div class="day-list" id="dayList">' + rows + '</div></div>' +
       '<div class="dlg-actions"><button type="button" class="btn ghost" data-act="cancel">关闭</button></div>';
     function close() { if (el.dlg.open) el.dlg.close(); }
     el.dlg.querySelector('[data-act="cancel"]').addEventListener('click', close);
+    var allPdfBtn = el.dlg.querySelector('#exportAllPdf');
+    if (allPdfBtn) allPdfBtn.addEventListener('click', function () { close(); exportAllDiaryPdf(); });
+    var allTxtBtn = el.dlg.querySelector('#exportAllTxt');
+    if (allTxtBtn) allTxtBtn.addEventListener('click', function () { close(); exportAllDiaryTxt(); });
     el.dlg.querySelector('#dayList').addEventListener('click', function (e) {
       var pdfEl = e.target.closest ? e.target.closest('[data-pdf]') : null;
       if (pdfEl) {
@@ -9870,18 +10030,35 @@
   renderProfile();
   renderCalendar();
 
-  // 跨过零点再回到应用时，刷新“今天”的标记
+  // 跨过零点：只刷新“今天”的标记；正在编辑/刚操作过日记时留在原来那天继续写，绝不把内容挪到第二天
+  function handleDayRollover() {
+    var nowKey = keyOf(new Date());
+    if (nowKey === todayKey) return false;
+    var oldToday = todayKey;
+    if (tab === 'diary') flushDiary(); // 先按当前 sel（仍能编辑的那天）保存
+    var wasOnOldToday = (sel === oldToday);
+    todayKey = nowKey;
+    if (typeof planRefreshMakeup === 'function') planRefreshMakeup();
+    renderCalendar();
+    if (typeof renderPlanHome === 'function') renderPlanHome();
+    if (tab === 'diary') {
+      var editingNow = document.activeElement === el.diaryText || diaryDirty;
+      if (wasOnOldToday && !editingNow && !diaryIsRecent()) {
+        // 没在编辑：安全地切到新的一天（重新载入编辑器，标题和内容一致）
+        selectDate(todayKey);
+      } else {
+        // 正在编辑或 1 分钟内操作过：保持当前编辑的那一天不动，只更新“回到今天”按钮
+        var tBtn = document.getElementById('diaryToday');
+        if (tBtn) tBtn.classList.toggle('hidden', sel === todayKey);
+      }
+    } else if (wasOnOldToday) {
+      sel = todayKey;
+    }
+    return true;
+  }
   document.addEventListener('visibilitychange', function () {
     if (!document.hidden) {
-      var nowKey = keyOf(new Date());
-      if (nowKey !== todayKey) {
-        var wasToday = (sel === todayKey);
-        todayKey = nowKey;
-        if (wasToday) sel = todayKey;
-        if (typeof planRefreshMakeup === 'function') planRefreshMakeup();
-        renderCalendar();
-        if (typeof renderPlanHome === 'function') renderPlanHome();
-      }
+      handleDayRollover();
       if (tab === 'diary') {
         // 「每次打开」：从后台回到应用也算打开一次，换一张；按间隔则只重排计时
         if (wallState.on && wallState.onOpen && wallClock() - wallBootAt > 1500) { wallBootSkip = false; rotateWallOnOpen(); }
@@ -9891,6 +10068,8 @@
       stopWallTimer();
     }
   });
+  // 应用一直开着也要能跨零点更新“今天”（只更新标记，不打断正在写的日记）
+  setInterval(function () { try { handleDayRollover(); } catch (e) {} }, 20000);
 })();
 </script>
 </body>
