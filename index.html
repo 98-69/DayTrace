@@ -1670,7 +1670,6 @@
   .plan-check.ghost-mk { flex: none; padding: 0 13px; background: #FBF2DF; color: #8A6A2B; box-shadow: inset 0 0 0 1px #EEDBB4; font-size: 13px; font-weight: 600; }
   .plan-check.ghost-mk.full { flex: 1; width: 100%; }
   .plan-check.ghost-mk:active { background: #F5E6C8; }
-  .plan-goal-re { font-size: 11px; color: var(--teal); background: var(--teal-soft); border-radius: 999px; padding: 2px 8px; }
   .plan-meta-bar { flex-wrap: nowrap; gap: 5px 9px; margin-top: 9px; font-size: 11.5px; }
   .plan-check-inline { flex: none; margin-left: auto; width: auto; min-width: 0; height: 30px; padding: 0 10px; border-radius: 999px; font-size: 12px; font-weight: 600; white-space: nowrap; }
   .plan-check-inline.notyet { font-size: 11px; padding: 0 8px; }
@@ -1698,6 +1697,10 @@
   .done-task-main small { display: block; margin-top: 3px; font-size: 11.5px; color: var(--ink3); }
   .done-task-undo { flex: none; font-size: 12px; padding: 6px 11px; border-radius: 999px; background: #FDF6F2; color: var(--accent-deep); border: 1px solid #EBD3C8; font-family: inherit; }
   .done-task-undo:active { background: var(--accent-soft); }
+  .done-badge { flex: none; min-width: 46px; text-align: center; font-size: 12px; font-weight: 700; padding: 5px 9px; border-radius: 999px; font-variant-numeric: tabular-nums; }
+  .done-badge.gold { color: #8A6A2B; background: #FFF3D6; border: 1px solid #F0DFC0; }
+  .done-task-main small em { font-style: normal; font-weight: 700; color: var(--teal); font-variant-numeric: tabular-nums; }
+  .done-ended-acts { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 8px; }
   .done-empty { padding: 26px 16px; text-align: center; font-size: 13px; color: var(--ink3); background: var(--card); border-radius: 14px; border: 1px dashed var(--line); }
   .clear-return-bar { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin: 10px 2px 2px; padding: 8px 12px; border-radius: 12px; background: #FBF2DF; border: 1px solid #EEDBB4; font-size: 12.5px; color: #7A5B22; }
   .clear-return-bar button { flex: none; padding: 5px 12px; border-radius: 999px; background: var(--accent); color: #FFF9F4; font-size: 12px; font-weight: 600; font-family: inherit; }
@@ -1734,6 +1737,17 @@
   .plan-wd-row { display: flex; gap: 7px; justify-content: space-between; }
   .plan-wd { flex: 1; height: 38px; border-radius: 12px; background: #FFFDF9; border: 1px solid var(--line2); color: var(--ink2); font-size: 13px; }
   .plan-wd.on { background: var(--accent); color: #FFF9F4; border-color: var(--accent); font-weight: 600; }
+  .plan-end-btn { display: block; margin: 16px auto 0; font-size: 13px; font-weight: 600; color: var(--teal); background: var(--teal-soft); padding: 9px 18px; border-radius: 999px; border: 0; font-family: inherit; }
+  .plan-end-btn:active { background: #D6E8E0; }
+  .plan-end-sub { font-size: 13px; line-height: 1.7; color: var(--ink2); }
+  .plan-end-sub b { color: var(--ink); }
+  .plan-end-now { margin-top: 10px; padding: 9px 12px; border-radius: 12px; background: #F7F1E7; font-size: 13px; color: var(--ink2); }
+  .plan-end-now b { color: var(--accent-deep); font-variant-numeric: tabular-nums; }
+  .plan-end-row { display: flex; align-items: center; gap: 8px; margin-top: 12px; font-size: 13.5px; color: var(--ink); }
+  .plan-end-row label { font-weight: 600; }
+  .plan-end-input { width: 86px; height: 38px; padding: 0 10px; border-radius: 10px; border: 1.5px solid var(--line); background: #FFFDF9; font-size: 16px; font-weight: 700; color: var(--ink); font-family: inherit; font-variant-numeric: tabular-nums; outline: none; text-align: center; }
+  .plan-end-input:focus { border-color: var(--accent); }
+  .plan-end-tip { margin-top: 8px; font-size: 12px; line-height: 1.65; color: var(--ink3); }
   .plan-edit-actions { display: flex; gap: 9px; margin-top: 16px; }
   .plan-edit-actions .btn { height: 44px; padding: 0; }
   /* 打卡成功：透明小狗视频贴纸庆祝层（全屏层，不挡操作，自动消失） */
@@ -1987,7 +2001,7 @@
         </div>
         <div class="mine-grid-card">
           <div class="mine-grid" id="mineGrid">
-            <button class="mine-tile mine-goal-tile" type="button" id="tileGoalDone" data-pane="done" title="已完成的计划与待办，可取消完成" aria-label="完成任务数">
+            <button class="mine-tile mine-goal-tile" type="button" id="tileGoalDone" data-pane="done" title="已达成目标、已结束的计划与已完成待办" aria-label="完成任务数">
               <span class="mine-ic sun mine-ic-num"><b id="stGoalDone">0</b></span>
               <span class="mine-label mine-goal-label">完成任务数</span>
             </button>
@@ -2117,7 +2131,8 @@
                   <p><span class="dot">·</span>点「图片」先选中再拖动，防误触</p>
                   <p><span class="dot">·</span>长期计划：每天 / 每周几次 / 指定星期 / 周计划</p>
                   <p><span class="dot">·</span>点计划卡片或待办整行直接编辑；时间段天数不能少于总目标次数</p>
-                  <p><span class="dot">·</span>点顶栏「补卡 ×N」选漏打的日子补；达成目标的计划收进「完成任务」</p>
+                  <p><span class="dot">·</span>点顶栏「补卡 ×N」选漏打的日子补；累计到总目标自动达成并收进「完成任务」</p>
+                  <p><span class="dot">·</span>点计划卡片编辑，可随时结束计划：保留现在的完成度或自己改（0–100），已打的卡都留着；在「我的 → 完成任务」里能改完成度或重新开始</p>
                   <p id="aboutMakeupRule"><span class="dot">·</span>补卡说明：连续打卡满 7 天送 1 张（最多攒 3 张），同一天不重复送；点补卡可自选补哪一天，建计划前与不用打卡的日子不能补</p>
                   <p><span class="dot">·</span>长期待办：不限日期，也可指定某一天；完成算打卡</p>
                   <p><span class="dot">·</span>「我的」三格点开：日记/打卡热力图，心情看分布与心情月历</p>
@@ -2166,11 +2181,11 @@
               <span class="row-main"><b>动图只支持 GIF</b><small>日记图片、心情图、头像都能用 GIF 动图；手机拍的「实况/动态照片」请先在相册里「导出 GIF」再导入。普通 GIF 直接选入即可，不会再弹动态照片识别提示</small></span>
             </div>
           </div>
-  <p class="ver">日迹 · v0.1.84</p>
+  <p class="ver">日迹 · v0.1.85</p>
           </div>
         </div>
 
-        <!-- 完成任务（已达成计划 + 已完成待办） -->
+        <!-- 完成任务（已达成目标的计划 + 已结束的计划 + 已完成待办） -->
         <div class="mine-pane hidden" id="pane-done">
           <p class="done-sum" id="doneSum"></p>
           <div id="doneTasksWrap"></div>
@@ -3180,62 +3195,87 @@
     if (m.y > 1600) { m.y = 1600; changed = true; }
     return changed;
   }
-  /** 选一条从顶部贯穿到底的分界线 S：浮动附件被分到左半（文字绕到右边）或右半（文字绕到左边），尽量不切开附件 */
-  function diarySplitForRects(rects, W) {
-    var lo = Math.round(W * 0.22), hi = Math.round(W * 0.78), target = W / 2;
-    var best = -1, bestD = 1e9;
-    for (var x = lo; x <= hi; x += 2) {
-      var blocked = false;
-      for (var i = 0; i < rects.length; i++) {
-        var r = rects[i];
-        if (x > r.x - 2 && x < r.x + r.w + 2) { blocked = true; break; }
-      }
-      if (blocked) continue;
-      var d = Math.abs(x - target);
-      if (d < bestD) { bestD = d; best = x; }
-    }
-    return best > 0 ? best : Math.round(target);
-  }
-  /** 把图片的位置换算成左右两个不可见浮动形状：正文自动绕开图片 */
+  /** 把图片/录音的位置换算成左右浮动形状，让正文自动绕开（v0.1.85 重写）
+      规则：
+      1) 每个附件整个放在左侧或右侧，绝不从中间切开；
+      2) 放在哪一侧，看另一侧能留下多宽的文字列：留给文字更宽的一侧优先；
+      3) 两侧都放不下一列像样的文字（比如居中的大图）时，整个附件当作横贯整行的一段：
+         文字直接排到它下面、之后铺满整行，不会挤成两三个字一行的细条，也不会整半页空着；
+      4) 按纵向把附件分成几段，每段单独用一对浮动形状（每个形状只有一个矩形路径，绕开 Chrome
+         对「右浮动 + 多子路径」会整块挡住的毛病）；下一段从上一段结尾接着叠放，文字不会被
+         后面更低的附件提前顶下去（不再出现一大片留白）。 */
   function layoutDiaryImageWrap() {
     var wrap = document.getElementById('diaryWrap');
     var g = diaryFlowGeom();
     if (!wrap || !g) return;
     var rects = prepareDiaryFloats(g.w).all;
     if (!rects.length) { wrap.innerHTML = ''; return; }
-    var W = g.w;
-    var S = diarySplitForRects(rects, W);
-    var left = [], right = [];
-    for (var i = 0; i < rects.length; i++) {
-      var r = rects[i];
+    var W = g.w, GAP = 8;
+    var MIN_COL = Math.max(80, Math.round(W * 0.26)); // 旁边至少能留出这么宽的一列文字才绕着排
+    var items = rects.map(function (r) {
       var rx = Math.max(0, Math.min(r.x, W - r.w));
-      if (rx + r.w <= S + 0.5) left.push({ x: rx, y: r.y, w: r.w, h: r.h });
-      else if (rx >= S - 0.5) right.push({ x: rx, y: r.y, w: r.w, h: r.h });
-      else {
-        left.push({ x: rx, y: r.y, w: Math.max(1, S - rx), h: r.h });
-        right.push({ x: S, y: r.y, w: Math.max(1, rx + r.w - S), h: r.h });
+      var leftSpace = rx - GAP, rightSpace = W - (rx + r.w) - GAP;
+      var side = 'B';
+      if (rightSpace >= leftSpace && rightSpace >= MIN_COL) side = 'L';      // 附件在左，文字绕右边
+      else if (leftSpace >= MIN_COL) side = 'R';                             // 附件在右，文字绕左边
+      return { x: rx, y: r.y, w: Math.min(r.w, W), h: r.h, side: side };
+    }).sort(function (a, b) { return a.y - b.y; });
+    // 纵向有交叠（或几乎挨着）的附件归为同一段
+    var groups = [];
+    items.forEach(function (it) {
+      var last = groups[groups.length - 1];
+      if (last && it.y < last.bottom + GAP) {
+        last.items.push(it);
+        last.bottom = Math.max(last.bottom, it.y + it.h);
+        last.top = Math.min(last.top, it.y);
+      } else groups.push({ items: [it], top: it.y, bottom: it.y + it.h });
+    });
+    function boxOf(arr) {
+      var x1 = Infinity, x2 = -Infinity, y1 = Infinity, y2 = -Infinity;
+      for (var i = 0; i < arr.length; i++) {
+        var it = arr[i];
+        x1 = Math.min(x1, it.x); x2 = Math.max(x2, it.x + it.w);
+        y1 = Math.min(y1, it.y); y2 = Math.max(y2, it.y + it.h);
       }
+      return { x: x1, y: y1, w: x2 - x1, h: y2 - y1 };
     }
-    var bottom = 0;
-    for (var b = 0; b < rects.length; b++) bottom = Math.max(bottom, rects[b].y + rects[b].h);
-    bottom = Math.round(bottom + 28);
-    function pathOf(arr, offX) {
-      var segs = [];
-      for (var k = 0; k < arr.length; k++) {
-        var q = arr[k];
-        var x1 = Math.round(q.x - offX), x2 = Math.round(q.x + q.w - offX);
-        var y1 = Math.round(q.y), y2 = Math.round(q.y + q.h);
-        if (x2 <= x1) x2 = x1 + 1;
-        segs.push('M ' + x1 + ' ' + y1 + ' H ' + x2 + ' V ' + y2 + ' H ' + x1 + ' Z');
+    function pathOf(q, offX, top) {
+      var x1 = Math.round(q.x - offX), x2 = Math.round(q.x + q.w - offX);
+      var y1 = Math.max(0, Math.round(q.y - top)), y2 = Math.round(q.y + q.h - top);
+      if (x2 <= x1) x2 = x1 + 1;
+      if (y2 <= y1) y2 = y1 + 1;
+      return 'M ' + x1 + ' ' + y1 + ' H ' + x2 + ' V ' + y2 + ' H ' + x1 + ' Z';
+    }
+    function floatHTML(side, width, height, path) {
+      return '<span class="diary-float" style="float:' + side + ';width:' + width + 'px;height:' + height + 'px;shape-outside:path(\'' + path + '\');shape-margin:' + GAP + 'px;"></span>';
+    }
+    var html = '', cursor = 0;
+    for (var gi = 0; gi < groups.length; gi++) {
+      var grp = groups[gi];
+      var slabTop = cursor;
+      var slabBottom = Math.max(grp.bottom + GAP, slabTop + 1);
+      var height = slabBottom - slabTop;
+      var L = [], R = [], B = [];
+      for (var k = 0; k < grp.items.length; k++) {
+        var it2 = grp.items[k];
+        if (it2.side === 'L') L.push(it2); else if (it2.side === 'R') R.push(it2); else B.push(it2);
       }
-      return segs.join(' ');
+      var lb = L.length ? boxOf(L) : null, rb = R.length ? boxOf(R) : null;
+      if (B.length || (lb && rb && lb.x + lb.w > rb.x)) {
+        // 这一整段没法在左右留出文字列：横贯整行，文字排到它下面再继续铺满
+        html += floatHTML('left', W, height, pathOf({ x: 0, y: grp.top, w: W, h: grp.bottom - grp.top }, 0, slabTop));
+      } else if (lb && rb) {
+        var S = Math.round((lb.x + lb.w + rb.x) / 2);
+        S = Math.max(1, Math.min(W - 1, S));
+        html += floatHTML('left', S, height, pathOf(lb, 0, slabTop));
+        html += floatHTML('right', W - S, height, pathOf(rb, S, slabTop));
+      } else if (lb) {
+        html += floatHTML('left', W, height, pathOf(lb, 0, slabTop));
+      } else if (rb) {
+        html += floatHTML('right', W, height, pathOf(rb, 0, slabTop));
+      }
+      cursor = slabBottom;
     }
-    function floatStyle(side, width, path) {
-      return 'float:' + side + ';width:' + width + 'px;height:' + bottom + 'px;shape-outside:path(\'' + path + '\');shape-margin:8px;';
-    }
-    var html = '';
-    if (left.length) html += '<span class="diary-float" style="' + floatStyle('left', S, pathOf(left, 0)) + '"></span>';
-    if (right.length) html += '<span class="diary-float" style="' + floatStyle('right', W - S, pathOf(right, S)) + '"></span>';
     wrap.innerHTML = html;
   }
   var imgSelId = null;
@@ -5452,7 +5492,7 @@
     var stc = $('#stCheckin');
     if (stc) stc.textContent = pgs.days;
     var gn = 0;
-    for (var gi = 0; gi < plans.length; gi++) if (planGoalDone(plans[gi])) gn++;
+    for (var gi = 0; gi < plans.length; gi++) if (planGoalDone(plans[gi]) || planEnded(plans[gi])) gn++;
     var gcd = $('#stGoalDone');
     if (gcd) gcd.textContent = String(gn + (typeof doneTodoCount === 'function' ? doneTodoCount() : 0));
     if (typeof renderDoneTasks === 'function') renderDoneTasks();
@@ -5929,7 +5969,14 @@
       var pw = Math.min(CW * 0.92, ow * sfFont);
       var ph = Math.min(PDF_H * 0.85, oh * sfFont);
       var pxx = X + Math.min(CW - pw, ox * (CW / FW));
-      obstacles.push({ img: o.img, x: pxx, y: oy * sfY, w: pw, h: ph, left: (pxx + pw / 2) < (X + CW / 2) });
+      // 和日记页一致的绕排判断：图片放哪边，看另一边能留下多宽的正文列；
+      // 两边都留不出像样的一列（居中的大图等）就当作横贯整行的一段，文字排到它下面再铺满整行
+      var freeL = (pxx - X) - 20, freeR = CW - ((pxx - X) + pw) - 20;
+      var MIN_PDF_COL = 420; // 旁边至少留出一行能放 12 个字左右的宽度才在 PDF 里绕排，否则整段让给图片
+      var mode = 'B';
+      if (freeR >= freeL && freeR >= MIN_PDF_COL) mode = 'R';
+      else if (freeL >= MIN_PDF_COL) mode = 'L';
+      obstacles.push({ img: o.img, x: pxx, y: oy * sfY, w: pw, h: ph, mode: mode });
     }
     var flowPages = [{ ctx: pages[0].ctx, start: 0, cap: contentBottom - y, top: y }];
     function ensureFlowEnd(endY) {
@@ -5958,7 +6005,8 @@
       for (var k = 0; k < obstacles.length; k++) {
         var ob = obstacles[k];
         if (ob.y < fy + PDF_LINE_H * 0.92 && ob.y + ob.h > fy + 8) {
-          if (ob.left) left = Math.max(left, (ob.x - X) + ob.w + 20);
+          if (ob.mode === 'B') return { left: CW, right: 0 }; // 整行让给图片，文字排到它下面
+          if (ob.mode === 'R') left = Math.max(left, (ob.x - X) + ob.w + 20);
           else right = Math.min(right, (ob.x - X) - 20);
         }
       }
@@ -8456,6 +8504,16 @@
         pp.startDate <= pp.endDate && pp.freq !== 'weekplan';
       if (!okPeriod) { delete pp.startDate; delete pp.endDate; planMetaDirty = true; }
     }
+    // 旧版「取消完成」用的 goalOff 已废弃：达标只看累计次数，100% 自动算达成并收进「完成任务」
+    if (pp.goalOff !== undefined) { delete pp.goalOff; planMetaDirty = true; }
+    // 提前结束：endedDate + finalPct（结束时的完成度，可自定义）；数据不合法就当没结束
+    if (pp.endedDate !== undefined || pp.finalPct !== undefined) {
+      var okEnded = typeof pp.endedDate === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(pp.endedDate);
+      var fpEnd = Number(pp.finalPct);
+      if (!okEnded || pp.finalPct === undefined || !isFinite(fpEnd) || fpEnd < 0 || fpEnd > 100) {
+        delete pp.endedDate; delete pp.finalPct; planMetaDirty = true;
+      } else if (Math.round(fpEnd) !== fpEnd) { pp.finalPct = Math.round(fpEnd); planMetaDirty = true; }
+    }
     if (typeof pp.color !== 'string' || !/^#[0-9A-Fa-f]{6}$/.test(pp.color)) pp.color = PLAN_COLORS[0];
     if (!planIconKind(pp.icon)) pp.icon = PLAN_ICON_LEGACY[pp.icon] || PLAN_ICONS[0].id;
     if (pp.freq === 'weekplan') {
@@ -8586,8 +8644,23 @@
     for (var k in l) if (Object.prototype.hasOwnProperty.call(l, k) && l[k] && (!until || k <= until)) n++;
     return n;
   }
-  function planGoalDone(p) { return !!p && p.freq !== 'weekplan' && !p.goalOff && planTotal(p) >= (p.goal || 30); }
-  // 累计打卡第一次达到总目标的那天（取消达标只用 goalOff 标记，不删打卡记录）
+  // 提前结束的计划：endedDate 记结束那天，finalPct 是保留（可自定义）的最终完成度；结束后不再出现在日历/一览
+  function planEnded(p) { return !!(p && typeof p.endedDate === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(p.endedDate)); }
+  // 现在的完成度（0–100）：周计划看本周完成项数，其余看累计/总目标
+  function planCurrentPct(p) {
+    if (!p) return 0;
+    if (p.freq === 'weekplan') { var arr = wpItems(p); return arr.length ? Math.round(wpWeekDoneCount(p, planWeekKey(todayKey)) / arr.length * 100) : 0; }
+    return Math.round(Math.min(1, planTotal(p) / (p.goal || 30)) * 100);
+  }
+  // 最终完成度：已结束的用 finalPct（可自定义），否则按现在的进度算
+  function planFinalPct(p) {
+    if (!planEnded(p)) return planCurrentPct(p);
+    var v = Number(p.finalPct);
+    return isFinite(v) ? Math.max(0, Math.min(100, Math.round(v))) : planCurrentPct(p);
+  }
+  // 达成目标 = 累计次数到总目标（周计划没有总目标）；提前结束的不算达成目标，单独归到「已结束」
+  function planGoalDone(p) { return !!p && p.freq !== 'weekplan' && !planEnded(p) && planTotal(p) >= (p.goal || 30); }
+  // 累计打卡第一次达到总目标的那天（记录保留，不因结束/调整而删）
   function planDoneDate(p) {
     var l = planLog[p.id] || {}, cd = planCreatedDate(p);
     var keys = Object.keys(l).filter(function (k) { return !!l[k] && (!cd || k >= cd); }).sort();
@@ -8607,7 +8680,7 @@
   // 时间段已过、仍没达成目标：继续往下顺延（照常显示、可以打卡），并标红
   function planOverdue(p) {
     var per = planPeriod(p);
-    if (!per || planGoalDone(p)) return false;
+    if (!per || planEnded(p) || planGoalDone(p)) return false;
     return todayKey > per.end;
   }
   function planPeriodLabel(p) {
@@ -8629,6 +8702,7 @@
   }
   // 创建日与时间段开始日之前完全不显示；达成目标后今天/未来不占位置（收进「完成任务」），但从开始到达成之间的历史日子仍显示
   function planVisibleOn(p, key) {
+    if (planEnded(p)) return false; // 已结束：日历任何一天都不再显示，收进「完成任务」
     var cd = planCreatedDate(p);
     if (cd && key < cd) return false;
     var per = planPeriod(p);
@@ -8638,7 +8712,7 @@
   }
   function donePlanCount() {
     var n = 0;
-    for (var i = 0; i < plans.length; i++) if (planGoalDone(plans[i])) n++;
+    for (var i = 0; i < plans.length; i++) if (planGoalDone(plans[i]) || planEnded(plans[i])) n++;
     return n;
   }
   function planScheduledOn(p, key) {
@@ -8839,7 +8913,6 @@
     var circ = 113.1, off = circ * (1 - pct / 100);
     var wkLabel = planWeekKey(sel) === planWeekKey(todayKey) ? '本周' : '该周';
     var sub = planFreqLabel(p) + ' · 累计 ' + total + '/' + goal + ' 次' + (weekly ? ' · ' + wkLabel + ' ' + wkCount + '/' + wkTarget : '');
-    var reGoalBtn = (p.goalOff && planTotal(p) >= goal) ? '<button class="plan-goal-re" type="button" data-plan-redone="' + esc(p.id) + '">标为达成</button>' : '';
     var mainBtnCls = 'plan-check plan-check-inline', mainBtnTxt = '今日打卡', mainMkAttr = '', mainBtnStyle = '';
     if (doneToday) { mainBtnCls += ' done'; mainBtnTxt = sel === todayKey ? '✓ 今日已打卡' : (kind === 'makeup' ? '✓ 已补卡' : '✓ 已打卡'); }
     else if (isFuture) { mainBtnCls += ' notyet'; mainBtnTxt = '未到时间不能打卡'; }
@@ -8849,7 +8922,6 @@
       '<span>' + (weekly ? '连续达标 ' + streak + ' 周' : '连续 ' + streak + ' 天') + '</span>' +
       '<span>' + (weekly ? '最长 ' + longest + ' 周' : '最长 ' + longest + ' 天') + '</span>' +
       '<span class="plan-stars" title="里程碑：1 / 7 / 21 / 30 / 60 / 100 次">' + planStarText(p, sel) + '</span>' +
-      reGoalBtn +
       '<button class="' + mainBtnCls + '" type="button" data-plan-check="' + esc(p.id) + '"' + mainMkAttr + mainBtnStyle + ' aria-pressed="' + (doneToday ? 'true' : 'false') + '">' + mainBtnTxt + '</button>' +
     '</div>';
     return '<div class="plan-card' + (overdue ? ' overdue' : '') + '" data-plan-id="' + esc(p.id) + '">' +
@@ -8898,7 +8970,7 @@
         '<button class="plan-empty-add" type="button" data-plan-new>＋ 新建第一个计划</button></div>';
       return;
     }
-    var allGoalDone = plans.every(function (p) { return planGoalDone(p); });
+    var allGoalDone = plans.every(function (p) { return planGoalDone(p) || planEnded(p); });
     var hasUpcoming = plans.some(function (p) { var per = planPeriod(p); return per && todayKey < per.start; });
     listEl.innerHTML = activePlans.length ? activePlans.map(planCardHTML).join('') :
       '<div class="plan-empty"><b>' + (allGoalDone ? '计划都达成目标啦' : (hasUpcoming ? '还没有到时间的计划' : '这一天还没有长期计划')) + '</b></div>';
@@ -8970,7 +9042,7 @@
 
   /* ---- 长期计划一览（v0.1.83）：只列未完成的长期计划（超期顺延 / 进行中 / 未开始），已完成的自动收起；点一行可进编辑 ---- */
   function planOverviewStatus(p) {
-    if (planGoalDone(p)) return 'done';
+    if (planGoalDone(p) || planEnded(p)) return 'done'; // 已达成的和已结束的都不在一览里出现
     var per = planPeriod(p);
     if (per && todayKey < per.start) return 'upcoming';
     if (planOverdue(p)) return 'overdue';
@@ -9030,7 +9102,7 @@
     });
     if (!items.length) {
       if (sumEl) sumEl.innerHTML = '';
-      listEl.innerHTML = '<div class="plan-empty pov-empty"><b>还没有未完成的长期计划</b><span>已完成的计划会自动收起，不再显示在这里。</span></div>';
+      listEl.innerHTML = '<div class="plan-empty pov-empty"><b>还没有未完成的长期计划</b><span>已达成目标和已结束的计划会自动收起，不再显示在这里。</span></div>';
       return;
     }
     items.sort(function (a, b) { return (a.order - b.order) || (a.idx - b.idx); });
@@ -9369,6 +9441,7 @@
         '<button class="btn ghost" id="planEditCancel" type="button">取消</button>' +
         '<button class="btn primary" id="planEditSave" type="button">保存</button>' +
       '</div>' +
+      (planEditId ? '<button class="plan-end-btn" id="planEditEnd" type="button">结束计划 · 保留完成度</button>' : '') +
       (planEditId ? '<button class="danger-link" id="planEditDel" type="button">删除这个计划</button>' : '');
 
     var nameInp = document.getElementById('planNameInput');
@@ -9436,6 +9509,7 @@
       if (t.id === 'planEditCancel') { closePlanEditor(); return; }
       if (t.id === 'planEditSave') { savePlanEditor(); return; }
       if (t.id === 'planEditDel') { planDeleteConfirm(); return; }
+      if (t.id === 'planEditEnd') { planEndConfirm(); return; }
       if (t.hasAttribute('data-pcolor')) { planDraft.color = t.getAttribute('data-pcolor'); renderPlanEditor(); return; }
       if (t.hasAttribute('data-pfreq')) {
         planDraft.freq = t.getAttribute('data-pfreq');
@@ -9596,6 +9670,83 @@
     closePlanEditor();
     refreshPlansUI();
   }
+  // 把输入框里的数字夹成 0–100 的整数；空/非法用默认值
+  function planClampPct(v, dft) {
+    if (v === '' || v === null || v === undefined) return dft;
+    var n = Math.round(Number(v));
+    if (!isFinite(n)) return dft;
+    return Math.max(0, Math.min(100, n));
+  }
+  // 提前结束计划：默认保留现在的完成度，也可以改成自定义的数字（0–100）
+  function planEndConfirm() {
+    var p = planEditId ? planById(planEditId) : null;
+    if (!p) return;
+    var cur = planCurrentPct(p);
+    var stat = p.freq === 'weekplan'
+      ? ('本周完成 ' + wpWeekDoneCount(p, planWeekKey(todayKey)) + '/' + Math.max(1, wpItems(p).length) + ' 项')
+      : ('累计 ' + planTotal(p) + '/' + (p.goal || 30) + ' 次');
+    var body = '<div class="plan-end-sub">「<b>' + esc(p.name) + '</b>」结束后不再出现在日历和计划一览里，也不用再打卡；已经打过的卡都会保留。</div>' +
+      '<div class="plan-end-now">现在：' + esc(stat) + ' · 完成度 <b id="planEndNow">' + cur + '%</b></div>' +
+      '<div class="plan-end-row"><label for="planEndPct">最终完成度</label><input class="plan-end-input" id="planEndPct" type="number" inputmode="numeric" min="0" max="100" step="1" value="' + cur + '"><span>%</span></div>' +
+      '<div class="plan-end-tip">默认保留现在的完成度，也可以改成你想要的数字（0–100）。之后在「我的 → 完成任务」里还能改完成度或重新开始。</div>';
+    var picked = cur;
+    openDialog({
+      title: '结束这个计划？', body: body, okText: '结束计划',
+      onOk: function () {
+        var p2 = planById(p.id);
+        if (!p2) return;
+        var inp2 = document.getElementById('planEndPct');
+        var val = planClampPct(inp2 ? inp2.value : picked, cur);
+        p2.endedDate = todayKey;
+        p2.finalPct = val;
+        savePlans();
+        closePlanEditor();
+        refreshPlansUI();
+        renderDoneTasks();
+        renderData();
+        toast('已结束计划，保留完成度 ' + val + '%');
+      }
+    });
+    var inp = document.getElementById('planEndPct');
+    if (inp) {
+      inp.addEventListener('input', function () {
+        picked = planClampPct(inp.value, cur);
+        var nowEl = document.getElementById('planEndNow');
+        if (nowEl) nowEl.textContent = picked + '%';
+      });
+      inp.addEventListener('change', function () { picked = planClampPct(inp.value, cur); inp.value = picked; });
+      setTimeout(function () { try { inp.focus(); inp.select(); } catch (e) {} }, 80);
+    }
+  }
+  // 已结束计划改完成度
+  function openEndedPctDialog(p) {
+    if (!p || !planEnded(p)) return;
+    var cur = planFinalPct(p);
+    var body = '<div class="plan-end-sub">「<b>' + esc(p.name) + '</b>」已经结束，可以改一下保留的完成度。</div>' +
+      '<div class="plan-end-row"><label for="planEndPct">完成度</label><input class="plan-end-input" id="planEndPct" type="number" inputmode="numeric" min="0" max="100" step="1" value="' + cur + '"><span>%</span></div>' +
+      '<div class="plan-end-tip">0–100，改完只影响显示的完成度，已打的卡不会变。</div>';
+    var picked = cur;
+    openDialog({
+      title: '修改完成度', body: body, okText: '保存',
+      onOk: function () {
+        var p2 = planById(p.id);
+        if (!p2) return;
+        var inp2 = document.getElementById('planEndPct');
+        var val = planClampPct(inp2 ? inp2.value : picked, cur);
+        p2.finalPct = val;
+        savePlans();
+        renderDoneTasks();
+        renderData();
+        toast('完成度已改为 ' + val + '%');
+      }
+    });
+    var inp = document.getElementById('planEndPct');
+    if (inp) {
+      inp.addEventListener('input', function () { picked = planClampPct(inp.value, cur); });
+      inp.addEventListener('change', function () { picked = planClampPct(inp.value, cur); inp.value = picked; });
+      setTimeout(function () { try { inp.focus(); inp.select(); } catch (e) {} }, 80);
+    }
+  }
   function planDeleteConfirm() {
     var p = planEditId ? planById(planEditId) : null;
     if (!p) return;
@@ -9647,11 +9798,6 @@
       if (t.hasAttribute('data-wp-check')) {
         var card = t.closest ? t.closest('.plan-card') : null;
         if (card) toggleWeekItem(card.getAttribute('data-plan-id'), t.getAttribute('data-wp-check'));
-        return;
-      }
-      if (t.hasAttribute('data-plan-redone')) {
-        var rgP = planById(t.getAttribute('data-plan-redone'));
-        if (rgP) { rgP.goalOff = false; savePlans(); refreshPlansUI(); renderData(); toast('已重新标为达成，收进完成任务'); }
         return;
       }
       if (t.hasAttribute('data-plan-check')) {
@@ -9872,13 +10018,25 @@
     var wrap = document.getElementById('doneTasksWrap');
     var sum = document.getElementById('doneSum');
     if (!wrap) return;
-    var dPlans = (typeof plans !== 'undefined' && plans) ? plans.filter(function (p) { return planGoalDone(p); }) : [];
+    var gPlans = (typeof plans !== 'undefined' && plans) ? plans.filter(function (p) { return planGoalDone(p); }) : [];
+    var ePlans = (typeof plans !== 'undefined' && plans) ? plans.filter(function (p) { return planEnded(p); }) : [];
     var dTodos = (typeof todos !== 'undefined' && todos) ? todos.filter(function (t) { return t.done; }) : [];
-    var total = dPlans.length + dTodos.length;
-    if (sum) sum.textContent = total ? ('共 ' + total + ' 项已完成（计划 ' + dPlans.length + ' · 待办 ' + dTodos.length + '），点「取消完成」会放回日历页。') : '完成目标计划或勾掉待办后，会收在这里，不占日历页位置。';
-    var pHtml = dPlans.map(function (p) {
-      return '<div class="done-task-card"><div class="done-task-main"><b>' + esc(p.name) + '</b><small>计划 · 累计 ' + planTotal(p) + ' 次 · 达成于 ' + fmtShortKey(planDoneDate(p)) + '</small></div>' +
-        '<button class="done-task-undo" type="button" data-undone-plan="' + esc(p.id) + '">取消完成</button></div>';
+    var total = gPlans.length + ePlans.length + dTodos.length;
+    if (sum) sum.textContent = total
+      ? ('共 ' + total + ' 项：已达成目标的计划 ' + gPlans.length + ' · 已结束的计划 ' + ePlans.length + ' · 已完成的待办 ' + dTodos.length + '。')
+      : '累计次数达到总目标的计划、提前结束的计划和勾掉的待办都会收在这里，不占日历页位置。';
+    var gHtml = gPlans.map(function (p) {
+      return '<div class="done-task-card"><div class="done-task-main"><b>' + esc(p.name) + '</b><small>目标达成 · 累计 ' + planTotal(p) + '/' + (p.goal || 30) + ' 次 · 达成于 ' + fmtShortKey(planDoneDate(p)) + '</small></div>' +
+        '<span class="done-badge gold">100%</span></div>';
+    }).join('');
+    var eHtml = ePlans.map(function (p) {
+      var pct = planFinalPct(p);
+      var stat = p.freq === 'weekplan'
+        ? ('本周完成 ' + wpWeekDoneCount(p, planWeekKey(todayKey)) + '/' + Math.max(1, wpItems(p).length) + ' 项')
+        : ('累计 ' + planTotal(p) + '/' + (p.goal || 30) + ' 次');
+      return '<div class="done-task-card done-ended"><div class="done-task-main"><b>' + esc(p.name) + '</b><small>已结束 · 完成度 <em>' + pct + '%</em> · ' + esc(stat) + ' · 结束于 ' + fmtShortKey(p.endedDate) + '</small>' +
+        '<div class="done-ended-acts"><button class="done-task-undo" type="button" data-done-pct="' + esc(p.id) + '">改完成度</button>' +
+        '<button class="done-task-undo" type="button" data-resume-plan="' + esc(p.id) + '">重新开始</button></div></div></div>';
     }).join('');
     var tHtml = dTodos.map(function (t) {
       return '<div class="done-task-card"><div class="done-task-main"><b>' + esc(t.name) + '</b><small>待办 · ' + (t.doneDate ? '完成于 ' + fmtShortKey(t.doneDate) : '已完成') + '</small></div>' +
@@ -9886,7 +10044,8 @@
     }).join('');
     if (!total) { wrap.innerHTML = '<div class="done-empty">还没有已完成的任务</div>'; return; }
     wrap.innerHTML =
-      (dPlans.length ? '<div class="done-sec-h">已完成的计划（' + dPlans.length + '）</div><div class="done-task-list">' + pHtml + '</div>' : '') +
+      (gPlans.length ? '<div class="done-sec-h">已达成目标的计划（' + gPlans.length + '）</div><div class="done-task-list">' + gHtml + '</div>' : '') +
+      (ePlans.length ? '<div class="done-sec-h">已结束的计划（' + ePlans.length + '）</div><div class="done-task-list">' + eHtml + '</div>' : '') +
       (dTodos.length ? '<div class="done-sec-h">已完成的待办（' + dTodos.length + '）</div><div class="done-task-list">' + tHtml + '</div>' : '');
   }
   (function bindDoneTasks() {
@@ -9901,12 +10060,15 @@
         t.done = false; t.doneDate = '';
         saveTodos(); refreshPlansUI(); renderTodoHome(); renderDoneTasks(); renderData();
         toast('已取消完成：' + t.name);
-      } else if (b.hasAttribute('data-undone-plan')) {
-        var p = planById(b.getAttribute('data-undone-plan'));
-        if (!p) return;
-        p.goalOff = true;
-        savePlans(); refreshPlansUI(); renderPlanHome(); renderDoneTasks(); renderData();
-        toast('已取消完成，计划放回进行中');
+      } else if (b.hasAttribute('data-done-pct')) {
+        var ep = planById(b.getAttribute('data-done-pct'));
+        if (ep) openEndedPctDialog(ep);
+      } else if (b.hasAttribute('data-resume-plan')) {
+        var rp = planById(b.getAttribute('data-resume-plan'));
+        if (!rp) return;
+        delete rp.endedDate; delete rp.finalPct;
+        savePlans(); refreshPlansUI(); renderDoneTasks(); renderData();
+        toast('已重新开始：' + rp.name);
       }
     });
   })();
